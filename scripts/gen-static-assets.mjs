@@ -275,17 +275,17 @@ function generateOgPng() {
 function writeSitemap() {
   const routes = [
     { path: "/", priority: "1.0", changefreq: "weekly" },
-    { path: "/photo-resizer", priority: "0.9", changefreq: "weekly" },
-    { path: "/signature-resizer", priority: "0.9", changefreq: "weekly" },
-    { path: "/compress-image", priority: "0.9", changefreq: "weekly" },
-    { path: "/guides", priority: "0.8", changefreq: "monthly" },
-    { path: "/guides/passport-photo-requirements", priority: "0.8", changefreq: "monthly" },
-    { path: "/guides/signature-scan-guide", priority: "0.8", changefreq: "monthly" },
-    { path: "/guides/compress-without-blur", priority: "0.8", changefreq: "monthly" },
-    { path: "/about", priority: "0.5", changefreq: "monthly" },
-    { path: "/contact", priority: "0.5", changefreq: "monthly" },
-    { path: "/privacy", priority: "0.5", changefreq: "monthly" },
-    { path: "/terms", priority: "0.5", changefreq: "monthly" },
+    { path: "/photo-resizer/", priority: "0.9", changefreq: "weekly" },
+    { path: "/signature-resizer/", priority: "0.9", changefreq: "weekly" },
+    { path: "/compress-image/", priority: "0.9", changefreq: "weekly" },
+    { path: "/guides/", priority: "0.8", changefreq: "monthly" },
+    { path: "/guides/passport-photo-requirements/", priority: "0.8", changefreq: "monthly" },
+    { path: "/guides/signature-scan-guide/", priority: "0.8", changefreq: "monthly" },
+    { path: "/guides/compress-without-blur/", priority: "0.8", changefreq: "monthly" },
+    { path: "/about/", priority: "0.5", changefreq: "monthly" },
+    { path: "/contact/", priority: "0.5", changefreq: "monthly" },
+    { path: "/privacy/", priority: "0.5", changefreq: "monthly" },
+    { path: "/terms/", priority: "0.5", changefreq: "monthly" },
   ];
   const today = new Date().toISOString().slice(0, 10);
   const items = routes

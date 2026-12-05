@@ -1,9 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Static export for S3 + CloudFront. Public pages contain no server code.
+  // Static export for S3 + CloudFront / AWS Amplify Hosting.
   output: "export",
-  // Fallback for pages served behind CloudFront custom error responses.
-  trailingSlash: false,
+  // Emit <route>/index.html directories so static hosts resolve clean URLs without custom per-route rewrites.
+  trailingSlash: true,
   images: { unoptimized: true },
   poweredByHeader: false,
   reactStrictMode: true,

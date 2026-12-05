@@ -53,7 +53,7 @@ export class FormFitStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.RETAIN,
     });
 
-    // CloudFront Function: canonicalize trailing slashes (301) and rewrite extensionless paths to .html
+    // CloudFront Function: canonicalize to trailing slash (301) and serve <route>/index.html
     const rewriteFn = new cloudfront.Function(this, "StaticPathRewriteFn", {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
       code: cloudfront.FunctionCode.fromInline(`
@@ -62,16 +62,16 @@ function handler(event) {
   var uri = request.uri;
   if (uri === "/") {
     request.uri = "/index.html";
-  } else if (uri.endsWith("/") && uri.length > 1) {
+  } else if (uri.endsWith("/")) {
+    request.uri = uri + "index.html";
+  } else if (!uri.includes(".")) {
     return {
       statusCode: 301,
       statusDescription: "Moved Permanently",
       headers: {
-        location: { value: uri.slice(0, -1) }
+        location: { value: uri + "/" }
       }
     };
-  } else if (!uri.includes(".")) {
-    request.uri = uri + ".html";
   }
   return request;
 }
