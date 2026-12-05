@@ -11,12 +11,17 @@ import { StagePreview } from "./StagePreview";
 
 interface EditorAppProps {
   initialMode?: EditorMode;
+  initialPresetId?: string;
   routePath?: string;
 }
 
-export function EditorApp({ initialMode = "photo", routePath = "/" }: EditorAppProps) {
+export function EditorApp({
+  initialMode = "photo",
+  initialPresetId,
+  routePath = "/",
+}: EditorAppProps) {
   const [settings, setSettings] = useState<EditorSettings>(() =>
-    getDefaultSettingsForMode(initialMode)
+    getDefaultSettingsForMode(initialMode, initialPresetId)
   );
   const [source, setSource] = useState<DecodedSource | null>(null);
   const [output, setOutput] = useState<ProcessedOutput | null>(null);

@@ -8,9 +8,9 @@ import { SiteHeader } from "@/components/SiteHeader";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://formfitindia.in";
 
 export const metadata: Metadata = {
-  title: "FormFit India — Free Photo, Signature & KB Resizer for Indian Forms",
+  title: "FormFit India — Free Photo, Signature & KB Resizer (India & Global Visas)",
   description:
-    "Prepare exam and government portal photos, signatures, and compressed document scans directly in your browser. Exact pixel dimensions and KB range, zero uploads.",
+    "Prepare Indian exam (UPSC, SSC, NTA, IBPS, GATE) and global visa (US 2x2, UK/Schengen 35x45 mm) photos, signatures, and compressed scans in-browser. Zero uploads.",
   alternates: { canonical: "/" },
 };
 
@@ -39,8 +39,9 @@ export default function HomePage() {
               Resize Photos, Signatures &amp; Exact KB — Without Uploading
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-inksoft">
-              Built for Indian exam and portal uploads (UPSC, SSC, NTA, IBPS, GATE, Passport).
-              Every crop, EXIF rotation, and KB target runs locally on your device.
+              Built for Indian exam portals (UPSC, SSC, NTA, IBPS, GATE) and global visa
+              uploads (US 2×2 in, UK/Schengen 35×45 mm). Every crop, EXIF rotation, and KB
+              target runs locally on your device.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs font-medium">
@@ -57,6 +58,68 @@ export default function HomePage() {
         </div>
 
         <EditorApp initialMode="photo" routePath="/" />
+
+        <section
+          aria-labelledby="popular-presets-heading"
+          className="mt-12 rounded-2xl border border-stone-200 bg-white p-6 shadow-card"
+        >
+          <h2 id="popular-presets-heading" className="text-lg font-bold text-ink">
+            Popular Exam &amp; Global Visa Presets
+          </h2>
+          <p className="mt-1 text-xs text-inksoft">
+            Jump straight into pre-configured pixel and KB limits for India and international portals.
+          </p>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <Link
+              href="/ssc-photo-signature-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              SSC CGL / CHSL (200×230 • 20–50 KB)
+            </Link>
+            <Link
+              href="/upsc-photo-signature-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              UPSC OTR Photo &amp; Signature
+            </Link>
+            <Link
+              href="/nta-neet-jee-photo-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              NTA NEET / JEE (10–200 KB)
+            </Link>
+            <Link
+              href="/ibps-gate-photo-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              IBPS Banking &amp; GATE / JAM
+            </Link>
+            <Link
+              href="/us-visa-passport-photo-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              US Visa DS-160 (2×2 in / 600×600)
+            </Link>
+            <Link
+              href="/uk-schengen-visa-photo-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              UK / Schengen / Global (35×45 mm)
+            </Link>
+            <Link
+              href="/compress-image-under-20kb-50kb/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              Compress Under 20 KB / 50 KB
+            </Link>
+            <Link
+              href="/signature-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              Signature Flatten (140×60 px)
+            </Link>
+          </div>
+        </section>
 
         <section
           aria-labelledby="guides-heading"

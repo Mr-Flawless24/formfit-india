@@ -87,6 +87,13 @@ test.describe("FormFit India static app", () => {
       "/photo-resizer",
       "/signature-resizer",
       "/compress-image",
+      "/ssc-photo-signature-resizer",
+      "/upsc-photo-signature-resizer",
+      "/nta-neet-jee-photo-resizer",
+      "/ibps-gate-photo-resizer",
+      "/us-visa-passport-photo-resizer",
+      "/uk-schengen-visa-photo-resizer",
+      "/compress-image-under-20kb-50kb",
       "/guides",
       "/guides/passport-photo-requirements",
       "/guides/signature-scan-guide",
@@ -101,6 +108,13 @@ test.describe("FormFit India static app", () => {
       expect(resp?.status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
     }
+  });
+
+  test("US Visa page pre-selects 600x600 preset", async ({ page }) => {
+    await page.goto("/us-visa-passport-photo-resizer/");
+    await expect(page.locator("#width-input")).toHaveValue("600");
+    await expect(page.locator("#height-input")).toHaveValue("600");
+    await expect(page.locator("#max-kb-input")).toHaveValue("240");
   });
 
   test("SEO artifacts (sitemap, robots, manifest, JSON-LD) are served cleanly", async ({

@@ -8,19 +8,21 @@ const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "FormFit India — Photo, Signature & KB Resizer (100% In-Browser)",
+    default: "FormFit India — Photo, Signature & KB Resizer (India & Global Visas)",
     template: "%s | FormFit India",
   },
   description:
-    "Resize passport photos, flatten signatures, and compress images to exact pixel and KB limits for UPSC, SSC, NTA, IBPS, GATE, and Indian govt forms. Zero uploads.",
+    "Free in-browser photo resizer, signature flattener, and exact-KB compressor for Indian exams (UPSC, SSC, NTA, IBPS, GATE) and global visas (US 2x2, UK/Schengen 35x45 mm). Zero uploads.",
   keywords: [
     "SSC photo resizer",
     "UPSC photo signature resizer",
     "NTA NEET JEE photo size 20 to 50 kb",
     "140x60 signature resizer",
     "200x230 photo converter",
-    "compress image to 50kb online free",
-    "Indian exam photo resizer no upload",
+    "US visa photo 2x2 600x600 resizer",
+    "UK Schengen visa photo 35x45 mm",
+    "compress image under 20kb 50kb online free",
+    "photo resizer no upload",
   ],
   manifest: "/manifest.webmanifest",
   icons: {
@@ -34,7 +36,8 @@ export const metadata: Metadata = {
   verification: GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : undefined,
   openGraph: {
     type: "website",
-    locale: "en_IN",
+    locale: "en_US",
+    alternateLocale: ["en_IN", "en_GB"],
     siteName: "FormFit India",
     images: [
       {

@@ -32,7 +32,7 @@ export function SiteFooter() {
 
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
-              Tools
+              Tools &amp; Portals
             </p>
             <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
@@ -48,6 +48,26 @@ export function SiteFooter() {
               <li>
                 <Link href="/compress-image" className="text-inksoft hover:text-indigo">
                   Compress Image to Exact KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/ssc-photo-signature-resizer" className="text-inksoft hover:text-indigo">
+                  SSC &amp; UPSC Photo/Sig
+                </Link>
+              </li>
+              <li>
+                <Link href="/nta-neet-jee-photo-resizer" className="text-inksoft hover:text-indigo">
+                  NTA NEET / JEE Photo
+                </Link>
+              </li>
+              <li>
+                <Link href="/us-visa-passport-photo-resizer" className="text-inksoft hover:text-indigo">
+                  US Visa 2×2 (600×600)
+                </Link>
+              </li>
+              <li>
+                <Link href="/uk-schengen-visa-photo-resizer" className="text-inksoft hover:text-indigo">
+                  UK / Schengen 35×45 mm
                 </Link>
               </li>
             </ul>
