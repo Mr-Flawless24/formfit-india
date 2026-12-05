@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { BrandLogo } from "./BrandLogo";
 
 const NAV_LINKS = [
   { href: "/photo-resizer", label: "Photo Resizer" },
   { href: "/signature-resizer", label: "Signature Resizer" },
   { href: "/compress-image", label: "Compress KB" },
+  { href: "/exams", label: "All Exams" },
   { href: "/guides", label: "Guides" },
   { href: "/privacy", label: "Privacy" },
 ];
@@ -16,18 +18,13 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
           href="/"
           className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo text-sm font-bold text-canvas shadow-sm"
-          >
-            FF
-          </span>
+          <BrandLogo className="h-9 w-9 shrink-0 shadow-sm" />
           <span className="flex flex-col leading-tight">
             <span className="text-base font-bold tracking-tight text-ink">
               FormFit India
             </span>
             <span className="text-[11px] font-medium text-inksoft">
-              100% In-Browser • Zero Uploads
+              Exams &amp; Global Visas • Zero Uploads
             </span>
           </span>
         </Link>
@@ -53,10 +50,10 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
 
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/guides"
+            href="/exams"
             className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50"
           >
-            Guides
+            All Exams
           </Link>
         </div>
       </div>
@@ -66,7 +63,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
         aria-label="Tool shortcuts"
         className="flex items-center gap-1.5 overflow-x-auto border-t border-stone-200/70 px-4 py-2 md:hidden"
       >
-        {NAV_LINKS.slice(0, 4).map((item) => {
+        {NAV_LINKS.slice(0, 5).map((item) => {
           const active = activePath === item.href;
           return (
             <Link

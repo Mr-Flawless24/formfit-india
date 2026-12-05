@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getConsentState, setConsentState, type ConsentState } from "@/lib/analytics/client";
+import { BrandLogo } from "./BrandLogo";
 
 export function SiteFooter() {
   const [consent, setConsent] = useState<ConsentState>("unset");
@@ -23,10 +24,14 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="text-sm font-bold text-ink">FormFit India</p>
+            <div className="flex items-center gap-2">
+              <BrandLogo className="h-7 w-7 shrink-0" />
+              <p className="text-sm font-bold text-ink">FormFit India</p>
+            </div>
             <p className="mt-2 text-xs leading-relaxed text-inksoft">
-              Free browser-side photo, signature, and KB preparation for Indian
-              exams and government forms. Your files never leave your device.
+              Free, privacy-first in-browser photo, signature, thumb impression,
+              handwritten declaration, and exact-KB resizer for HSC/SSC boards, SSC CGL,
+              UPSC, Banking (IBPS/SBI), Railway RRB, NTA NEET/JEE, and Global Visas.
             </p>
           </div>
 
@@ -36,13 +41,18 @@ export function SiteFooter() {
             </p>
             <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
+                <Link href="/exams" className="font-semibold text-indigo hover:underline">
+                  All Competitive Exams Directory
+                </Link>
+              </li>
+              <li>
                 <Link href="/photo-resizer" className="text-inksoft hover:text-indigo">
                   Passport &amp; Exam Photo Resizer
                 </Link>
               </li>
               <li>
                 <Link href="/signature-resizer" className="text-inksoft hover:text-indigo">
-                  Signature Resizer &amp; Flatten
+                  Signature, Thumb &amp; Declaration
                 </Link>
               </li>
               <li>
@@ -52,22 +62,27 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/ssc-photo-signature-resizer" className="text-inksoft hover:text-indigo">
-                  SSC &amp; UPSC Photo/Sig
+                  SSC CGL / CHSL &amp; UPSC
                 </Link>
               </li>
               <li>
-                <Link href="/nta-neet-jee-photo-resizer" className="text-inksoft hover:text-indigo">
-                  NTA NEET / JEE Photo
+                <Link href="/banking-ibps-sbi-photo-resizer" className="text-inksoft hover:text-indigo">
+                  Banking (IBPS / SBI 4-in-1)
+                </Link>
+              </li>
+              <li>
+                <Link href="/hsc-ssc-board-exam-photo-resizer" className="text-inksoft hover:text-indigo">
+                  HSC / SSC Board &amp; CET
+                </Link>
+              </li>
+              <li>
+                <Link href="/rrb-railway-defence-photo-resizer" className="text-inksoft hover:text-indigo">
+                  RRB Railway &amp; Defence
                 </Link>
               </li>
               <li>
                 <Link href="/us-visa-passport-photo-resizer" className="text-inksoft hover:text-indigo">
-                  US Visa 2×2 (600×600)
-                </Link>
-              </li>
-              <li>
-                <Link href="/uk-schengen-visa-photo-resizer" className="text-inksoft hover:text-indigo">
-                  UK / Schengen 35×45 mm
+                  US &amp; UK / Schengen Visas
                 </Link>
               </li>
             </ul>

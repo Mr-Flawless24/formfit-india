@@ -8,21 +8,25 @@ const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "FormFit India — Photo, Signature & KB Resizer (India & Global Visas)",
+    default: "FormFit India — Free Photo, Signature & KB Resizer (All Exams & Visas)",
     template: "%s | FormFit India",
   },
   description:
-    "Free in-browser photo resizer, signature flattener, and exact-KB compressor for Indian exams (UPSC, SSC, NTA, IBPS, GATE) and global visas (US 2x2, UK/Schengen 35x45 mm). Zero uploads.",
+    "Free 100% in-browser photo resizer, signature flattener, left thumb impression, handwritten declaration, and exact-KB compressor for HSC/SSC boards, SSC CGL, UPSC, IBPS/SBI Banking, Railway RRB, NTA NEET/JEE, and US/UK/Schengen visas. Zero uploads.",
   keywords: [
-    "SSC photo resizer",
-    "UPSC photo signature resizer",
-    "NTA NEET JEE photo size 20 to 50 kb",
+    "HSC SSC board photo resizer",
+    "SSC CGL photo signature resizer 20kb to 50kb",
+    "IBPS SBI banking photo signature thumb declaration resizer",
+    "RRB railway NTPC photo resizer",
+    "UPSC OTR photo signature resizer",
+    "NTA NEET JEE photo size",
     "140x60 signature resizer",
     "200x230 photo converter",
+    "240x240 left thumb impression resizer",
+    "800x400 handwritten declaration resizer",
     "US visa photo 2x2 600x600 resizer",
     "UK Schengen visa photo 35x45 mm",
     "compress image under 20kb 50kb online free",
-    "photo resizer no upload",
   ],
   manifest: "/manifest.webmanifest",
   icons: {

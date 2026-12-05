@@ -113,10 +113,28 @@ export default function HomePage() {
               Compress Under 20 KB / 50 KB
             </Link>
             <Link
-              href="/signature-resizer/"
+              href="/banking-ibps-sbi-photo-resizer/"
               className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
-              Signature Flatten (140×60 px)
+              Banking (IBPS / SBI 4-in-1)
+            </Link>
+            <Link
+              href="/hsc-ssc-board-exam-photo-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              HSC / 10th-12th Board &amp; CET
+            </Link>
+            <Link
+              href="/rrb-railway-defence-photo-resizer/"
+              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              Railway RRB &amp; Defence Exams
+            </Link>
+            <Link
+              href="/exams/"
+              className="rounded-xl border border-indigo/30 bg-indigo-soft px-3.5 py-2.5 text-xs font-bold text-indigo-deep transition hover:bg-indigo hover:text-white"
+            >
+              View All Competitive Exams →
             </Link>
           </div>
         </section>

@@ -238,16 +238,30 @@ function generateSampleSignature() {
 
 function generateAppIconPng(size) {
   const rgba = Buffer.alloc(size * size * 4);
-  fillRoundedRect(rgba, size, size, 0, 0, size, size, size * 0.22, 55, 48, 163);
-  const pad = Math.round(size * 0.2);
-  const frameSize = size - pad * 2;
-  const stroke = Math.max(2, Math.round(size * 0.055));
-  fillRect(rgba, size, size, pad, pad, frameSize, stroke, 250, 247, 242);
-  fillRect(rgba, size, size, pad, pad + frameSize - stroke, frameSize, stroke, 250, 247, 242);
-  fillRect(rgba, size, size, pad, pad, stroke, frameSize, 250, 247, 242);
-  fillRect(rgba, size, size, pad + frameSize - stroke, pad, stroke, frameSize, 250, 247, 242);
-  fillCircle(rgba, size, size, size * 0.5, size * 0.44, size * 0.11, 250, 247, 242);
-  fillEllipse(rgba, size, size, size * 0.5, size * 0.67, size * 0.19, size * 0.11, 250, 247, 242);
+  fillRoundedRect(rgba, size, size, 0, 0, size, size, size * 0.23, 55, 48, 163);
+  const pad = Math.round(size * 0.22);
+  const span = size - pad * 2;
+  const corner = Math.max(4, Math.round(size * 0.14));
+  const stroke = Math.max(2, Math.round(size * 0.05));
+  // Precision crop brackets at all 4 corners
+  // Top-left
+  fillRect(rgba, size, size, pad, pad, corner, stroke, 250, 247, 242);
+  fillRect(rgba, size, size, pad, pad, stroke, corner, 250, 247, 242);
+  // Top-right
+  fillRect(rgba, size, size, pad + span - corner, pad, corner, stroke, 250, 247, 242);
+  fillRect(rgba, size, size, pad + span - stroke, pad, stroke, corner, 250, 247, 242);
+  // Bottom-left
+  fillRect(rgba, size, size, pad, pad + span - stroke, corner, stroke, 250, 247, 242);
+  fillRect(rgba, size, size, pad, pad + span - corner, stroke, corner, 250, 247, 242);
+  // Bottom-right
+  fillRect(rgba, size, size, pad + span - corner, pad + span - stroke, corner, stroke, 250, 247, 242);
+  fillRect(rgba, size, size, pad + span - stroke, pad + span - corner, stroke, corner, 250, 247, 242);
+  // Portrait silhouette
+  fillCircle(rgba, size, size, size * 0.5, size * 0.43, size * 0.105, 250, 247, 242);
+  fillEllipse(rgba, size, size, size * 0.5, size * 0.66, size * 0.18, size * 0.105, 250, 247, 242);
+  // Orange verified accent badge on top-right corner
+  fillCircle(rgba, size, size, size * 0.77, size * 0.23, size * 0.105, 250, 247, 242);
+  fillCircle(rgba, size, size, size * 0.77, size * 0.23, size * 0.08, 194, 65, 12);
   return encodeRgbaPng(size, size, rgba);
 }
 
@@ -278,6 +292,10 @@ function writeSitemap() {
     { path: "/photo-resizer/", priority: "0.9", changefreq: "weekly" },
     { path: "/signature-resizer/", priority: "0.9", changefreq: "weekly" },
     { path: "/compress-image/", priority: "0.9", changefreq: "weekly" },
+    { path: "/exams/", priority: "0.9", changefreq: "weekly" },
+    { path: "/hsc-ssc-board-exam-photo-resizer/", priority: "0.9", changefreq: "weekly" },
+    { path: "/rrb-railway-defence-photo-resizer/", priority: "0.9", changefreq: "weekly" },
+    { path: "/banking-ibps-sbi-photo-resizer/", priority: "0.9", changefreq: "weekly" },
     { path: "/ssc-photo-signature-resizer/", priority: "0.9", changefreq: "weekly" },
     { path: "/upsc-photo-signature-resizer/", priority: "0.9", changefreq: "weekly" },
     { path: "/nta-neet-jee-photo-resizer/", priority: "0.9", changefreq: "weekly" },
@@ -354,10 +372,11 @@ function writeManifest() {
 
 function writeIcons() {
   const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#3730A3"/>
-  <rect x="13" y="13" width="38" height="38" rx="6" stroke="#FAF7F2" stroke-width="3.5" stroke-dasharray="6 4"/>
-  <circle cx="32" cy="28" r="7" fill="#FAF7F2"/>
-  <path d="M20 44c2.5-6 7-9 12-9s9.5 3 12 9" stroke="#FAF7F2" stroke-width="3.5" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="15" fill="#3730A3"/>
+  <path d="M14 23V16a2 2 0 0 1 2-2h7M41 14h7a2 2 0 0 1 2 2v7M50 41v7a2 2 0 0 1-2 2h-7M23 50h-7a2 2 0 0 1-2-2v-7" stroke="#FAF7F2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="27" r="6.5" fill="#FAF7F2"/>
+  <path d="M21.5 43c2.2-5.4 6-8 10.5-8s8.3 2.6 10.5 8" stroke="#FAF7F2" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="49" cy="15" r="6.5" fill="#C2410C" stroke="#FAF7F2" stroke-width="2"/>
 </svg>
 `;
   fs.writeFileSync(path.join(PUBLIC_DIR, "favicon.svg"), faviconSvg, "utf8");
