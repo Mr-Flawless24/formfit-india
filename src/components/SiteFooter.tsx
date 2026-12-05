@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getConsentState, setConsentState, type ConsentState } from "@/lib/analytics/client";
+
+export function SiteFooter() {
+  const [consent, setConsent] = useState<ConsentState>("unset");
+
+  useEffect(() => {
+    setConsent(getConsentState());
+  }, []);
+
+  const toggleConsent = () => {
+    const next = consent === "granted" ? "denied" : "granted";
+    setConsentState(next);
+    setConsent(next);
+    window.dispatchEvent(new CustomEvent("formfit-consent-change", { detail: next }));
+  };
+
+  return (
+    <footer className="mt-16 border-t border-stone-200 bg-white/70">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-sm font-bold text-ink">FormFit India</p>
+            <p className="mt-2 text-xs leading-relaxed text-inksoft">
+              Free browser-side photo, signature, and KB preparation for Indian
+              exams and government forms. Your files never leave your device.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+              Tools
+            </p>
+            <ul className="mt-2.5 space-y-1.5 text-sm">
+              <li>
+                <Link href="/photo-resizer" className="text-inksoft hover:text-indigo">
+                  Passport &amp; Exam Photo Resizer
+                </Link>
+              </li>
+              <li>
+                <Link href="/signature-resizer" className="text-inksoft hover:text-indigo">
+                  Signature Resizer &amp; Flatten
+                </Link>
+              </li>
+              <li>
+                <Link href="/compress-image" className="text-inksoft hover:text-indigo">
+                  Compress Image to Exact KB
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+              Guides
+            </p>
+            <ul className="mt-2.5 space-y-1.5 text-sm">
+              <li>
+                <Link
+                  href="/guides/passport-photo-requirements"
+                  className="text-inksoft hover:text-indigo"
+                >
+                  Passport Photo Requirements
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/guides/signature-scan-guide"
+                  className="text-inksoft hover:text-indigo"
+                >
+                  Clean Signature Scan Guide
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/guides/compress-without-blur"
+                  className="text-inksoft hover:text-indigo"
+                >
+                  Compress to 20–50 KB Without Blur
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+              Trust &amp; Legal
+            </p>
+            <ul className="mt-2.5 space-y-1.5 text-sm">
+              <li>
+                <Link href="/about" className="text-inksoft hover:text-indigo">
+                  About FormFit India
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="text-inksoft hover:text-indigo">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="text-inksoft hover:text-indigo">
+                  Terms of Use
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="text-inksoft hover:text-indigo">
+                  Contact
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-stone-200 pt-6 text-xs text-inksoft sm:flex-row sm:items-center">
+          <p>
+            Preset dimensions are helpful starting points — always verify against your
+            active official notification before uploading.
+          </p>
+          <button
+            type="button"
+            onClick={toggleConsent}
+            className="rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-ink hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+          >
+            Anonymous Analytics:{" "}
+            {consent === "granted" ? "On (Click to disable)" : "Off (Click to enable)"}
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
+}

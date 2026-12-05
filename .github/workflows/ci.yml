@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Synthesize AWS CDK (Mumbai ap-south-1)
+        working-directory: infra
+        run: npm ci && npm run synth
+      - name: Install Playwright Chromium & run E2E
+        run: npx playwright install --with-deps chromium && npm run e2e

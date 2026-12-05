@@ -1,0 +1,41 @@
+{
+  "name": "formfit-india",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free photo and signature preparation tool for Indian applicants. No account, no watermark, no upload.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node scripts/gen-static-assets.mjs && next dev",
+    "prebuild": "node scripts/gen-static-assets.mjs",
+    "build": "next build",
+    "postbuild": "node scripts/verify-export.mjs",
+    "start": "npx --yes serve out -l 3000",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "synth": "cd infra && npm run synth"
+  },
+  "dependencies": {
+    "next": "^14.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.46.0",
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.19",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^14.2.5",
+    "postcss": "^8.4.40",
+    "serve": "^14.2.3",
+    "tailwindcss": "^3.4.10",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  }
+}

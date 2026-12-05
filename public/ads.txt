@@ -1,0 +1,1 @@
+# FormFit India ads.txt — configure NEXT_PUBLIC_ADSENSE_PUB_ID before monetization

@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+
+export default function NotFoundPage() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-16 text-center">
+        <p className="text-sm font-semibold uppercase tracking-wider text-indigo">
+          404 — Page Not Found
+        </p>
+        <h1 className="mt-2 text-3xl font-bold text-ink">
+          That link didn&apos;t match a FormFit tool
+        </h1>
+        <p className="mt-3 text-sm text-inksoft">
+          Jump straight into one of our in-browser tools below.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/photo-resizer"
+            className="rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-deep"
+          >
+            Photo Resizer
+          </Link>
+          <Link
+            href="/signature-resizer"
+            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-stone-50"
+          >
+            Signature Resizer
+          </Link>
+          <Link
+            href="/compress-image"
+            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-stone-50"
+          >
+            Compress Image
+          </Link>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

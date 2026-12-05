@@ -1,0 +1,55 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const OUT_DIR = path.join(process.cwd(), "out");
+
+const REQUIRED_FILES = [
+  "index.html",
+  "photo-resizer.html",
+  "signature-resizer.html",
+  "compress-image.html",
+  "guides.html",
+  "guides/passport-photo-requirements.html",
+  "guides/signature-scan-guide.html",
+  "guides/compress-without-blur.html",
+  "about.html",
+  "contact.html",
+  "privacy.html",
+  "terms.html",
+  "404.html",
+  "sitemap.xml",
+  "robots.txt",
+  "ads.txt",
+  "manifest.webmanifest",
+  "favicon.svg",
+  "icon-192.png",
+  "icon-512.png",
+  "apple-touch-icon.png",
+  "og-image.png",
+  "samples/sample-photo.png",
+  "samples/sample-signature.png",
+];
+
+function main() {
+  if (!fs.existsSync(OUT_DIR)) {
+    console.error("ERROR: out/ directory does not exist after next build.");
+    process.exit(1);
+  }
+
+  const missing = REQUIRED_FILES.filter((rel) => !fs.existsSync(path.join(OUT_DIR, rel)));
+  if (missing.length > 0) {
+    console.error("ERROR: Missing expected static export files:");
+    for (const m of missing) console.error("  -", m);
+    process.exit(1);
+  }
+
+  const indexHtml = fs.readFileSync(path.join(OUT_DIR, "index.html"), "utf8");
+  if (!indexHtml.includes("FormFit India")) {
+    console.error("ERROR: out/index.html does not contain expected FormFit India branding.");
+    process.exit(1);
+  }
+
+  console.log(`Verified static export (${REQUIRED_FILES.length} required artifacts present in out/).`);
+}
+
+main();

@@ -1,0 +1,431 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { trackAnalyticsEvent } from "@/lib/analytics/client";
+import { decodeImageInput, processImageOutput, type DecodedSource } from "@/lib/image/pipeline";
+import { getDefaultSettingsForMode } from "@/lib/presets";
+import { decodeShareParams, encodeShareParams } from "@/lib/share";
+import type { EditorMode, EditorSettings, ProcessedOutput } from "@/lib/types";
+import { SettingsPanel } from "./SettingsPanel";
+import { StagePreview } from "./StagePreview";
+
+interface EditorAppProps {
+  initialMode?: EditorMode;
+  routePath?: string;
+}
+
+export function EditorApp({ initialMode = "photo", routePath = "/" }: EditorAppProps) {
+  const [settings, setSettings] = useState<EditorSettings>(() =>
+    getDefaultSettingsForMode(initialMode)
+  );
+  const [source, setSource] = useState<DecodedSource | null>(null);
+  const [output, setOutput] = useState<ProcessedOutput | null>(null);
+  const [decoding, setDecoding] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [inspect100, setInspect100] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeUrlRef = useRef<string | null>(null);
+
+  // Clean up object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (activeUrlRef.current) URL.revokeObjectURL(activeUrlRef.current);
+    };
+  }, []);
+
+  // Hydrate versioned share params on mount (if present in URL)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const decoded = decodeShareParams(window.location.search, initialMode);
+    if (decoded.hasShareParams) {
+      setSettings(decoded.settings);
+      if (decoded.warnings.length > 0) {
+        setWarningMsg(decoded.warnings[0]);
+      }
+    }
+  }, [initialMode]);
+
+  // Re-run output encoding pipeline whenever source or settings change
+  useEffect(() => {
+    if (!source) return;
+    let cancelled = false;
+    setProcessing(true);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const nextOut = await processImageOutput(source, settings);
+        if (cancelled) {
+          URL.revokeObjectURL(nextOut.url);
+          return;
+        }
+        if (activeUrlRef.current) {
+          URL.revokeObjectURL(activeUrlRef.current);
+        }
+        activeUrlRef.current = nextOut.url;
+        setOutput(nextOut);
+
+        trackAnalyticsEvent({
+          event: nextOut.feasibility.feasible ? "process_success" : "feasibility_warning",
+          dedupKey: `${settings.presetId}:${settings.width}x${settings.height}:${settings.format}:${nextOut.feasibility.status}`,
+          route: routePath,
+          mode: settings.mode,
+          presetId: settings.presetId,
+          format: settings.format,
+          feasible: nextOut.feasibility.feasible,
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMsg(
+            err instanceof Error ? err.message : "Failed to encode output image."
+          );
+        }
+      } finally {
+        if (!cancelled) setProcessing(false);
+      }
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [source, settings, routePath]);
+
+  const loadBlob = useCallback(async (blob: Blob, fileName: string) => {
+    setErrorMsg(null);
+    setWarningMsg(null);
+    setDownloadNotice(null);
+    setDecoding(true);
+
+    const res = await decodeImageInput(blob, fileName);
+    setDecoding(false);
+
+    if (!res.ok) {
+      setErrorMsg(res.message);
+      return;
+    }
+
+    if (res.warning) {
+      setWarningMsg(res.warning);
+    }
+
+    setSource(res.source);
+    setInspect100(false);
+    setSettings((prev) => ({
+      ...prev,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      rotation: 0,
+      flattenPreview:
+        prev.mode === "signature" &&
+        res.source.meta.hasTransparency &&
+        prev.format === "image/jpeg",
+    }));
+  }, []);
+
+  const handleFileChange = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    void loadBlob(file, file.name);
+  };
+
+  const loadSample = async (kind: "photo" | "signature") => {
+    const sampleUrl =
+      kind === "signature"
+        ? "/samples/sample-signature.png"
+        : "/samples/sample-photo.png";
+    const sampleName =
+      kind === "signature" ? "sample-signature.png" : "sample-photo.png";
+
+    setErrorMsg(null);
+    setDecoding(true);
+    try {
+      const resp = await fetch(sampleUrl);
+      if (!resp.ok) throw new Error("Sample asset could not be loaded.");
+      const blob = await resp.blob();
+
+      if (kind === "signature" && settings.mode !== "signature") {
+        setSettings(getDefaultSettingsForMode("signature"));
+      } else if (kind === "photo" && settings.mode === "signature") {
+        setSettings(getDefaultSettingsForMode("photo"));
+      }
+
+      trackAnalyticsEvent({
+        event: "sample_loaded",
+        dedupKey: kind,
+        route: routePath,
+        mode: kind === "signature" ? "signature" : settings.mode,
+      });
+
+      await loadBlob(blob, sampleName);
+    } catch (err) {
+      setDecoding(false);
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not load sample image."
+      );
+    }
+  };
+
+  const handleSelectMode = (mode: EditorMode) => {
+    setSettings(getDefaultSettingsForMode(mode));
+    setInspect100(false);
+  };
+
+  const handleSelectPreset = (presetId: string) => {
+    setSettings((prev) => ({
+      ...getDefaultSettingsForMode(prev.mode, presetId),
+      zoom: prev.zoom,
+      panX: prev.panX,
+      panY: prev.panY,
+      rotation: prev.rotation,
+      enhanceSignatureInk: prev.enhanceSignatureInk,
+    }));
+  };
+
+  const handleUpdateSettings = (patch: Partial<EditorSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleResetFraming = () => {
+    setSettings((prev) => ({ ...prev, zoom: 1, panX: 0, panY: 0, rotation: 0 }));
+  };
+
+  const handleDownload = () => {
+    if (!output) return;
+    const ext =
+      output.format === "image/png"
+        ? "png"
+        : output.format === "image/webp"
+        ? "webp"
+        : "jpg";
+    const fileName = `formfit-${settings.mode}-${output.width}x${output.height}.${ext}`;
+    const a = document.createElement("a");
+    a.href = output.url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setDownloadNotice(`Downloaded ${fileName} (${output.kb} KB).`);
+    trackAnalyticsEvent({
+      event: "download",
+      dedupKey: `${settings.presetId}:${output.width}x${output.height}:${output.format}`,
+      route: routePath,
+      mode: settings.mode,
+      presetId: settings.presetId,
+      format: output.format,
+      feasible: output.feasibility.feasible,
+    });
+  };
+
+  const handleCopyShareLink = async () => {
+    const qs = encodeShareParams(settings);
+    const url = `${window.location.origin}${window.location.pathname}?${qs}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2500);
+      trackAnalyticsEvent({
+        event: "share_link_copied",
+        dedupKey: settings.presetId,
+        route: routePath,
+        mode: settings.mode,
+        presetId: settings.presetId,
+      });
+    } catch {
+      window.history.replaceState(null, "", `?${qs}`);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2500);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/*"
+        className="sr-only"
+        aria-label="Choose an image file from your device"
+        onChange={(e) => {
+          handleFileChange(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          <span className="font-semibold">Image check failed: </span>
+          {errorMsg}
+        </div>
+      )}
+
+      {warningMsg && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
+        >
+          {warningMsg}
+        </div>
+      )}
+
+      {downloadNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-950"
+        >
+          {downloadNotice}
+        </div>
+      )}
+
+      {/* Responsive layout: preview/workspace left on desktop, preview-first on mobile */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div>
+          {!source ? (
+            <section
+              aria-label="Select or drop an image to get started"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragActive(false);
+                handleFileChange(e.dataTransfer.files);
+              }}
+              className={`rounded-2xl border-2 border-dashed p-6 text-center shadow-card transition sm:p-10 ${
+                dragActive
+                  ? "border-indigo bg-indigo-soft/50"
+                  : "border-stone-300 bg-white"
+              }`}
+            >
+              {/* First-screen mode pills */}
+              <div className="mx-auto mb-6 inline-flex flex-wrap justify-center gap-1.5 rounded-xl bg-stone-100 p-1">
+                {(
+                  [
+                    { id: "photo", label: "Photo Resizer" },
+                    { id: "signature", label: "Signature Resizer" },
+                    { id: "compress", label: "Compress Image" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => handleSelectMode(m.id)}
+                    aria-pressed={settings.mode === m.id}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
+                      settings.mode === m.id
+                        ? "bg-indigo text-white shadow-sm"
+                        : "text-inksoft hover:text-ink"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mx-auto max-w-md space-y-3">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-soft text-indigo">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-6 w-6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                </div>
+
+                <h2 className="text-lg font-bold text-ink sm:text-xl">
+                  {decoding
+                    ? "Validating & decoding image..."
+                    : "Drop your photo, signature, or scan here"}
+                </h2>
+                <p className="text-sm text-inksoft">
+                  Everything runs privately inside your browser. Magic-byte checked,
+                  EXIF auto-rotated, zero uploads, zero watermarks.
+                </p>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    disabled={decoding}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center justify-center rounded-xl bg-indigo px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo focus-visible:ring-offset-2"
+                  >
+                    Choose Image from Device
+                  </button>
+                </div>
+
+                <div className="pt-4">
+                  <p className="text-xs font-medium text-inksoft">
+                    Or test immediately with built-in samples:
+                  </p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      disabled={decoding}
+                      onClick={() => void loadSample("photo")}
+                      className="rounded-lg border border-stone-300 bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                    >
+                      Load Sample Portrait
+                    </button>
+                    <button
+                      type="button"
+                      disabled={decoding}
+                      onClick={() => void loadSample("signature")}
+                      className="rounded-lg border border-stone-300 bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                    >
+                      Load Transparent Signature
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <StagePreview
+              source={source}
+              settings={settings}
+              output={output}
+              processing={processing}
+              inspect100={inspect100}
+              onToggleInspect100={() => setInspect100((v) => !v)}
+              onUpdateSettings={handleUpdateSettings}
+              onResetFraming={handleResetFraming}
+              onChangeImage={() => fileInputRef.current?.click()}
+            />
+          )}
+        </div>
+
+        <SettingsPanel
+          settings={settings}
+          output={output}
+          processing={processing}
+          copiedShare={copiedShare}
+          hasSource={!!source}
+          onSelectMode={handleSelectMode}
+          onSelectPreset={handleSelectPreset}
+          onUpdateSettings={handleUpdateSettings}
+          onDownload={handleDownload}
+          onCopyShareLink={() => void handleCopyShareLink()}
+        />
+      </div>
+    </div>
+  );
+}

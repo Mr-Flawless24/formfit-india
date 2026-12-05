@@ -1,0 +1,126 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("FormFit India static app", () => {
+  test("home editor loads sample portrait, inspects 100%, rotates via keyboard, and downloads", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /Resize Photos, Signatures/i })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Load Sample Portrait" }).click();
+
+    // Workspace should display the loaded file and feasibility output
+    await expect(page.getByText("sample-photo.png")).toBeVisible();
+    await expect(page.getByText(/Ready: 200 × 230 px/i)).toBeVisible({
+      timeout: 10000,
+    });
+
+    // Keyboard rotation on stage
+    const stage = page.getByRole("region", { name: /Interactive crop canvas/i });
+    await stage.focus();
+    await stage.press("r");
+    await expect(page.getByRole("button", { name: /Rotate 90° \(90°\)/i })).toBeVisible();
+
+    // 100% Pixel Inspect toggle
+    await page.getByRole("button", { name: "100% Pixel Inspect" }).click();
+    await expect(page.getByText(/Exact 1:1 native pixel output/i)).toBeVisible();
+    await page.getByRole("button", { name: "Exit 100% Inspect" }).click();
+
+    // Download verified JPEG
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: /Download JPEG/i }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^formfit-photo-200x230\.jpg$/);
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("signature resizer handles transparent PNG and JPEG flatten preview", async ({
+    page,
+  }) => {
+    await page.goto("/signature-resizer");
+    await page.getByRole("button", { name: "Load Transparent Signature" }).click();
+
+    await expect(page.getByText("sample-signature.png")).toBeVisible();
+    await expect(page.getByText(/Transparent alpha detected/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /JPEG Flatten Active/i })).toBeVisible();
+
+    await page
+      .getByLabel(/Clean paper background & sharpen ink/i)
+      .check();
+    await expect(page.locator('[aria-live="polite"]')).toContainText(/140 × 60 px/i);
+  });
+
+  test("share link query params hydrate editor settings", async ({ page }) => {
+    await page.goto(
+      "/?v=1&m=signature&p=sig-nta&w=280&h=120&fit=fit&fmt=jpeg&min=4&max=30&bg=%23FFFFFF&rot=90&z=1.2"
+    );
+
+    await expect(page.locator("#width-input")).toHaveValue("280");
+    await expect(page.locator("#height-input")).toHaveValue("120");
+    await expect(page.locator("#min-kb-input")).toHaveValue("4");
+    await expect(page.locator("#max-kb-input")).toHaveValue("30");
+    await expect(page.getByRole("button", { name: /Rotate 90° \(90°\)/i })).toBeVisible();
+  });
+
+  test("consent banner gates analytics storage cleanly", async ({ page }) => {
+    await page.goto("/compress-image");
+    const acceptBtn = page.getByRole("button", { name: "Allow Anonymous Counts" });
+    await expect(acceptBtn).toBeVisible();
+    await acceptBtn.click();
+    await expect(acceptBtn).toBeHidden();
+
+    const stored = await page.evaluate(() =>
+      window.localStorage.getItem("formfit_analytics_consent")
+    );
+    expect(stored).toBe("granted");
+  });
+
+  test("all secondary routes and guides render cleanly", async ({ page }) => {
+    const routes = [
+      "/photo-resizer",
+      "/signature-resizer",
+      "/compress-image",
+      "/guides",
+      "/guides/passport-photo-requirements",
+      "/guides/signature-scan-guide",
+      "/guides/compress-without-blur",
+      "/about",
+      "/contact",
+      "/privacy",
+      "/terms",
+    ];
+    for (const route of routes) {
+      const resp = await page.goto(route);
+      expect(resp?.status()).toBe(200);
+      await expect(page.locator("h1")).toBeVisible();
+    }
+  });
+
+  test("SEO artifacts (sitemap, robots, manifest, JSON-LD) are served cleanly", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const ldJsonCount = await page.locator('script[type="application/ld+json"]').count();
+    expect(ldJsonCount).toBeGreaterThanOrEqual(1);
+
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).toContain("/photo-resizer");
+
+    const robots = await request.get("/robots.txt");
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain("Sitemap:");
+
+    const manifest = await request.get("/manifest.webmanifest");
+    expect(manifest.status()).toBe(200);
+    expect((await manifest.json()).name).toBe("FormFit India");
+  });
+});
