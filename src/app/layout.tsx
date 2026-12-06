@@ -4,6 +4,7 @@ import "./globals.css";
 import { AgentBridgeProvider } from "@/components/ai/AgentBridgeContext";
 import { AskAiAssistant } from "@/components/ai/AskAiAssistant";
 import { ConsentBanner } from "@/components/ConsentBanner";
+import { CloudWatchRum } from "@/components/CloudWatchRum";
 
 import { SITE_URL } from "@/lib/site-url";
 const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined;
@@ -70,6 +71,7 @@ export default function RootLayout({
           {children}
           <AskAiAssistant />
           <ConsentBanner />
+          <CloudWatchRum />
         </AgentBridgeProvider>
         <Script id="hilltopads-zone" strategy="afterInteractive">
           {`(function(rqsol){

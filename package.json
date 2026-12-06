@@ -21,6 +21,7 @@
     "synth": "cd infra && npm run synth"
   },
   "dependencies": {
+    "aws-rum-web": "^3.2.1",
     "next": "^14.2.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
