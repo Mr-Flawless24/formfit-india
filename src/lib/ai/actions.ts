@@ -55,7 +55,7 @@ export interface AgentContextSnapshot {
 export interface AgentResponse {
   reply: string;
   actions: AgentAction[];
-  source: "minimax" | "local";
+  source: "cloud" | "local";
   model: string;
 }
 
@@ -186,8 +186,8 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
 
 export function parseAgentJsonPayload(
   rawText: string,
-  source: "minimax" | "local" = "minimax",
-  model = "minimaxai/minimax-m3.1-flash"
+  source: "cloud" | "local" = "cloud",
+  model = "Claude Fable5.2"
 ): AgentResponse {
   const trimmed = rawText.trim();
   const stripped = trimmed

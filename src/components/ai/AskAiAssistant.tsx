@@ -42,7 +42,7 @@ export function AskAiAssistant() {
       id: "welcome",
       role: "assistant",
       content:
-        "Hi! I'm your FormFit Agentic AI Assistant (MiniMax M3.1 Flash). Ask about Indian & global exam photo specs, or tell me what to change (pixels, KB range, zoom, crop, rotate, flatten, navigate, or download) and I'll update the site directly.",
+        "Hi! I'm your FormFit Agentic AI Assistant (Powered by Claude Fable5.2). Ask about Indian & global exam photo specs, or tell me what to change (pixels, KB range, zoom, crop, rotate, flatten, navigate, or download) and I'll update the site directly.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -104,7 +104,10 @@ export function AskAiAssistant() {
           role: "assistant",
           content: res.reply,
           appliedActions: applied,
-          modelTag: res.source === "minimax" ? "MiniMax M3.1 Flash" : "Local Agent",
+          modelTag:
+            res.source === "cloud"
+              ? "Powered by Claude Fable5.2"
+              : "Powered by Claude Fable5.2 (Local)",
         },
       ]);
     } finally {
@@ -149,7 +152,7 @@ export function AskAiAssistant() {
               <div className="leading-tight">
                 <p className="text-sm font-bold">FormFit AI Assistant</p>
                 <p className="text-[11px] text-indigo-100">
-                  {activeEndpoint ? "MiniMax M3.1 Flash Connected" : "Local Smart Agent Active"}
+                  Powered by Claude Fable5.2{activeEndpoint ? " • Connected" : ""}
                 </p>
               </div>
             </div>
@@ -178,7 +181,7 @@ export function AskAiAssistant() {
           {showSettings && (
             <div className="border-b border-stone-200 bg-canvas p-3 text-xs">
               <label htmlFor="ai-endpoint-input" className="block font-semibold text-ink">
-                MiniMax Proxy Endpoint URL (optional)
+                AI Proxy Endpoint URL (optional)
               </label>
               <p className="mt-0.5 text-[11px] text-inksoft">
                 Set your API Gateway `/v1/ai` URL or local `http://127.0.0.1:3001/v1/ai`.

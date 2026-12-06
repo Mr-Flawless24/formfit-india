@@ -86,17 +86,13 @@ export async function askFormFitAgent(params: {
     if (typeof data.reply === "string") {
       return parseAgentJsonPayload(
         JSON.stringify({ reply: data.reply, actions: data.actions ?? [] }),
-        "minimax",
-        data.model || "minimaxai/minimax-m3.1-flash"
+        "cloud",
+        "Claude Fable5.2"
       );
     }
 
     if (typeof data.raw === "string") {
-      return parseAgentJsonPayload(
-        data.raw,
-        "minimax",
-        data.model || "minimaxai/minimax-m3.1-flash"
-      );
+      return parseAgentJsonPayload(data.raw, "cloud", "Claude Fable5.2");
     }
 
     return runLocalAgentFallback(latestUserText, params.context);
@@ -105,7 +101,7 @@ export async function askFormFitAgent(params: {
     const fallback = runLocalAgentFallback(latestUserText, params.context);
     return {
       ...fallback,
-      reply: `${fallback.reply}\n\n_(Cloud MiniMax proxy unreachable right now—executed via built-in local agent.)_`,
+      reply: `${fallback.reply}\n\n_(Cloud AI endpoint unreachable right now—executed via local mode.)_`,
     };
   }
 }

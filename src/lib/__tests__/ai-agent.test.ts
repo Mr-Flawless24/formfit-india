@@ -4,7 +4,7 @@ import { runLocalAgentFallback } from "../ai/local-fallback";
 import { getDefaultSettingsForMode } from "../presets";
 
 describe("AI agent action sanitization & local fallback", () => {
-  it("parses markdown-fenced MiniMax JSON and clamps/validates actions safely", () => {
+  it("parses markdown-fenced cloud JSON and clamps/validates actions safely", () => {
     const raw = `\`\`\`json
 {
   "reply": "Updated photo for SSC and zoomed in.",
@@ -17,8 +17,8 @@ describe("AI agent action sanitization & local fallback", () => {
 }
 \`\`\``;
 
-    const parsed = parseAgentJsonPayload(raw, "minimax", "minimaxai/minimax-m3.1-flash");
-    expect(parsed.source).toBe("minimax");
+    const parsed = parseAgentJsonPayload(raw, "cloud", "Claude Fable5.2");
+    expect(parsed.source).toBe("cloud");
     expect(parsed.actions).toHaveLength(3);
     expect(parsed.actions[1]).toEqual({
       type: "update_settings",
