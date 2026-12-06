@@ -1,3 +1,4 @@
+import { HomeHero } from "@/components/HomeHero";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
@@ -33,35 +34,21 @@ export default function HomePage() {
       />
       <SiteHeader activePath="/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              Resize Photos, Signatures &amp; Exact KB — Without Uploading
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-inksoft">
-              Built for Indian exam portals (UPSC, SSC, NTA, IBPS, GATE) and global visa
-              uploads (US 2×2 in, UK/Schengen 35×45 mm). Every crop, EXIF rotation, and KB
-              target runs locally on your device.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs font-medium">
-            <span className="rounded-full bg-white px-3 py-1 text-ink ring-1 ring-stone-200">
-              No Account
-            </span>
-            <span className="rounded-full bg-white px-3 py-1 text-ink ring-1 ring-stone-200">
-              No Watermark
-            </span>
-            <span className="rounded-full bg-white px-3 py-1 text-ink ring-1 ring-stone-200">
-              Magic-Byte Verified
-            </span>
-          </div>
-        </div>
-
-        <EditorApp initialMode="photo" routePath="/" />
+        <HomeHero />
+        <div className="compatibility-strip"><span>MADE FOR YOUR NEXT MOVE</span><div><span>UPSC</span><span>SSC</span><span>NEET / JEE</span><span>IBPS</span><span>GATE</span><span>GLOBAL VISAS</span></div></div>
+        <section id="workspace" className="workspace-section" aria-labelledby="workspace-heading">
+          <div className="section-heading"><div><p className="eyebrow">THE WORKSPACE</p><h2 id="workspace-heading">Your image. A perfect fit.</h2></div><p>Choose an image. Fine-tune the details. You?re ready.</p></div>
+          <EditorApp initialMode="photo" routePath="/" />
+        </section>
+        <section className="steps-strip" aria-label="How it works">
+          <div><span>01</span><h3>Start with your image</h3><p>A photo, signature, or scan. It stays on your device.</p></div>
+          <div><span>02</span><h3>Make it portal-ready</h3><p>Pick a preset, adjust the crop, and set your KB limit.</p></div>
+          <div><span>03</span><h3>Download. Move forward.</h3><p>Export your image without an account or watermark.</p></div>
+        </section>
 
         <section
           aria-labelledby="popular-presets-heading"
-          className="mt-12 rounded-2xl border border-stone-200 bg-white p-6 shadow-card"
+          className="preset-directory mt-12 rounded-2xl border border-stone-200 bg-white p-6 shadow-card"
         >
           <h2 id="popular-presets-heading" className="text-lg font-bold text-ink">
             Popular Exam &amp; Global Visa Presets
@@ -147,7 +134,7 @@ export default function HomePage() {
 
         <section
           aria-labelledby="guides-heading"
-          className="mt-12 grid gap-4 sm:grid-cols-3"
+          className="guide-grid mt-12 grid gap-4 sm:grid-cols-3"
         >
           <h2 id="guides-heading" className="sr-only">
             Preparation guides

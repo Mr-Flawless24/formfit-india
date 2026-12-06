@@ -374,7 +374,7 @@ export function EditorApp({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="editor-workspace space-y-4">
       <input
         ref={fileInputRef}
         type="file"
@@ -417,7 +417,7 @@ export function EditorApp({
 
       {/* Responsive layout: preview/workspace left on desktop, preview-first on mobile */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <div>
+        <div className="editor-preview-column">
           {!source ? (
             <section
               aria-label="Select or drop an image to get started"
@@ -431,7 +431,7 @@ export function EditorApp({
                 setDragActive(false);
                 handleFileChange(e.dataTransfer.files);
               }}
-              className={`rounded-2xl border-2 border-dashed p-6 text-center shadow-card transition sm:p-10 ${
+              className={`upload-zone rounded-2xl border-2 border-dashed p-6 text-center shadow-card transition sm:p-10 ${
                 dragActive
                   ? "border-indigo bg-indigo-soft/50"
                   : "border-stone-300 bg-white"
@@ -491,8 +491,8 @@ export function EditorApp({
                     : "Drop your photo, signature, or scan here"}
                 </h2>
                 <p className="text-sm text-inksoft">
-                  Everything runs privately inside your browser. Magic-byte checked,
-                  EXIF auto-rotated, zero uploads, zero watermarks.
+                  Your image stays on your device. Adjust the crop, choose your
+                  dimensions, and download without a watermark.
                 </p>
 
                 <div className="pt-2">
