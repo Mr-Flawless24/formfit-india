@@ -177,7 +177,7 @@ function handler(event) {
       handler: "ai-chat.handler",
       code: lambda.Code.fromAsset(path.resolve(__dirname, "../../lambda-dist")),
       memorySize: 256,
-      timeout: cdk.Duration.seconds(30),
+      timeout: cdk.Duration.seconds(60),
       logGroup: aiLogGroup,
       environment: {
         NVIDIA_API_KEY:

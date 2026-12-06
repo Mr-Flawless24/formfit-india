@@ -59,7 +59,7 @@ export async function askFormFitAgent(params: {
 
   try {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 22000);
+    const timer = window.setTimeout(() => controller.abort(), 55000);
     const resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

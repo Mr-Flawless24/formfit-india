@@ -91,26 +91,36 @@ export async function handler(event: HttpEvent) {
   }
 
   const ctxSummary = bodyJson.context
-    ? `\nCurrent live editor context:\n${JSON.stringify(bodyJson.context).slice(0, 1500)}`
+    ? `\nContext:${JSON.stringify(bodyJson.context).slice(0, 900)}`
     : "";
 
-  const resp = await fetch(NVIDIA_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 2048,
-      temperature: 0.2,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT + ctxSummary },
-        ...userMessages,
-      ],
-    }),
-  });
+  let resp: Response;
+  try {
+    resp = await fetch(NVIDIA_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(50000),
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 2048,
+        temperature: 0.2,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT + ctxSummary },
+          ...userMessages,
+        ],
+      }),
+    });
+  } catch {
+    return {
+      statusCode: 504,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ok: false, error: "upstream_timeout" }),
+    };
+  }
 
   if (!resp.ok) {
     return {

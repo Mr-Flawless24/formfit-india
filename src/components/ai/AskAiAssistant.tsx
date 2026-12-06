@@ -92,7 +92,9 @@ export function AskAiAssistant() {
     try {
       const ctx = getContextSnapshot();
       const res = await askFormFitAgent({
-        messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+        messages: nextHistory
+          .filter((m) => m.id !== "welcome")
+          .map((m) => ({ role: m.role, content: m.content })),
         context: ctx,
       });
 
