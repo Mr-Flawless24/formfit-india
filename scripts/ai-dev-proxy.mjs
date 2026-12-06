@@ -210,8 +210,8 @@ FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
 
 function sanitizeBrandOutput(text) {
   return String(text || "").replace(
-    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|openai|chatgpt|claude|anthropic|gemini)\b/gi,
-    "FormFit AI"
+    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?(?:-free)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|100milionseek|openai|chatgpt|anthropic|gemini|claude(?!\s+fable\s*5\.2))\b/gi,
+    "claude fable5.2"
   );
 }
 
@@ -317,10 +317,10 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
       : "";
     const modeHint =
       reqMode === "job"
-        ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Never mention DeepSeek or any underlying AI model name."
+        ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
         : reqMode === "editor"
-        ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single/multi-image workspace edits (vertical/horizontal, resize, Min/Max KB, crop, zoom, rotate, download). Never mention any underlying AI model name."
-        : "";
+        ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single/multi-image workspace edits (vertical/horizontal, resize, Min/Max KB, crop, zoom, rotate, download). Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
+        : "\nNever reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2.";
 
     const fallbackLinks = [
       ...portalLinks,
@@ -390,7 +390,7 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
           const raw = (data?.choices?.[0]?.message?.content || "").trim();
           if (raw) {
             res.writeHead(200, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ ok: true, model: "formfit-ai", raw: sanitizeBrandOutput(raw), links: fallbackLinks }));
+            res.end(JSON.stringify({ ok: true, model: "claude fable5.2", raw: sanitizeBrandOutput(raw), links: fallbackLinks }));
             return;
           }
         }

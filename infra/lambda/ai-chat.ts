@@ -257,8 +257,8 @@ FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
 
 function sanitizeBrandOutput(text: string): string {
   return text.replace(
-    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|openai|chatgpt|claude|anthropic|gemini)\b/gi,
-    "FormFit AI"
+    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?(?:-free)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|100milionseek|openai|chatgpt|anthropic|gemini|claude(?!\s+fable\s*5\.2))\b/gi,
+    "claude fable5.2"
   );
 }
 
@@ -460,10 +460,10 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
 
   const modeHint =
     reqMode === "job"
-      ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Emit editor/sheet actions whenever requested. Never mention DeepSeek or any underlying AI model name."
+      ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Emit editor/sheet actions whenever requested. Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
       : reqMode === "editor"
-      ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single-image or multi-image canvas edits (vertical/horizontal, resize px, Min/Max KB, crop, zoom, rotate, signature placement, download). Never mention any underlying AI model name."
-      : "";
+      ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single-image or multi-image canvas edits (vertical/horizontal, resize px, Min/Max KB, crop, zoom, rotate, signature placement, download). Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
+      : "\nNever reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2.";
 
   const systemContent =
     SYSTEM_PROMPT +
@@ -554,7 +554,7 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ok: true,
-            model: "formfit-ai",
+            model: "claude fable5.2",
             raw: sanitizeBrandOutput(res.content),
             links: fallbackLinks,
           }),

@@ -510,8 +510,8 @@ function dedupeLinks(primary: AgentLink[], secondary: AgentLink[]): AgentLink[] 
 /** Redacts accidental upstream model/provider names from visible assistant replies. */
 export function stripModelBrandNames(text: string): string {
   return text.replace(
-    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|openai|chatgpt|claude|anthropic|gemini)\b/gi,
-    "FormFit AI"
+    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?(?:-free)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|100milionseek|openai|chatgpt|anthropic|gemini|claude(?!\s+fable\s*5\.2))\b/gi,
+    "claude fable5.2"
   );
 }
 

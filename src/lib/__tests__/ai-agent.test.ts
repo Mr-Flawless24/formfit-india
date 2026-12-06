@@ -94,6 +94,7 @@ describe("AI agent action sanitization & local fallback", () => {
       "Editor AI"
     );
     expect(cleaned.reply).not.toMatch(/DeepSeek|Nemotron|NVIDIA/i);
+    expect(cleaned.reply).toContain("claude fable5.2");
     expect(cleaned.actions).toEqual([{ type: "load_uploaded" }]);
 
     const withCanvas = runLocalAgentFallback("Which animal is in the image?", {

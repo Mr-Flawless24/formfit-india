@@ -410,7 +410,7 @@ test.describe("FormFit India static app", () => {
     await dialog.getByRole("button", { name: "Send" }).click();
 
     await expect(dialog).toContainText(/active canvas shows the portrait photo cleanly/i);
-    await expect(dialog).not.toContainText(/DeepSeek|Nemotron|NVIDIA|Claude|OpenAI/i);
+    await expect(dialog).not.toContainText(/DeepSeek|Nemotron|NVIDIA|OpenAI|Gemini/i);
     expect(capturedRequest).not.toBeNull();
     expect(capturedRequest!.mode).toBe("editor");
     expect(capturedRequest!.attachments?.length).toBeGreaterThan(0);
