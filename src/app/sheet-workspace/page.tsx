@@ -4,7 +4,17 @@ import { SheetWorkspaceApp } from "@/components/sheet/SheetWorkspaceApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("16:9 Editable Photo & Signature Sheet Workspace (AI Controlled)", "Combine passport photo and signature below it on an editable 16:9 canvas with auto image-type detection, live JOB AI agent control, exact KB compression, and instant download.", "/sheet-workspace/");
+export const metadata = pageMetadata(
+  "16:9 & 9:16 Multiple Image Resizer in KB — Batch Photo & Signature Studio",
+  "Combine and batch resize multiple images (passport photo + signature below) on an editable 16:9 or 9:16 canvas. Bulk image resizer in KB without losing quality.",
+  "/sheet-workspace/",
+  [
+    "bulk image resizer in kb",
+    "multiple image compressor in kb",
+    "batch resize images in kb",
+    "photo and signature resizer in kb",
+  ]
+);
 
 export default function SheetWorkspacePage() {
   return (

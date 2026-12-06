@@ -66,6 +66,26 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/image-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                  Image Resizer in KB (10–200 KB)
+                </Link>
+              </li>
+              <li>
+                <Link href="/mb-to-kb-image-converter" className="text-inksoft hover:text-indigo">
+                  MB to KB Image Converter
+                </Link>
+              </li>
+              <li>
+                <Link href="/jpg-png-webp-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                  JPG, PNG &amp; WebP Resizer in KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/pan-card-passport-photo-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                  PAN Card &amp; Passport Photo in KB
+                </Link>
+              </li>
+              <li>
                 <Link href="/ssc-photo-signature-resizer" className="text-inksoft hover:text-indigo">
                   SSC CGL / CHSL &amp; UPSC
                 </Link>

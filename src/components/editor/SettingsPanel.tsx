@@ -23,7 +23,7 @@ const PADDING_SWATCHES = [
   { label: "Black", value: "#000000" },
 ];
 
-const QUICK_KB_TARGETS = [20, 50, 100, 200];
+const QUICK_KB_TARGETS = [10, 20, 30, 40, 50, 100, 150, 200];
 
 export function SettingsPanel({
   settings,

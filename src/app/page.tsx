@@ -9,7 +9,25 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 import { SITE_URL } from "@/lib/site-url";
 
-export const metadata = pageMetadata("FormFit India (Form Fit) - Free Photo & Signature Resizer", "Resize photos and signatures, compress images to 20 KB or 50 KB, and prepare exam or visa uploads with FormFit India. Free browser tools, no watermark.", "/");
+export const metadata = pageMetadata(
+  "Image Resizer in KB — Resize Photo, JPG, PNG & MB to KB Online Free",
+  "Free online image resizer in KB and pixels. Resize or reduce photo size to 10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, or 200 KB without losing quality. Convert MB to KB for SSC, UPSC, PAN card, passports, and online job forms.",
+  "/",
+  [
+    "image resizer in kb",
+    "resize image in kb",
+    "photo resizer in kb",
+    "image compressor in kb",
+    "reduce image size in kb",
+    "mb to kb image converter",
+    "resize image to 20kb",
+    "resize image to 50kb",
+    "resize image to 100kb",
+    "jpg resizer in kb",
+    "pan card photo resizer in kb",
+    "passport photo resizer in kb",
+  ]
+);
 
 export default function HomePage() {
   return (
@@ -91,10 +109,34 @@ export default function HomePage() {
               UK / Schengen / Global (35×45 mm)
             </Link>
             <Link
+              href="/image-resizer-in-kb/"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              Image Resizer in KB (10–200 KB Custom)
+            </Link>
+            <Link
+              href="/mb-to-kb-image-converter/"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              MB to KB Image Converter Online
+            </Link>
+            <Link
+              href="/jpg-png-webp-resizer-in-kb/"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              JPG / JPEG / PNG / WebP Resizer in KB
+            </Link>
+            <Link
+              href="/pan-card-passport-photo-resizer-in-kb/"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              PAN Card &amp; Passport Photo in KB
+            </Link>
+            <Link
               href="/compress-image-under-20kb-50kb/"
               className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
-              Compress Under 20 KB / 50 KB
+              Compress Under 20 KB / 50 KB / 100 KB
             </Link>
             <Link
               href="/banking-ibps-sbi-photo-resizer/"
