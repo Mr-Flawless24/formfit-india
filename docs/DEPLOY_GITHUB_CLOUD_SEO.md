@@ -1,5 +1,34 @@
 # Deploy to GitHub (`Mr-Flawless24`), Cloud (AWS Mumbai), and Google SEO
 
+## Current production setup and search indexing
+
+The active site uses AWS Amplify connected to `Mr-Flawless24/formfit-india`, branch
+`main`. The S3/CDK instructions below describe an alternative infrastructure setup;
+do not deploy a second stack just to release SEO or frontend changes.
+
+- Production origin: `https://formfit-india.amplify.app` (verified December 6, 2026).
+- Set Amplify `NEXT_PUBLIC_SITE_URL` to this origin, or to a verified custom domain
+  after migrating. It must not contain a path, query, or credentials.
+- Google verification: `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
+- Bing verification: `NEXT_PUBLIC_BING_SITE_VERIFICATION`.
+- Verification variables are public verification tokens, not API keys. Rebuild the
+  frontend after changing them so their meta tags appear in the exported HTML.
+- Submit `https://formfit-india.amplify.app/sitemap.xml` in Google Search Console and
+  Bing Webmaster Tools after ownership verification. Inspect the homepage and key
+  tool URLs, and request indexing where available. A code push does not submit them.
+- Check that Google-selected canonicals match this origin, that URLs are indexed,
+  and that the hosting platform returns HTTP 404 for nonexistent pages instead of
+  rewriting all unknown URLs to the homepage with HTTP 200.
+- Track queries such as `FormFit India`, `Form Fit photo resizer`, `signature resizer`,
+  and `compress image under 50 KB` in Search Console. Use observed impressions and
+  click-through rates to guide improvements rather than repeating keywords.
+- No ranking, indexing date, or rich result is guaranteed. Earn relevant links and
+  maintain helpful, accurate content; do not buy links or fabricate reviews.
+
+Every `npm run build` now validates emitted canonical URLs against the sitemap,
+unique titles, descriptions, Open Graph URLs, H1 counts, and JSON-LD syntax.
+Sitemap `lastmod` values are omitted rather than claiming every page changed on every build.
+
 ## 1. Push Code to GitHub (`https://github.com/Mr-Flawless24`)
 
 1. On GitHub, create a new empty repository under your account, e.g. **`formfit-india`** (do **not** initialize it with a README or `.gitignore`, since this workspace already has them).

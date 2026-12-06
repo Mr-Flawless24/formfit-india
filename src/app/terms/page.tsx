@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Terms of Use",
-  description:
-    "Terms of use and disclaimer for FormFit India preset defaults and client-side image tools.",
-  alternates: { canonical: "/terms" },
-};
+export const metadata = pageMetadata("Terms of Use", "Terms of use and disclaimer for FormFit India preset defaults and client-side image tools.", "/terms");
 
 export default function TermsPage() {
   return (

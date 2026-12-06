@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "How to report preset updates, browser bugs, or privacy questions for FormFit India.",
-  alternates: { canonical: "/contact" },
-};
+export const metadata = pageMetadata("Contact", "How to report preset updates, browser bugs, or privacy questions for FormFit India.", "/contact");
 
 export default function ContactPage() {
   return (

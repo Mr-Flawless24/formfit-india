@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { SheetWorkspaceApp } from "@/components/sheet/SheetWorkspaceApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "16:9 Editable Photo & Signature Sheet Workspace (AI Controlled)",
-  description:
-    "Combine passport photo and signature below it on an editable 16:9 canvas with auto image-type detection, live JOB AI agent control, exact KB compression, and instant download.",
-  alternates: { canonical: "/sheet-workspace/" },
-};
+export const metadata = pageMetadata("16:9 Editable Photo & Signature Sheet Workspace (AI Controlled)", "Combine passport photo and signature below it on an editable 16:9 canvas with auto image-type detection, live JOB AI agent control, exact KB compression, and instant download.", "/sheet-workspace/");
 
 export default function SheetWorkspacePage() {
   return (

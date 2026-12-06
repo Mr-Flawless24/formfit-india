@@ -62,6 +62,34 @@ function main() {
   }
 
   console.log(`Verified static export (${REQUIRED_FILES.length} required artifacts present in out/).`);
+
+  // Check the emitted HTML, not just the metadata configuration.
+  const sitemap = fs.readFileSync(path.join(OUT_DIR, "sitemap.xml"), "utf8");
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  const titles = new Set();
+  for (const url of urls) {
+    const pathname = new URL(url).pathname;
+    const html = fs.readFileSync(path.join(OUT_DIR, pathname, "index.html"), "utf8");
+    const requireMatch = (pattern, label) => {
+      const match = html.match(pattern);
+      if (!match) throw new Error(`SEO: ${label} missing on ${pathname}`);
+      return match[1];
+    };
+    const canonical = requireMatch(/<link rel="canonical" href="([^"]+)"/, "canonical");
+    if (canonical !== url) throw new Error(`SEO: canonical disagrees with sitemap on ${pathname}: ${canonical}`);
+    const title = requireMatch(/<title>([^<]+)<\/title>/, "title");
+    if (titles.has(title)) throw new Error(`SEO: duplicate title on ${pathname}`);
+    titles.add(title);
+    requireMatch(/<meta name="description" content="([^"]+)"/, "description");
+    const socialUrl = requireMatch(/<meta property="og:url" content="([^"]+)"/, "Open Graph URL");
+    if (socialUrl !== url) throw new Error(`SEO: incorrect social URL on ${pathname}`);
+    if ((html.match(/<h1(?:\s|>)/g) || []).length !== 1) throw new Error(`SEO: expected one H1 on ${pathname}`);
+    for (const match of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(match[1]);
+  }
+  if (!indexHtml.includes('"@type":"WebSite"') || !indexHtml.includes('"alternateName":["Form Fit"')) {
+    throw new Error("SEO: homepage site name and brand aliases are missing");
+  }
+  console.log(`Verified SEO for ${urls.length} sitemap URLs: unique titles, canonical/OG agreement, descriptions, H1s, and valid JSON-LD.`);
 }
 
 main();

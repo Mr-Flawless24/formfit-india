@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "UPSC OTR Photo & Signature Resizer (CSE, NDA, CDS, IES)",
-  description:
-    "Prepare UPSC OTR passport photo (20–300 KB, min 350x350 / 200x230 px) and signature JPEG in-browser with automatic EXIF fix and zero server uploads.",
-  alternates: { canonical: "/upsc-photo-signature-resizer/" },
-};
+export const metadata = pageMetadata("UPSC OTR Photo & Signature Resizer (CSE, NDA, CDS, IES)", "Prepare UPSC OTR passport photo (20–300 KB, min 350x350 / 200x230 px) and signature JPEG in-browser with automatic EXIF fix and zero server uploads.", "/upsc-photo-signature-resizer/");
 
 export default function UpscResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What photo and signature format does UPSC OTR accept?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "UPSC OTR and CSE notifications require JPEG (.jpg) files only—typically at least 20 KB (often 20–300 KB) with 350 × 350 px to 1000 × 1000 px or standard 200 × 230 px framing. Check your active UPSC notice for any name/date-on-photo requirement.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "What if my UPSC signature is under 20 KB?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Use the UPSC Signature preset (350 × 150 px) in Signature mode so your signature has enough pixel detail to exceed the 20 KB floor naturally without blurry upscaling.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

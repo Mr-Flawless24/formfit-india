@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Photo, Signature & KB Preparation Guides",
-  description:
-    "Step-by-step illustrated guides for Indian exam passport photos, clean signature scans, and compressing files to exact KB limits without blur.",
-  alternates: { canonical: "/guides" },
-};
+export const metadata = pageMetadata("Photo, Signature & KB Preparation Guides", "Step-by-step illustrated guides for Indian exam passport photos, clean signature scans, and compressing files to exact KB limits without blur.", "/guides");
 
 const GUIDES = [
   {

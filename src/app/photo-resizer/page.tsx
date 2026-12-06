@@ -1,45 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://formfitindia.in";
 
-export const metadata: Metadata = {
-  title: "Passport & Exam Photo Resizer (200x230, 20-50 KB)",
-  description:
-    "Crop and resize photos to 200x230 px, 480x640 px, or custom dimensions within 20–50 KB for SSC, UPSC, NTA NEET/JEE, IBPS, GATE, and Passport Seva. 100% offline.",
-  alternates: { canonical: "/photo-resizer" },
-};
+export const metadata = pageMetadata("Passport & Exam Photo Resizer (200x230, 20-50 KB)", "Crop and resize photos to 200x230 px, 480x640 px, or custom dimensions within 20–50 KB for SSC, UPSC, NTA NEET/JEE, IBPS, GATE, and Passport Seva. 100% offline.", "/photo-resizer");
 
 export default function PhotoResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "How do I resize a photo to 200x230 pixels and 20-50 KB for SSC or UPSC?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Select the SSC / UPSC Passport preset in FormFit India, load your image, frame your face inside the oval guide, and click Download JPEG. The binary-search encoder automatically tunes quality so the output stays between 20 KB and 50 KB.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Are my personal photos uploaded to a server?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "No. All decoding, EXIF orientation fixes, cropping, and JPEG compression run locally in your browser memory.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
@@ -97,7 +67,8 @@ export default function PhotoResizerPage() {
             </table>
           </div>
           <p className="mt-4 text-xs text-inksoft">
-            Canonical URL: <span className="font-mono">{SITE_URL}/photo-resizer</span>
+            Check your current application notice before choosing a preset. File size,
+            photo framing, and live-capture requirements can differ between portals.
           </p>
         </section>
       </main>

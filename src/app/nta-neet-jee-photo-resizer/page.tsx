@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "NTA NEET & JEE Main Photo & Signature Resizer (10-200 KB)",
-  description:
-    "Resize NEET UG, JEE Main, and CUET passport photos (10–200 KB) and signatures (4–30 KB) in JPEG format directly in your browser with live face guide.",
-  alternates: { canonical: "/nta-neet-jee-photo-resizer/" },
-};
+export const metadata = pageMetadata("NTA NEET & JEE Main Photo & Signature Resizer (10-200 KB)", "Resize NEET UG, JEE Main, and CUET passport photos (10–200 KB) and signatures (4–30 KB) in JPEG format directly in your browser with live face guide.", "/nta-neet-jee-photo-resizer/");
 
 export default function NtaResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What size photo and signature are required for NTA NEET UG and JEE Main?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "NTA applications generally ask for a passport-size JPEG photograph between 10 KB and 200 KB (80% face coverage on white background) and a running-hand signature between 4 KB and 30 KB in JPEG format.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Can I also prepare a 4x6 inch NEET postcard photo here?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Yes. Set Width to 1200 px and Height to 1800 px (or 800 × 1200 px) with Min 10 KB / Max 200 KB in JPEG format to export a crisp 4:6 postcard photo under 200 KB.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

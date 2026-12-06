@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Signature Resizer & JPEG White-Background Flatten (140x60, 10-20 KB)",
-  description:
-    "Resize signatures to 140x60 px or 280x120 px within 10–20 KB, clean grey paper backgrounds, and preview transparent PNG-to-JPEG white flattening in-browser.",
-  alternates: { canonical: "/signature-resizer" },
-};
+export const metadata = pageMetadata("Signature Resizer & JPEG White-Background Flatten (140x60, 10-20 KB)", "Resize signatures to 140x60 px or 280x120 px within 10–20 KB, clean grey paper backgrounds, and preview transparent PNG-to-JPEG white flattening in-browser.", "/signature-resizer");
 
 export default function SignatureResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "Why did my transparent PNG signature turn black after converting to JPEG?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "JPEG does not support alpha transparency, so naive converters fill transparent areas with black (#000000). FormFit India flattens transparent signatures onto solid white (#FFFFFF) and shows a live JPEG Flatten preview before export.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "How do I fit a signature into 140x60 pixels without cutting off letters?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "FormFit India defaults signature presets to Fit + Padding rather than Crop-to-Fill, keeping every stroke inside the box with clean white margins.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/signature-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

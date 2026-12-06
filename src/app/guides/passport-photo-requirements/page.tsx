@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Passport & Exam Photo Requirements Guide (200x230, Lighting, Framing)",
-  description:
-    "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.",
-  alternates: { canonical: "/guides/passport-photo-requirements" },
-};
+export const metadata = pageMetadata("Passport & Exam Photo Requirements Guide (200x230, Lighting, Framing)", "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.", "/guides/passport-photo-requirements");
 
 export default function PassportPhotoGuidePage() {
   return (

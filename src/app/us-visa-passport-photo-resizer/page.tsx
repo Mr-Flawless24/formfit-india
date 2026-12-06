@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "US Visa & US Passport Photo Resizer (2×2 Inch, 600×600 px, ≤ 240 KB)",
-  description:
-    "Crop and resize digital photos to 600×600 px (2×2 inches) under 240 KB JPEG for US DS-160 Visa, DV Lottery, and US Passport renewals. 100% private in-browser.",
-  alternates: { canonical: "/us-visa-passport-photo-resizer/" },
-};
+export const metadata = pageMetadata("US Visa & US Passport Photo Resizer (2×2 Inch, 600×600 px, ≤ 240 KB)", "Crop and resize digital photos to 600×600 px (2×2 inches) under 240 KB JPEG for US DS-160 Visa, DV Lottery, and US Passport renewals. 100% private in-browser.", "/us-visa-passport-photo-resizer/");
 
 export default function UsVisaPhotoPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What are the US Visa DS-160 and US Passport digital photo dimensions?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "US Department of State DS-160 and passport digital uploads require a square 1:1 JPEG image between 600 × 600 px and 1200 × 1200 px (representing 2×2 inches) with a file size of 240 KB or less on a plain white or off-white background.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Are my visa or passport photos uploaded to any cloud server?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "No. FormFit runs 100% locally in your browser using HTML5 Canvas, so your biometric portrait never leaves your device.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

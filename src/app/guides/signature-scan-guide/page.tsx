@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Signature Scan Guide: Clean White Box & JPEG Flatten",
-  description:
-    "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.",
-  alternates: { canonical: "/guides/signature-scan-guide" },
-};
+export const metadata = pageMetadata("Signature Scan Guide: Clean White Box & JPEG Flatten", "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.", "/guides/signature-scan-guide");
 
 export default function SignatureScanGuidePage() {
   return (

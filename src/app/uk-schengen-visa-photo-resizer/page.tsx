@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "UK, Schengen, Canada & Australia Visa Photo Resizer (35×45 mm)",
-  description:
-    "Resize passport and visa photos to 35×45 mm (413×531 px at 300 DPI) or 420×540 px JPEG for UK, Schengen Europe, Canada IRCC, Australia, and UAE visas. Zero uploads.",
-  alternates: { canonical: "/uk-schengen-visa-photo-resizer/" },
-};
+export const metadata = pageMetadata("UK, Schengen, Canada & Australia Visa Photo Resizer (35×45 mm)", "Resize passport and visa photos to 35×45 mm (413×531 px at 300 DPI) or 420×540 px JPEG for UK, Schengen Europe, Canada IRCC, Australia, and UAE visas. Zero uploads.", "/uk-schengen-visa-photo-resizer/");
 
 export default function UkSchengenVisaPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What is 35×45 mm in pixels for UK and Schengen visa photos?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "At standard 300 DPI print/digital quality, 35 × 45 mm equals 413 × 531 pixels (7:9 portrait ratio). Always confirm exact minimum pixel or KB requirements on your destination embassy or VFS portal.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Does this support Canada, Australia, and UAE visa photo sizes?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Yes. Select the Canada / Australia / UAE Visa preset (420 × 540 px, ≤ 240 KB) or enter custom pixel dimensions in the right-hand settings panel.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

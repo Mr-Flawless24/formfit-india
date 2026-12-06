@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description:
-    "FormFit India processes every photo and signature 100% locally in your browser. Optional first-party metrics use daily-rotating anonymous IDs only.",
-  alternates: { canonical: "/privacy" },
-};
+export const metadata = pageMetadata("Privacy Policy", "FormFit India processes every photo and signature 100% locally in your browser. Optional first-party metrics use daily-rotating anonymous IDs only.", "/privacy");
 
 export default function PrivacyPage() {
   return (
@@ -21,7 +16,10 @@ export default function PrivacyPage() {
             <p className="mt-1">
               All image validation (magic-byte checks), EXIF rotation, cropping, background
               flattening, and KB compression execute strictly on your device in browser memory.
-              Your photos, signatures, and documents are never transmitted to our servers.
+              Images used in these editors are not uploaded for processing. If you explicitly
+              attach an image or document to the optional AI assistant, that attachment and
+              your prompt can be sent to the configured AI service. Do not attach information
+              you do not want that service to process.
             </p>
           </section>
 

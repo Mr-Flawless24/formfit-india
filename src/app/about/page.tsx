@@ -1,13 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "About FormFit India",
-  description:
-    "Why FormFit India exists: privacy-first in-browser image preparation for Indian exam and government portal applicants.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = pageMetadata("About FormFit India", "Why FormFit India exists: privacy-first in-browser image preparation for Indian exam and government portal applicants.", "/about");
 
 export default function AboutPage() {
   return (

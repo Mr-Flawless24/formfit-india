@@ -1,44 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "SSC Photo & Signature Resizer (200x230 px, 20-50 KB & 140x60 px)",
-  description:
-    "Free SSC CGL, CHSL, MTS, and GD photo & signature converter. Resize photo to 200x230 px (20–50 KB) and signature to 140x60 px (10–20 KB) JPEG in-browser with zero uploads.",
-  alternates: { canonical: "/ssc-photo-signature-resizer/" },
-};
+export const metadata = pageMetadata("SSC Photo & Signature Resizer (200x230 px, 20-50 KB & 140x60 px)", "Free SSC CGL, CHSL, MTS, and GD photo & signature converter. Resize photo to 200x230 px (20–50 KB) and signature to 140x60 px (10–20 KB) JPEG in-browser with zero uploads.", "/ssc-photo-signature-resizer/");
 
 export default function SscResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What are the SSC CGL / CHSL photo and signature size rules?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "SSC notices typically require a JPEG passport photograph between 20 KB and 50 KB (approx. 3.5 cm × 4.5 cm or 200 × 230 px) and a black/blue-ink signature on white paper between 10 KB and 20 KB (4.0 cm × 2.0 cm or 140 × 60 px). Always verify your active SSC notice.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Why did SSC reject my photo even though the file was 35 KB?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Common rejections come from sideways EXIF rotation from phone cameras, blurred/low-contrast faces, hats or dark glasses, or stretching a wide selfie without Crop-to-Fill.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

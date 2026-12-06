@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "All Competitive Exams, Boards & Global Visa Photo Resizers",
-  description:
-    "Directory of pre-configured photo, signature, thumb impression, handwritten declaration, and KB compression presets for SSC, UPSC, HSC, NTA, Banking, Railway, and Global Visas.",
-  alternates: { canonical: "/exams/" },
-};
+export const metadata = pageMetadata("All Competitive Exams, Boards & Global Visa Photo Resizers", "Directory of pre-configured photo, signature, thumb impression, handwritten declaration, and KB compression presets for SSC, UPSC, HSC, NTA, Banking, Railway, and Global Visas.", "/exams/");
 
 const GROUPS = [
   {

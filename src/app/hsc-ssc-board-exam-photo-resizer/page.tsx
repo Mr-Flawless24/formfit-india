@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "HSC & SSC Board Exam Photo & Signature Resizer (10th, 12th, MHT-CET)",
-  description:
-    "Resize HSC (Class 12), SSC (Class 10), MHT-CET, scholarship, and state board exam photos and signatures to exact pixels and 10–100 KB JPEG offline in your browser.",
-  alternates: { canonical: "/hsc-ssc-board-exam-photo-resizer/" },
-};
+export const metadata = pageMetadata("HSC & SSC Board Exam Photo & Signature Resizer (10th, 12th, MHT-CET)", "Resize HSC (Class 12), SSC (Class 10), MHT-CET, scholarship, and state board exam photos and signatures to exact pixels and 10–100 KB JPEG offline in your browser.", "/hsc-ssc-board-exam-photo-resizer/");
 
 export default function HscBoardResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What photo and signature size is needed for HSC / 12th and SSC / 10th board or CET forms?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Most Indian state board, scholarship, and CET portals (such as MSBSHSE HSC/SSC, MHT-CET, GSEB, and state education portals) accept 200 × 230 px or 150 × 200 px JPEG photos between 10 KB and 100 KB and signatures around 140 × 60 px under 50 KB.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Does this also work for Staff Selection Commission (SSC CGL / CHSL) exams?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Yes. If you are applying for Staff Selection Commission SSC CGL, CHSL, MTS, or GD, use the SSC / UPSC Passport preset (200 × 230 px, 20–50 KB) or open our dedicated SSC CGL/CHSL page.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/exams" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

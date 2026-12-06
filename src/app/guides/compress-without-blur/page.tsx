@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Compress Images to 20–50 KB Without Blur",
-  description:
-    "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.",
-  alternates: { canonical: "/guides/compress-without-blur" },
-};
+export const metadata = pageMetadata("Compress Images to 20–50 KB Without Blur", "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.", "/guides/compress-without-blur");
 
 export default function CompressWithoutBlurPage() {
   return (

@@ -1,19 +1,15 @@
+import { HomeSearchContent } from "@/components/HomeSearchContent";
 import { HomeHero } from "@/components/HomeHero";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://formfitindia.in";
+import { SITE_URL } from "@/lib/site-url";
 
-export const metadata: Metadata = {
-  title: "FormFit India — Free Photo, Signature & KB Resizer (India & Global Visas)",
-  description:
-    "Prepare Indian exam (UPSC, SSC, NTA, IBPS, GATE) and global visa (US 2x2, UK/Schengen 35x45 mm) photos, signatures, and compressed scans in-browser. Zero uploads.",
-  alternates: { canonical: "/" },
-};
+export const metadata = pageMetadata("FormFit India (Form Fit) - Free Photo & Signature Resizer", "Resize photos and signatures, compress images to 20 KB or 50 KB, and prepare exam or visa uploads with FormFit India. Free browser tools, no watermark.", "/");
 
 export default function HomePage() {
   return (
@@ -32,6 +28,7 @@ export default function HomePage() {
             "In-browser photo resizer, signature flattener, and KB compressor for Indian exam and government forms without server uploads.",
         }}
       />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", "@id": SITE_URL + "/#website", url: SITE_URL + "/", name: "FormFit India", alternateName: ["Form Fit", "FormFit", "Form Fit India"], inLanguage: "en-IN" }} />
       <SiteHeader activePath="/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <HomeHero />
@@ -187,6 +184,7 @@ export default function HomePage() {
             </p>
           </Link>
         </section>
+        <HomeSearchContent />
       </main>
       <SiteFooter />
     </div>

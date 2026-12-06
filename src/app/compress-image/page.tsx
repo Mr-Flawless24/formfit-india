@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Compress Image to Exact KB (Under 50 KB / 100 KB / Custom)",
-  description:
-    "Compress JPEG, WebP, or PNG images to an exact KB target in-browser using binary-search quality optimization and honest pixel feasibility verification.",
-  alternates: { canonical: "/compress-image" },
-};
+export const metadata = pageMetadata("Compress Image to Exact KB (Under 50 KB / 100 KB / Custom)", "Compress JPEG, WebP, or PNG images to an exact KB target in-browser using binary-search quality optimization and honest pixel feasibility verification.", "/compress-image");
 
 export default function CompressImagePage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "How does FormFit India compress an image under 50 KB or 100 KB without ruining text?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Instead of forcing a fixed low quality, FormFit binary-searches JPEG or WebP quality across up to 10 iterations to find the highest quality that still fits under your Max KB limit, and lets you verify readability at 100% native pixels.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Why does PNG sometimes stay larger than the KB limit?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "PNG is lossless. FormFit attempts progressive color-palette quantization for PNGs, and honestly warns you to switch to JPEG or WebP or lower pixel dimensions if lossless data still exceeds Max KB.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

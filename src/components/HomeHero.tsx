@@ -4,7 +4,7 @@ export function HomeHero() {
       <div className="hero-copy">
         <p className="eyebrow"><span className="status-dot" /> YOUR NEXT CHAPTER STARTS HERE</p>
         <h1 id="home-heading">Resize Photos, Signatures.<br /><span>Make every pixel count.</span></h1>
-        <p className="hero-description">Big ambitions. Perfect little details. Prepare application-ready photos, signatures, and scans in your browser. Free, private, and beautifully simple.</p>
+        <p className="hero-description">FormFit India (Form Fit) resizes photos and signatures and compresses images to your required KB limit. Prepare your next application in your browser. Free, simple, and without watermarks.</p>
         <div className="hero-actions"><a className="primary-action" href="#workspace">Open the workspace <span aria-hidden="true">↗</span></a><a className="secondary-action" href="/exams">Explore exam presets <span aria-hidden="true">→</span></a></div>
         <div className="hero-promises"><span>✓ No sign-up</span><span>✓ No watermark</span><span>✓ Local image processing</span></div>
       </div>

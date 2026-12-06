@@ -6,7 +6,7 @@ const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "public");
 const SAMPLES_DIR = path.join(PUBLIC_DIR, "samples");
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://formfitindia.in").replace(/\/+$/, "");
+const SITE_URL = new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://formfit-india.amplify.app").origin;
 
 // Precompute CRC32 table for valid PNG chunks.
 const CRC_TABLE = new Uint32Array(256);
@@ -313,12 +313,10 @@ function writeSitemap() {
     { path: "/privacy/", priority: "0.5", changefreq: "monthly" },
     { path: "/terms/", priority: "0.5", changefreq: "monthly" },
   ];
-  const today = new Date().toISOString().slice(0, 10);
   const items = routes
     .map(
       (r) => `  <url>
     <loc>${SITE_URL}${r.path}</loc>
-    <lastmod>${today}</lastmod>
     <changefreq>${r.changefreq}</changefreq>
     <priority>${r.priority}</priority>
   </url>`

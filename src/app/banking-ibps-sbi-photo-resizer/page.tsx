@@ -1,43 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
-import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
-  title: "Banking Exams Resizer: IBPS, SBI, RBI Photo, Signature, Thumb & Declaration",
-  description:
-    "All-in-one IBPS PO/Clerk/RRB, SBI, RBI, and LIC AAO resizer: 200x230 Photo (20–50 KB), 140x60 Signature (10–20 KB), 240x240 Left Thumb (20–50 KB), and 800x400 Handwritten Declaration (50–100 KB).",
-  alternates: { canonical: "/banking-ibps-sbi-photo-resizer/" },
-};
+export const metadata = pageMetadata("Banking Exams Resizer: IBPS, SBI, RBI Photo, Signature, Thumb & Declaration", "All-in-one IBPS PO/Clerk/RRB, SBI, RBI, and LIC AAO resizer: 200x230 Photo (20–50 KB), 140x60 Signature (10–20 KB), 240x240 Left Thumb (20–50 KB), and 800x400 Handwritten Declaration (50–100 KB).", "/banking-ibps-sbi-photo-resizer/");
 
 export default function BankingExamsResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: [
-            {
-              "@type": "Question",
-              name: "What are all 4 image dimensions required for IBPS PO, IBPS Clerk, and SBI forms?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "IBPS and SBI applications require 4 JPEG uploads: (1) Photograph: 200 × 230 px, 20–50 KB; (2) Signature: 140 × 60 px, 10–20 KB; (3) Left Thumb Impression: 240 × 240 px, 20–50 KB; and (4) Handwritten Declaration: 800 × 400 px, 50–100 KB.",
-              },
-            },
-            {
-              "@type": "Question",
-              name: "Where do I resize Left Thumb Impression and Handwritten Declaration?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Switch the Mode tab in the right-hand Settings panel to Signature, then select IBPS / SBI Left Thumb Impression (240×240 px) or IBPS / SBI Handwritten Declaration (800×400 px) from the Preset dropdown.",
-              },
-            },
-          ],
-        }}
-      />
+
       <SiteHeader activePath="/exams" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">

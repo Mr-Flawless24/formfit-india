@@ -4,11 +4,13 @@ import { AgentBridgeProvider } from "@/components/ai/AgentBridgeContext";
 import { AskAiAssistant } from "@/components/ai/AskAiAssistant";
 import { ConsentBanner } from "@/components/ConsentBanner";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://formfitindia.in";
+import { SITE_URL } from "@/lib/site-url";
 const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: "FormFit India",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   title: {
     default: "FormFit India — Free Photo, Signature & KB Resizer (All Exams & Visas)",
     template: "%s | FormFit India",
@@ -39,7 +41,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  verification: GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : undefined,
+  verification: { google: GOOGLE_VERIFICATION, other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined },
   openGraph: {
     type: "website",
     locale: "en_US",
