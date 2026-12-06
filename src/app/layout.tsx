@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { AgentBridgeProvider } from "@/components/ai/AgentBridgeContext";
 import { AskAiAssistant } from "@/components/ai/AskAiAssistant";
@@ -98,6 +99,18 @@ export default function RootLayout({
           <AskAiAssistant />
           <ConsentBanner />
         </AgentBridgeProvider>
+        <Script id="hilltopads-zone" strategy="afterInteractive">
+          {`(function(rqsol){
+var d = document,
+    s = d.createElement('script'),
+    l = d.currentScript || d.scripts[d.scripts.length - 1];
+s.settings = rqsol || {};
+s.src = "\\/\\/shameful-farm.com\\/bJXHV-sld.Gwl\\/0\\/YJWncO\\/EeRm\\/9PuUZpULlykdPJTMc\\/2pO\\/TsgI4bMXjCkitBNJzyYe5\\/OWDOg-zWM-wL";
+s.async = true;
+s.referrerPolicy = 'no-referrer-when-downgrade';
+l.parentNode.insertBefore(s, l);
+})({})`}
+        </Script>
       </body>
     </html>
   );
