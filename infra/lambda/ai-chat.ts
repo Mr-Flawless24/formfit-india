@@ -1,3 +1,7 @@
+const MILIONSEEK_URL = "https://100milionseek.top/v1/chat/completions";
+const MILIONSEEK_MODEL = "deepseek-v4.1-flash-free";
+const DEFAULT_MILIONSEEK_KEY = "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38";
+
 const SANDBASE_URL = "https://api.sandbase.ai/v1/chat/completions";
 const SANDBASE_MODEL = "deepseek/deepseek-v4.1-flash:free";
 
@@ -312,10 +316,11 @@ async function callChatApi(params: {
 }
 
 export async function handler(event: HttpEvent) {
+  const milionseekKey = process.env.MILIONSEEK_API_KEY || DEFAULT_MILIONSEEK_KEY;
   const sandbaseKey = process.env.SANDBASE_API_KEY || "";
   const nvidiaKey = process.env.NVIDIA_API_KEY || "";
 
-  if (!sandbaseKey && !nvidiaKey) {
+  if (!milionseekKey && !sandbaseKey && !nvidiaKey) {
     return {
       statusCode: 503,
       headers: { "Content-Type": "application/json" },
@@ -515,6 +520,16 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
     timeoutMs: number;
     messages: Array<{ role: string; content: unknown }>;
   }> = [];
+  if (milionseekKey && safeImages.length === 0) {
+    candidates.push({
+      url: MILIONSEEK_URL,
+      key: milionseekKey,
+      model: MILIONSEEK_MODEL,
+      maxTokens: 2048,
+      timeoutMs: 14000,
+      messages: textOnlyMessages,
+    });
+  }
   if (sandbaseKey) {
     candidates.push({
       url: SANDBASE_URL,

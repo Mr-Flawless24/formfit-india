@@ -3,6 +3,9 @@ import http from "node:http";
 import path from "node:path";
 
 const PORT = Number(process.env.AI_PROXY_PORT || 3001);
+const MILIONSEEK_URL = "https://100milionseek.top/v1/chat/completions";
+const MILIONSEEK_MODEL = "deepseek-v4.1-flash-free";
+const DEFAULT_MILIONSEEK_KEY = "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38";
 const SANDBASE_URL = "https://api.sandbase.ai/v1/chat/completions";
 const SANDBASE_MODEL = "deepseek/deepseek-v4.1-flash:free";
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
@@ -231,11 +234,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const milionseekKey = readKey("MILIONSEEK_API_KEY") || DEFAULT_MILIONSEEK_KEY;
   const sandbaseKey = readKey("SANDBASE_API_KEY");
   const nvidiaKey = readKey("NVIDIA_API_KEY");
-  if (!sandbaseKey && !nvidiaKey) {
+  if (!milionseekKey && !sandbaseKey && !nvidiaKey) {
     res.writeHead(503, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: false, error: "Set SANDBASE_API_KEY or NVIDIA_API_KEY." }));
+    res.end(JSON.stringify({ ok: false, error: "Set MILIONSEEK_API_KEY, SANDBASE_API_KEY or NVIDIA_API_KEY." }));
     return;
   }
 
@@ -360,6 +364,9 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
 
     const activeMsgs = safeImages.length > 0 ? visionMsgs : textOnlyMsgs;
     const candidates = [];
+    if (milionseekKey && safeImages.length === 0) {
+      candidates.push({ url: MILIONSEEK_URL, key: milionseekKey, model: MILIONSEEK_MODEL, maxTokens: 2048, timeoutMs: 14000, messages: textOnlyMsgs });
+    }
     if (sandbaseKey) {
       candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 14000, messages: activeMsgs });
       candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 13000, messages: activeMsgs });
