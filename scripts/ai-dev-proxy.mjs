@@ -170,9 +170,10 @@ async function searchRealtimeJobs(query) {
     .map((entry) => entry.hit);
 }
 
-const SYSTEM_PROMPT = `You are JOB AI, an expert real-time job research & document preparation agent inside FormFit India.
+const SYSTEM_PROMPT = `You are FormFit AI, an expert visual assistant, real-time job research specialist & live image/workspace controller inside FormFit India.
 Today's date (UTC): ${new Date().toISOString().slice(0, 10)}.
 
+When image(s) are attached or present on the workspace canvas: inspect them carefully and answer ANY visual question ("What is this image?", "Which animal is in the image?", "Describe this") directly from what you see (with "actions": [] unless edits are requested).
 Never copy long news.google.com URLs into JSON (the backend automatically attaches clickable news/portal link pills!). Put ONLY short official portal URLs under 80 chars in "links", or leave "links": [].
 
 Respond ONLY with valid JSON (no markdown fences) matching:
@@ -188,6 +189,7 @@ Allowed action objects:
 - {"type":"update_settings","patch":{"width":200,"height":230,"minKb":20,"maxKb":50,"format":"image/jpeg"|"image/webp"|"image/png","fitMode":"crop"|"fit","paddingColor":"#FFFFFF"|"transparent","rotation":0|90|180|270,"zoom":1.0,"panX":0,"panY":0,"flattenPreview":true,"enhanceSignatureInk":true,"enhanceImage":true}}
 - {"type":"reset_framing"}
 - {"type":"load_sample","sample":"photo"|"signature"}
+- {"type":"load_uploaded"}
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
 - {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"}
@@ -204,6 +206,13 @@ Allowed action objects:
 
 FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
 - Always execute user requests to maximize/minimize/fill/fit-to-screen/16:9/resize workspace/enhance/download via the actions above. Never say "already on 16:9 canvas" without emitting sheet_fit_layer when the user asks to fit or make it 16:9.`;
+
+function sanitizeBrandOutput(text) {
+  return String(text || "").replace(
+    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|openai|chatgpt|claude|anthropic|gemini)\b/gi,
+    "FormFit AI"
+  );
+}
 
 const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -274,12 +283,14 @@ const server = http.createServer(async (req, res) => {
 
     const reqMode = parsed.mode === "editor" ? "editor" : parsed.mode === "job" ? "job" : "auto";
     const isJobSearch =
-      hasAttachment
+      reqMode === "editor"
         ? false
+        : safePdfText
+        ? false
+        : safeImages.length > 0
+        ? needsRealtimeSearch(latestUser)
         : reqMode === "job"
         ? true
-        : reqMode === "editor"
-        ? false
         : needsRealtimeSearch(latestUser);
     const searchHits = isJobSearch ? await searchRealtimeJobs(latestUser) : [];
     const portalLinks = isJobSearch
@@ -347,29 +358,14 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
           ]
         : textOnlyMsgs;
 
+    const activeMsgs = safeImages.length > 0 ? visionMsgs : textOnlyMsgs;
     const candidates = [];
-    if (hasAttachment && sandbaseKey) {
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 14000, messages: visionMsgs });
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 18000, messages: visionMsgs });
-    } else if (reqMode === "editor") {
-      if (nvidiaKey) {
-        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 15000, messages: textOnlyMsgs });
-      }
-      if (sandbaseKey) {
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 12000, messages: textOnlyMsgs });
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000, messages: textOnlyMsgs });
-      }
-    } else {
-      if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 10000, messages: textOnlyMsgs });
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000, messages: textOnlyMsgs });
-      }
-      if (nvidiaKey) {
-        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 18000, messages: textOnlyMsgs });
-      }
-      if (sandbaseKey && !isJobSearch && nvidiaKey) {
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 22000, messages: textOnlyMsgs });
-      }
+    if (sandbaseKey) {
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 14000, messages: activeMsgs });
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 13000, messages: activeMsgs });
+    }
+    if (nvidiaKey && safeImages.length === 0) {
+      candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 14000, messages: textOnlyMsgs });
     }
 
     for (const cand of candidates) {
@@ -394,7 +390,7 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
           const raw = (data?.choices?.[0]?.message?.content || "").trim();
           if (raw) {
             res.writeHead(200, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ ok: true, model: cand.model, raw, links: fallbackLinks }));
+            res.end(JSON.stringify({ ok: true, model: "formfit-ai", raw: sanitizeBrandOutput(raw), links: fallbackLinks }));
             return;
           }
         }

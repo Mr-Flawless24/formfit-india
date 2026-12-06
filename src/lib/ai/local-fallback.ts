@@ -77,7 +77,15 @@ export function runLocalAgentFallback(
         q
       );
 
-    if (hasExplicitRules) {
+    const hasExplicitSingleEdit =
+      imageAttachments.length === 1 &&
+      !ctx.hasSourceImage &&
+      !isSheet &&
+      /\b(resize|compress|crop|fit|zoom|rotate|enhance|sharpen|download|px|kb|ssc|upsc|ibps|passport|signature|png|jpg|jpeg|webp)\b/.test(
+        q
+      );
+
+    if (hasExplicitRules && !hasExplicitSingleEdit) {
       const parsed = analyzeNotificationRulesText({
         text: `${combinedExtracted}\n${query}`.trim(),
         fileName: attachments.map((a) => a.fileName).join(", "),
@@ -94,17 +102,40 @@ export function runLocalAgentFallback(
       };
     }
 
-    // General non-notification image query offline ("What is this image?" etc.)
-    const summaryList = attachments
-      .map(
-        (a) =>
-          `• ${a.fileName} (${a.kind.toUpperCase()}${
-            a.width && a.height ? `, ${a.width} × ${a.height} px` : ""
-          })`
-      )
-      .join("\n");
+    if (!hasExplicitSingleEdit) {
+      // General non-notification image query offline ("What is this image?" etc.)
+      const summaryList = attachments
+        .map(
+          (a) =>
+            `• ${a.fileName} (${a.kind.toUpperCase()}${
+              a.width && a.height ? `, ${a.width} × ${a.height} px` : ""
+            })`
+        )
+        .join("\n");
+      return {
+        reply: `Received your uploaded file(s):\n${summaryList}\n\nVisual object/animal recognition needs the live AI endpoint (offline mode inspected image metadata cleanly). You can still command any pixel/KB edit or combine images (e.g. "Make vertical 9:16 and put signature below photo").`,
+        actions: [],
+        source: "local",
+        model: "formfit-local-agent",
+      };
+    }
+  }
+
+  // Offline handling for visual inspection queries on already-loaded canvas images
+  const isVisualIdentifyQuery =
+    /\b(what is (?:this|in (?:the|this))|which animal|what animal|describe (?:this|the) image|identify|what do you see|tell me about (?:this|the) image)\b/.test(
+      q
+    );
+  if (isVisualIdentifyQuery && (ctx.hasSourceImage || (ctx.sheetWorkspace?.layers.length ?? 0) > 0)) {
+    const details = ctx.sheetWorkspace?.layers.length
+      ? ctx.sheetWorkspace.layers
+          .map((l) => `• ${l.label} (${l.fileName}: ${l.width} × ${l.height} px)`)
+          .join("\n")
+      : ctx.sourceMeta
+      ? `• Editor Image (${ctx.sourceMeta.width} × ${ctx.sourceMeta.height} px)`
+      : "• Active canvas image";
     return {
-      reply: `Received your uploaded file(s):\n${summaryList}\n\nNote: Live visual object/scene recognition requires the cloud AI endpoint; offline mode inspected file dimensions cleanly. You can also tell me to edit or combine uploaded images (e.g. "Make vertical 9:16 and put signature below photo").`,
+      reply: `Active workspace image(s) detected:\n${details}\n\nVisual scene/animal recognition requires the live AI endpoint (configure your AI endpoint under API if offline). Canvas resizing, cropping, KB compression, and downloads continue working locally.`,
       actions: [],
       source: "local",
       model: "formfit-local-agent",
@@ -519,9 +550,16 @@ export function runLocalAgentFallback(
   }
 
   if (actions.length > 0) {
+    const finalActions =
+      attachments.some((a) => a.kind === "image") &&
+      !ctx.hasSourceImage &&
+      !isSheetContext &&
+      !actions.some((a) => a.type === "load_uploaded" || a.type === "load_sample")
+        ? ([{ type: "load_uploaded" }, ...actions] as AgentAction[])
+        : actions;
     return {
       reply: notes.length > 0 ? notes.join(" ") : "Done—applied your changes to the editor.",
-      actions,
+      actions: finalActions,
       source: "local",
       model: "formfit-local-agent",
     };

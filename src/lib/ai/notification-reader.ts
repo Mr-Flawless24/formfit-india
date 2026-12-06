@@ -126,6 +126,55 @@ function extractFirstEmbeddedJpeg(bytes: Uint8Array): Uint8Array | null {
   return null;
 }
 
+function downscaleCanvasToJpeg(
+  source: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  maxSide: number,
+  quality: number
+): { dataUrl: string; width: number; height: number } | null {
+  const scale = Math.min(1, maxSide / Math.max(1, srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(source, 0, 0, w, h);
+  return {
+    dataUrl: canvas.toDataURL("image/jpeg", quality),
+    width: srcW,
+    height: srcH,
+  };
+}
+
+/** Captures an active editor/workspace HTMLCanvasElement as a compact vision snapshot. */
+export function canvasToSnapshotAttachment(
+  canvas: HTMLCanvasElement,
+  fileName: string,
+  id: string,
+  maxSide = 768
+): NotificationAttachment | null {
+  try {
+    if (canvas.width <= 0 || canvas.height <= 0) return null;
+    const encoded = downscaleCanvasToJpeg(canvas, canvas.width, canvas.height, maxSide, 0.78);
+    if (!encoded || encoded.dataUrl.length > 650_000) return null;
+    return {
+      id,
+      fileName,
+      kind: "image",
+      dataUrl: encoded.dataUrl,
+      width: encoded.width,
+      height: encoded.height,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function resizeBlobToJpegDataUrl(
   blob: Blob,
   maxSide = 960
@@ -138,22 +187,9 @@ async function resizeBlobToJpegDataUrl(
       el.onerror = () => reject(new Error("Could not decode image preview."));
       el.src = url;
     });
-    const scale = Math.min(1, maxSide / Math.max(1, img.naturalWidth, img.naturalHeight));
-    const w = Math.max(1, Math.round(img.naturalWidth * scale));
-    const h = Math.max(1, Math.round(img.naturalHeight * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas context unavailable.");
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-    return {
-      dataUrl: canvas.toDataURL("image/jpeg", 0.84),
-      width: img.naturalWidth,
-      height: img.naturalHeight,
-    };
+    const encoded = downscaleCanvasToJpeg(img, img.naturalWidth, img.naturalHeight, maxSide, 0.84);
+    if (!encoded) throw new Error("Canvas context unavailable.");
+    return encoded;
   } finally {
     URL.revokeObjectURL(url);
   }

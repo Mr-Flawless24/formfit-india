@@ -8,16 +8,19 @@ import {
   type AgentContextSnapshot,
   type SheetContextSnapshot,
 } from "@/lib/ai/actions";
+import type { NotificationAttachment } from "@/lib/ai/notification-reader";
 import { findPresetById, getDefaultSettingsForMode } from "@/lib/presets";
 import { encodeShareParams } from "@/lib/share";
 
 export interface EditorController {
   getContext: () => AgentContextSnapshot;
+  getVisualAttachments?: () => NotificationAttachment[];
   applyActions: (actions: AgentAction[]) => void;
 }
 
 export interface SheetController {
   getSheetContext: () => SheetContextSnapshot;
+  getVisualAttachments?: () => NotificationAttachment[];
   applySheetActions: (actions: AgentAction[]) => void;
 }
 
@@ -48,6 +51,7 @@ interface AgentBridgeValue {
   stageUploadedFiles: (files: File[]) => void;
   consumeUploadedFiles: () => File[];
   getContextSnapshot: () => AgentContextSnapshot;
+  getVisualContext: () => NotificationAttachment[];
   executeActions: (actions: AgentAction[]) => string[];
 }
 
@@ -98,6 +102,16 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
     }
     return base;
   }, [pathname]);
+
+  const getVisualContext = useCallback((): NotificationAttachment[] => {
+    if (sheetControllerRef.current?.getVisualAttachments) {
+      return sheetControllerRef.current.getVisualAttachments();
+    }
+    if (controllerRef.current?.getVisualAttachments) {
+      return controllerRef.current.getVisualAttachments();
+    }
+    return [];
+  }, []);
 
   const executeActions = useCallback(
     (actions: AgentAction[]): string[] => {
@@ -185,6 +199,7 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
         stageUploadedFiles,
         consumeUploadedFiles,
         getContextSnapshot,
+        getVisualContext,
         executeActions,
       }}
     >

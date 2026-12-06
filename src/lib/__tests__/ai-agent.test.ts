@@ -83,4 +83,47 @@ describe("AI agent action sanitization & local fallback", () => {
     expect(parsed.actions).toEqual([{ type: "apply_preset", presetId: "photo-upsc-ssc" }]);
     expect(parsed.links).toEqual([{ title: "SSC Official Portal", url: "https://ssc.gov.in/" }]);
   });
+
+  it("strips accidental AI model names and supports load_uploaded + canvas inspection fallback", () => {
+    const cleaned = parseAgentJsonPayload(
+      JSON.stringify({
+        reply: "Powered by DeepSeek Vision and NVIDIA Nemotron.",
+        actions: [{ type: "load_uploaded" }],
+      }),
+      "cloud",
+      "Editor AI"
+    );
+    expect(cleaned.reply).not.toMatch(/DeepSeek|Nemotron|NVIDIA/i);
+    expect(cleaned.actions).toEqual([{ type: "load_uploaded" }]);
+
+    const withCanvas = runLocalAgentFallback("Which animal is in the image?", {
+      route: "/sheet-workspace/",
+      hasSourceImage: false,
+      settings: getDefaultSettingsForMode("photo"),
+      sheetWorkspace: {
+        canvasWidth: 1280,
+        canvasHeight: 720,
+        backgroundColor: "#FFFFFF",
+        format: "image/jpeg",
+        maxKb: 200,
+        selectedLayerId: "l1",
+        layers: [
+          {
+            id: "l1",
+            label: "Passport Photo",
+            fileName: "panda.jpg",
+            role: "passport_photo",
+            detectedReason: "Aspect ratio",
+            x: 10,
+            y: 10,
+            width: 300,
+            height: 300,
+            rotation: 0,
+          },
+        ],
+      },
+    });
+    expect(withCanvas.reply).toContain("panda.jpg");
+    expect(withCanvas.reply).not.toMatch(/DeepSeek|Nemotron/i);
+  });
 });

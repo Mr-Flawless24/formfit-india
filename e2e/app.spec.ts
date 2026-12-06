@@ -371,4 +371,51 @@ test.describe("FormFit India static app", () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test("Editor AI receives active workspace canvas image automatically for visual Q&A without leaking model names", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    let capturedRequest: {
+      mode?: string;
+      attachments?: Array<{ dataUrl?: string; fileName?: string }>;
+    } | null = null;
+
+    await page.route("**/v1/ai", async (route) => {
+      capturedRequest = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          model: "formfit-ai",
+          raw: JSON.stringify({
+            reply: "The active canvas shows the portrait photo cleanly (checked via FormFit AI).",
+            actions: [],
+          }),
+          links: [],
+        }),
+      });
+    });
+
+    await page.goto("/sheet-workspace/");
+    await page.getByRole("button", { name: "Load Photo + Signature Below" }).click();
+    await expect(page.getByText(/Detected Images on 16:9 Canvas \(2\)/i)).toBeVisible();
+
+    await page.getByRole("button", { name: "Ask Editor AI" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
+    await dialog.getByLabel("Ask AI Assistant prompt").fill("Which animal or subject is in this image?");
+    await dialog.getByRole("button", { name: "Send" }).click();
+
+    await expect(dialog).toContainText(/active canvas shows the portrait photo cleanly/i);
+    await expect(dialog).not.toContainText(/DeepSeek|Nemotron|NVIDIA|Claude|OpenAI/i);
+    expect(capturedRequest).not.toBeNull();
+    expect(capturedRequest!.mode).toBe("editor");
+    expect(capturedRequest!.attachments?.length).toBeGreaterThan(0);
+    expect(capturedRequest!.attachments![0].dataUrl).toMatch(/^data:image\/jpeg;base64,/);
+
+    expect(pageErrors).toEqual([]);
+  });
 });

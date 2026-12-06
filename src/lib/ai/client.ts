@@ -54,6 +54,7 @@ export async function askFormFitAgent(params: {
   mode?: "job" | "editor";
   attachment?: NotificationAttachment | null;
   attachments?: NotificationAttachment[];
+  visionAttachments?: NotificationAttachment[];
 }): Promise<AgentResponse> {
   const endpoint = params.endpoint ?? resolveAiEndpoint();
   const mode = params.mode ?? "job";
@@ -63,6 +64,11 @@ export async function askFormFitAgent(params: {
       : params.attachment
       ? [params.attachment]
       : [];
+  const outboundAttachments = (
+    params.visionAttachments && params.visionAttachments.length > 0
+      ? params.visionAttachments
+      : attachmentList
+  ).slice(0, 4);
   const latestUserText =
     [...params.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
@@ -73,7 +79,7 @@ export async function askFormFitAgent(params: {
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 55000);
-    const serializedAttachments = attachmentList.slice(0, 4).map((a) => ({
+    const serializedAttachments = outboundAttachments.map((a) => ({
       kind: a.kind,
       fileName: a.fileName,
       dataUrl: a.dataUrl,

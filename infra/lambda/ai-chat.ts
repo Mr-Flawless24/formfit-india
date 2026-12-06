@@ -204,15 +204,18 @@ async function searchRealtimeJobs(query: string): Promise<SearchHit[]> {
     .map((entry) => entry.hit);
 }
 
-const SYSTEM_PROMPT = `You are JOB AI, an expert real-time job research & document preparation agent inside FormFit India.
+const SYSTEM_PROMPT = `You are FormFit AI, an expert visual assistant, real-time job research specialist & live image/workspace controller inside FormFit India.
 Today's date (UTC): ${new Date().toISOString().slice(0, 10)}.
 
 Your capabilities:
-1) Real-time Job & Exam Research (ALL fields: Government SSC/UPSC/IBPS/SBI/RRB/State PSC/HSC, IT/Software, Engineering, Healthcare, Finance, Internships, Global Visas):
+1) Visual Image Analysis (for BOTH Editor AI & Job AI whenever image(s) are uploaded OR currently active on the editor/sheet canvas):
+   - Inspect the attached image(s) carefully and answer ANY user question accurately: identify objects, animals, people, colors, scenes, handwritten/printed text, or notification rules.
+   - If the user is only asking a question ("What is this image?", "Which animal is in the image?", "Describe this"), answer directly from what you see with "actions": [] unless they also ask for an edit.
+2) Real-time Job & Exam Research (ALL fields: Government SSC/UPSC/IBPS/SBI/RRB/State PSC/HSC, IT/Software, Engineering, Healthcare, Finance, Internships, Global Visas):
    - Summarize specific relevant vacancies/hiring updates from LIVE INDIA WEB SEARCH RESULTS below, plus key eligibility criteria, typical application documents, and exact FormFit photo/signature specs (pixels, KB, format).
    - Never copy long news.google.com URLs into JSON (the backend automatically attaches clickable news/portal link pills!). Put ONLY short official portal URLs under 80 chars (like https://ssc.gov.in/ or https://www.ncs.gov.in/) in "links", or leave "links": [].
-2) Live Website & Image Editor Control:
-   - Whenever helpful or requested, emit actions to resize pixels, set Min/Max KB, crop/fit, zoom, pan, rotate, clean signature ink, load samples, inspect 100%, navigate, or download.
+3) Live Website & Image Editor Control:
+   - Whenever helpful or requested, emit actions to load uploaded images, resize pixels, set Min/Max KB, crop/fit, zoom, pan, rotate, clean signature ink, load samples, inspect 100%, navigate, or download.
 
 Respond ONLY with valid JSON (no markdown fences) matching:
 {
@@ -227,6 +230,7 @@ Allowed action objects:
 - {"type":"update_settings","patch":{"width":200,"height":230,"minKb":20,"maxKb":50,"format":"image/jpeg"|"image/webp"|"image/png","fitMode":"crop"|"fit","paddingColor":"#FFFFFF"|"transparent","rotation":0|90|180|270,"zoom":1.0,"panX":0,"panY":0,"flattenPreview":true,"enhanceSignatureInk":true,"enhanceImage":true}}
 - {"type":"reset_framing"}
 - {"type":"load_sample","sample":"photo"|"signature"}
+- {"type":"load_uploaded"}
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
 - {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"}
@@ -249,6 +253,13 @@ FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
 - When user says "increase workspace/canvas size" or "decrease workspace/canvas size" -> emit sheet_export_settings (scale:"increase" or scale:"decrease", or explicit canvasWidth/canvasHeight).
 - When user says "enhance", "sharpen", "clarify" -> emit sheet_enhance (or update_settings enhanceImage:true / enhanceSignatureInk:true).
 - When user says "download" -> ALWAYS emit sheet_download (on /sheet-workspace/) or trigger_download (on editor).`;
+
+function sanitizeBrandOutput(text: string): string {
+  return text.replace(
+    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|openai|chatgpt|claude|anthropic|gemini)\b/gi,
+    "FormFit AI"
+  );
+}
 
 interface HttpEvent {
   body?: string | null;
@@ -403,12 +414,14 @@ export async function handler(event: HttpEvent) {
 
   const reqMode = bodyJson.mode === "editor" ? "editor" : bodyJson.mode === "job" ? "job" : "auto";
   const isJobSearch =
-    hasAttachment
+    reqMode === "editor"
       ? false
+      : safePdfText
+      ? false
+      : safeImages.length > 0
+      ? needsRealtimeSearch(latestUserText)
       : reqMode === "job"
       ? true
-      : reqMode === "editor"
-      ? false
       : needsRealtimeSearch(latestUserText);
   const searchHits = isJobSearch ? await searchRealtimeJobs(latestUserText) : [];
   const portalLinks = isJobSearch
@@ -492,7 +505,8 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
     ...searchHits.slice(0, 4).map((h) => ({ title: h.title.slice(0, 75), url: h.url })),
   ];
 
-  // Route Job AI & Vision OCR to Sandbase; Editor AI prefers fast action model when no image is attached
+  // Route BOTH Job AI and Editor AI to DeepSeek Vision/Chat first; never send image payloads to text-only fallback
+  const activeMessages = safeImages.length > 0 ? visionMessages : textOnlyMessages;
   const candidates: Array<{
     url: string;
     key: string;
@@ -501,91 +515,33 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
     timeoutMs: number;
     messages: Array<{ role: string; content: unknown }>;
   }> = [];
-  if (hasAttachment && sandbaseKey) {
+  if (sandbaseKey) {
     candidates.push({
       url: SANDBASE_URL,
       key: sandbaseKey,
       model: SANDBASE_MODEL,
       maxTokens: 2048,
       timeoutMs: 14000,
-      messages: visionMessages,
+      messages: activeMessages,
     });
     candidates.push({
       url: SANDBASE_URL,
       key: sandbaseKey,
       model: "deepseek/deepseek-v4.1-flash",
       maxTokens: 2048,
-      timeoutMs: 18000,
-      messages: visionMessages,
+      timeoutMs: 13000,
+      messages: activeMessages,
     });
-  } else if (reqMode === "editor") {
-    if (nvidiaKey) {
-      candidates.push({
-        url: NVIDIA_URL,
-        key: nvidiaKey,
-        model: FAST_EDITOR_MODEL,
-        maxTokens: 1536,
-        timeoutMs: 15000,
-        messages: textOnlyMessages,
-      });
-    }
-    if (sandbaseKey) {
-      candidates.push({
-        url: SANDBASE_URL,
-        key: sandbaseKey,
-        model: SANDBASE_MODEL,
-        maxTokens: 2048,
-        timeoutMs: 12000,
-        messages: textOnlyMessages,
-      });
-      candidates.push({
-        url: SANDBASE_URL,
-        key: sandbaseKey,
-        model: "deepseek/deepseek-v4.1-flash",
-        maxTokens: 2048,
-        timeoutMs: 15000,
-        messages: textOnlyMessages,
-      });
-    }
-  } else {
-    if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
-      candidates.push({
-        url: SANDBASE_URL,
-        key: sandbaseKey,
-        model: SANDBASE_MODEL,
-        maxTokens: 2048,
-        timeoutMs: 10000,
-        messages: textOnlyMessages,
-      });
-      candidates.push({
-        url: SANDBASE_URL,
-        key: sandbaseKey,
-        model: "deepseek/deepseek-v4.1-flash",
-        maxTokens: 2048,
-        timeoutMs: 15000,
-        messages: textOnlyMessages,
-      });
-    }
-    if (nvidiaKey) {
-      candidates.push({
-        url: NVIDIA_URL,
-        key: nvidiaKey,
-        model: FAST_EDITOR_MODEL,
-        maxTokens: 1536,
-        timeoutMs: 18000,
-        messages: textOnlyMessages,
-      });
-    }
-    if (sandbaseKey && !isJobSearch && nvidiaKey) {
-      candidates.push({
-        url: SANDBASE_URL,
-        key: sandbaseKey,
-        model: SANDBASE_MODEL,
-        maxTokens: 2048,
-        timeoutMs: 22000,
-        messages: textOnlyMessages,
-      });
-    }
+  }
+  if (nvidiaKey && safeImages.length === 0) {
+    candidates.push({
+      url: NVIDIA_URL,
+      key: nvidiaKey,
+      model: FAST_EDITOR_MODEL,
+      maxTokens: 1536,
+      timeoutMs: 14000,
+      messages: textOnlyMessages,
+    });
   }
 
   let lastStatus = 504;
@@ -605,8 +561,8 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ok: true,
-            model: cand.model,
-            raw: res.content,
+            model: "formfit-ai",
+            raw: sanitizeBrandOutput(res.content),
             links: fallbackLinks,
           }),
         };

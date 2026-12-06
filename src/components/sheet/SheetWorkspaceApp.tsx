@@ -6,6 +6,10 @@ import {
   useAgentBridge,
 } from "@/components/ai/AgentBridgeContext";
 import type { AgentAction } from "@/lib/ai/actions";
+import {
+  canvasToSnapshotAttachment,
+  type NotificationAttachment,
+} from "@/lib/ai/notification-reader";
 import { decodeImageInput } from "@/lib/image/pipeline";
 import { clamp } from "@/lib/image/render";
 import { analyzeCanvasTone, drawSheetToCanvas, exportSheetOutput } from "@/lib/sheet/render-sheet";
@@ -414,6 +418,31 @@ export function SheetWorkspaceApp() {
             rotation: l.rotation,
           })),
         };
+      },
+      getVisualAttachments: () => {
+        const cur = stateRef.current;
+        if (cur.layers.length === 0) return [];
+        const snaps: NotificationAttachment[] = [];
+        for (const layer of cur.layers.slice(0, 2)) {
+          const srcCanvas = sourceCanvasesRef.current.get(layer.id);
+          if (srcCanvas) {
+            const snap = canvasToSnapshotAttachment(
+              srcCanvas,
+              layer.fileName || `${layer.label}.jpg`,
+              `sheet-layer-${layer.id}`
+            );
+            if (snap) snaps.push(snap);
+          }
+        }
+        if ((cur.layers.length > 1 || snaps.length === 0) && previewCanvasRef.current) {
+          const composite = canvasToSnapshotAttachment(
+            previewCanvasRef.current,
+            "workspace-canvas.jpg",
+            "sheet-composite"
+          );
+          if (composite) snaps.push(composite);
+        }
+        return snaps.slice(0, 3);
       },
       applySheetActions: (actions) => {
         void applySheetActions(actions);

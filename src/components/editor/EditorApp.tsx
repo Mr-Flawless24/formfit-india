@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAgentBridge } from "@/components/ai/AgentBridgeContext";
 import type { AgentAction } from "@/lib/ai/actions";
+import { canvasToSnapshotAttachment } from "@/lib/ai/notification-reader";
 import { trackAnalyticsEvent } from "@/lib/analytics/client";
 import { decodeImageInput, processImageOutput, type DecodedSource } from "@/lib/image/pipeline";
 import { findPresetById, getDefaultSettingsForMode } from "@/lib/presets";
@@ -40,7 +41,7 @@ export function EditorApp({
   const activeUrlRef = useRef<string | null>(null);
   const pendingDownloadRef = useRef(false);
   const settingsVersionRef = useRef(0);
-  const { registerEditor } = useAgentBridge();
+  const { registerEditor, consumeUploadedFiles } = useAgentBridge();
   const stateRef = useRef({
     settings,
     source,
@@ -267,6 +268,8 @@ export function EditorApp({
 
   const loadSampleRef = useRef(loadSample);
   loadSampleRef.current = loadSample;
+  const loadBlobRef = useRef(loadBlob);
+  loadBlobRef.current = loadBlob;
 
   useEffect(() => {
     registerEditor({
@@ -294,6 +297,16 @@ export function EditorApp({
             : undefined,
         };
       },
+      getVisualAttachments: () => {
+        const src = stateRef.current.source;
+        if (!src) return [];
+        const snap = canvasToSnapshotAttachment(
+          src.canvas,
+          src.meta.fileName || "editor-image.jpg",
+          "editor-source"
+        );
+        return snap ? [snap] : [];
+      },
       applyActions: (actions: AgentAction[]) => {
         const hasMutation = actions.some(
           (a) =>
@@ -301,7 +314,8 @@ export function EditorApp({
             a.type === "apply_preset" ||
             a.type === "update_settings" ||
             a.type === "reset_framing" ||
-            a.type === "load_sample"
+            a.type === "load_sample" ||
+            a.type === "load_uploaded"
         );
         if (hasMutation) {
           settingsVersionRef.current += 1;
@@ -335,6 +349,15 @@ export function EditorApp({
             case "load_sample":
               void loadSampleRef.current(action.sample, true);
               break;
+            case "load_uploaded": {
+              const imgFile = consumeUploadedFiles().find((f) =>
+                f.type.startsWith("image/")
+              );
+              if (imgFile) {
+                void loadBlobRef.current(imgFile, imgFile.name, true);
+              }
+              break;
+            }
             case "toggle_inspect_100":
               setInspect100(action.enabled);
               break;
@@ -350,7 +373,7 @@ export function EditorApp({
       },
     });
     return () => registerEditor(null);
-  }, [registerEditor]);
+  }, [registerEditor, consumeUploadedFiles]);
 
   const handleCopyShareLink = async () => {
     const qs = encodeShareParams(settings);

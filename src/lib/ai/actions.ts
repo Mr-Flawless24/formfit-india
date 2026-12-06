@@ -32,6 +32,7 @@ export type AgentAction =
     }
   | { type: "reset_framing" }
   | { type: "load_sample"; sample: "photo" | "signature" }
+  | { type: "load_uploaded" }
   | { type: "toggle_inspect_100"; enabled: boolean }
   | { type: "trigger_download" }
   | { type: "navigate"; path: string }
@@ -286,6 +287,11 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       continue;
     }
 
+    if (type === "load_uploaded") {
+      safe.push({ type: "load_uploaded" });
+      continue;
+    }
+
     if (type === "toggle_inspect_100" && typeof obj.enabled === "boolean") {
       safe.push({ type: "toggle_inspect_100", enabled: obj.enabled });
       continue;
@@ -501,6 +507,14 @@ function dedupeLinks(primary: AgentLink[], secondary: AgentLink[]): AgentLink[] 
   return out;
 }
 
+/** Redacts accidental upstream model/provider names from visible assistant replies. */
+export function stripModelBrandNames(text: string): string {
+  return text.replace(
+    /\b(?:deepseek(?:\s*v[\d.]+(?:\s*flash)?)?|nemotron(?:\s*[\d.]+(?:\s*bolt)?)?|nvidia|sandbase|openai|chatgpt|claude|anthropic|gemini)\b/gi,
+    "FormFit AI"
+  );
+}
+
 export function parseAgentJsonPayload(
   rawText: string,
   source: "cloud" | "local" = "cloud",
@@ -524,7 +538,7 @@ export function parseAgentJsonPayload(
     };
     const reply =
       typeof parsed.reply === "string" && parsed.reply.trim()
-        ? parsed.reply.trim()
+        ? stripModelBrandNames(parsed.reply.trim())
         : "Updated your workspace settings.";
     const actions = sanitizeActions(parsed.actions);
     const parsedLinks = sanitizeLinks(parsed.links);
@@ -534,10 +548,11 @@ export function parseAgentJsonPayload(
     const recoveredReply = tryExtractPartialReply(trimmed);
     const recoveredActions = tryExtractPartialActions(trimmed);
     return {
-      reply:
+      reply: stripModelBrandNames(
         recoveredReply ||
-        trimmed ||
-        "Could not parse assistant response.",
+          trimmed ||
+          "Could not parse assistant response."
+      ),
       actions: recoveredActions,
       links: sanitizeLinks(fallbackLinks),
       source,
@@ -562,6 +577,8 @@ export function describeAction(action: AgentAction): string {
       return "Reset crop/zoom/rotation";
     case "load_sample":
       return `Loaded sample ${action.sample}`;
+    case "load_uploaded":
+      return "Loaded uploaded image into editor";
     case "toggle_inspect_100":
       return action.enabled ? "Opened 100% Pixel Inspect" : "Exited 100% Pixel Inspect";
     case "trigger_download":

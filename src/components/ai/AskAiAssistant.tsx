@@ -74,6 +74,7 @@ export function AskAiAssistant() {
     setActiveTab,
     stageUploadedFiles,
     getContextSnapshot,
+    getVisualContext,
     executeActions,
   } = useAgentBridge();
   const [jobMessages, setJobMessages] = useState<UiMessage[]>([WELCOME_JOB]);
@@ -89,6 +90,10 @@ export function AskAiAssistant() {
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const fileUploadRef = useRef<HTMLInputElement | null>(null);
+  const lastTabImagesRef = useRef<Record<AiTabMode, NotificationAttachment[]>>({
+    job: [],
+    editor: [],
+  });
 
   const activeMessages = activeTab === "job" ? jobMessages : editorMessages;
   const activePrompts = activeTab === "job" ? JOB_QUICK_PROMPTS : EDITOR_QUICK_PROMPTS;
@@ -196,6 +201,18 @@ export function AskAiAssistant() {
 
     try {
       const ctx = getContextSnapshot();
+      const attachedImageItems = attached.filter((a) => a.kind === "image" && Boolean(a.dataUrl));
+      if (attachedImageItems.length > 0) {
+        lastTabImagesRef.current[tab] = attachedImageItems.slice(0, 3);
+      }
+      const canvasSnapshots = attached.length === 0 ? getVisualContext() : [];
+      const visionAttachments =
+        attached.length > 0
+          ? attached
+          : canvasSnapshots.length > 0
+          ? canvasSnapshots
+          : lastTabImagesRef.current[tab];
+
       const res = await askFormFitAgent({
         mode: tab,
         messages: nextHistory
@@ -203,6 +220,7 @@ export function AskAiAssistant() {
           .map((m) => ({ role: m.role, content: m.content })),
         context: ctx,
         attachments: attached,
+        visionAttachments,
       });
 
       const uploadedImages = attached
@@ -213,11 +231,13 @@ export function AskAiAssistant() {
       const hasSheetAct = actionsToRun.some((a) => a.type.startsWith("sheet_"));
       const hasAddUploaded = actionsToRun.some((a) => a.type === "sheet_add_uploaded");
       const hasAddSample = actionsToRun.some((a) => a.type === "sheet_add_sample");
+      const hasLoadUploaded = actionsToRun.some((a) => a.type === "load_uploaded");
+      const hasNavAct = actionsToRun.some((a) => a.type === "navigate");
 
       if (uploadedImages.length > 0) {
         stageUploadedFiles(uploadedImages);
-        // Ensure uploaded images get placed when AI emits canvas layout actions directly
-        if (hasSheetAct && !hasAddUploaded && !hasAddSample && !(ctx.sheetWorkspace?.layers.length)) {
+        // Ensure freshly uploaded chat images land on the Sheet Workspace when sheet actions are emitted
+        if (hasSheetAct && !hasAddUploaded && !hasAddSample) {
           actionsToRun = [
             ...actionsToRun.filter((a) => a.type === "navigate" || a.type === "sheet_export_settings"),
             { type: "sheet_add_uploaded", layout: "vertical_stack" },
@@ -227,6 +247,23 @@ export function AskAiAssistant() {
                 a.type !== "sheet_export_settings"
             ),
           ];
+        } else if (
+          !hasSheetAct &&
+          !hasNavAct &&
+          !hasLoadUploaded &&
+          !ctx.hasSourceImage &&
+          !ctx.sheetWorkspace &&
+          uploadedImages.length === 1 &&
+          actionsToRun.some(
+            (a) =>
+              a.type === "apply_preset" ||
+              a.type === "update_settings" ||
+              a.type === "set_mode" ||
+              a.type === "trigger_download"
+          ) &&
+          !/\b(notice|notification|admit card|rule|syllabus)\b/i.test(clean)
+        ) {
+          actionsToRun = [{ type: "load_uploaded" }, ...actionsToRun];
         }
       }
 
