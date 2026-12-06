@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { getPresetsForMode } from "@/lib/presets";
 import type { EditorMode, EditorSettings, OutputFormat, ProcessedOutput } from "@/lib/types";
 
@@ -39,6 +40,11 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const modePresets = getPresetsForMode(settings.mode);
   const activePreset = modePresets.find((p) => p.id === settings.presetId);
+  const [unit, setUnit] = useState<"px" | "cm">("px");
+  const [dpi, setDpi] = useState<number>(200);
+
+  const cmWidth = Math.round((settings.width / dpi) * 2.54 * 100) / 100;
+  const cmHeight = Math.round((settings.height / dpi) * 2.54 * 100) / 100;
 
   const extLabel =
     settings.format === "image/png"
@@ -118,48 +124,144 @@ export function SettingsPanel({
           )}
         </div>
 
-        {/* Dimensions */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <div>
-            <label htmlFor="width-input" className="block text-xs font-medium text-inksoft">
-              {settings.mode === "compress" && activePreset?.keepAspectRatio
-                ? "Max Width (px)"
-                : "Width (px)"}
-            </label>
-            <input
-              id="width-input"
-              type="number"
-              min={16}
-              max={4096}
-              value={settings.width}
-              onChange={(e) =>
-                onUpdateSettings({
-                  width: Math.max(16, Math.min(4096, Number(e.target.value) || 16)),
-                })
-              }
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
-            />
+        {/* Dimensions (Pixels or CM @ DPI) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-inksoft">
+              Dimensions ({settings.width} × {settings.height} px)
+            </span>
+            <div className="inline-flex rounded-lg border border-line bg-surface p-0.5">
+              <button
+                type="button"
+                onClick={() => setUnit("px")}
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                  unit === "px" ? "bg-indigo text-white" : "text-inksoft hover:text-ink"
+                }`}
+              >
+                px
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnit("cm")}
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                  unit === "cm" ? "bg-indigo text-white" : "text-inksoft hover:text-ink"
+                }`}
+              >
+                cm @ DPI
+              </button>
+            </div>
           </div>
-          <div>
-            <label htmlFor="height-input" className="block text-xs font-medium text-inksoft">
-              {settings.mode === "compress" && activePreset?.keepAspectRatio
-                ? "Max Height (px)"
-                : "Height (px)"}
-            </label>
-            <input
-              id="height-input"
-              type="number"
-              min={16}
-              max={4096}
-              value={settings.height}
-              onChange={(e) =>
-                onUpdateSettings({
-                  height: Math.max(16, Math.min(4096, Number(e.target.value) || 16)),
-                })
-              }
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
-            />
-          </div>
+
+          {unit === "px" ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="width-input" className="block text-xs font-medium text-inksoft">
+                  {settings.mode === "compress" && activePreset?.keepAspectRatio
+                    ? "Max Width (px)"
+                    : "Width (px)"}
+                </label>
+                <input
+                  id="width-input"
+                  type="number"
+                  min={16}
+                  max={4096}
+                  value={settings.width}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      width: Math.max(16, Math.min(4096, Number(e.target.value) || 16)),
+                    })
+                  }
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                />
+              </div>
+              <div>
+                <label htmlFor="height-input" className="block text-xs font-medium text-inksoft">
+                  {settings.mode === "compress" && activePreset?.keepAspectRatio
+                    ? "Max Height (px)"
+                    : "Height (px)"}
+                </label>
+                <input
+                  id="height-input"
+                  type="number"
+                  min={16}
+                  max={4096}
+                  value={settings.height}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      height: Math.max(16, Math.min(4096, Number(e.target.value) || 16)),
+                    })
+                  }
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label htmlFor="cm-width-input" className="block text-xs font-medium text-inksoft">
+                  Width (cm)
+                </label>
+                <input
+                  id="cm-width-input"
+                  type="number"
+                  step="0.1"
+                  min={0.5}
+                  max={50}
+                  value={cmWidth}
+                  onChange={(e) => {
+                    const cm = Math.max(0.5, Number(e.target.value) || 1);
+                    onUpdateSettings({
+                      width: Math.max(16, Math.min(4096, Math.round((cm / 2.54) * dpi))),
+                    });
+                  }}
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                />
+              </div>
+              <div>
+                <label htmlFor="cm-height-input" className="block text-xs font-medium text-inksoft">
+                  Height (cm)
+                </label>
+                <input
+                  id="cm-height-input"
+                  type="number"
+                  step="0.1"
+                  min={0.5}
+                  max={50}
+                  value={cmHeight}
+                  onChange={(e) => {
+                    const cm = Math.max(0.5, Number(e.target.value) || 1);
+                    onUpdateSettings({
+                      height: Math.max(16, Math.min(4096, Math.round((cm / 2.54) * dpi))),
+                    });
+                  }}
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                />
+              </div>
+              <div>
+                <label htmlFor="dpi-input" className="block text-xs font-medium text-inksoft">
+                  DPI
+                </label>
+                <select
+                  id="dpi-input"
+                  value={dpi}
+                  onChange={(e) => {
+                    const nextDpi = Number(e.target.value) || 200;
+                    setDpi(nextDpi);
+                    onUpdateSettings({
+                      width: Math.max(16, Math.min(4096, Math.round((cmWidth / 2.54) * nextDpi))),
+                      height: Math.max(16, Math.min(4096, Math.round((cmHeight / 2.54) * nextDpi))),
+                    });
+                  }}
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink"
+                >
+                  <option value={100}>100</option>
+                  <option value={150}>150</option>
+                  <option value={200}>200</option>
+                  <option value={300}>300</option>
+                </select>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* KB range & format */}

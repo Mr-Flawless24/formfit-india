@@ -71,6 +71,21 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/reduce-image-size-in-kb" className="text-inksoft hover:text-indigo">
+                  Reduce Image Size in KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/resize-image-to-20kb" className="text-inksoft hover:text-indigo">
+                  Resize Image to 20 KB / 50 KB / 100 KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/bulk-image-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                  Bulk Image Resizer in KB
+                </Link>
+              </li>
+              <li>
                 <Link href="/mb-to-kb-image-converter" className="text-inksoft hover:text-indigo">
                   MB to KB Image Converter
                 </Link>

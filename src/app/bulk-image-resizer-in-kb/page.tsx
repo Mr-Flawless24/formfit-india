@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { BulkBatchCompressor } from "@/components/editor/BulkBatchCompressor";
+import { JsonLd } from "@/components/JsonLd";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
+
+export const metadata = pageMetadata(
+  "Bulk Image Resizer in KB — Batch & Multiple Image Compressor Online Free",
+  "Free bulk image resizer in KB: compress and batch resize multiple JPG, PNG, or WebP images to 20 KB, 50 KB, 100 KB, or 200 KB at once directly inside your browser.",
+  "/bulk-image-resizer-in-kb/",
+  [
+    "bulk image resizer in kb",
+    "multiple image compressor in kb",
+    "batch resize images in kb",
+    "compress multiple photos to 50kb",
+  ]
+);
+
+export default function BulkImageResizerInKbPage() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit Bulk Image Resizer in KB",
+          url: `${SITE_URL}/bulk-image-resizer-in-kb/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+        }}
+      />
+      <SiteHeader activePath="/compress-image" />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mb-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
+            Batch Multi-File Processing • Zero Server Uploads • Instant Download All
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Bulk Image Resizer in KB — Multiple Image Compressor Online
+          </h1>
+          <p className="mt-1.5 max-w-3xl text-sm text-inksoft">
+            Select or drop multiple JPG, PNG, or WebP images at once, pick a target Max KB (e.g.
+            20 KB, 50 KB, 100 KB, or 200 KB), verify every output size cleanly, and download all
+            files together privately inside your browser.
+          </p>
+        </div>
+
+        <BulkBatchCompressor />
+
+        <section className="mt-10 rounded-2xl border border-line bg-surface p-6 shadow-card">
+          <h2 className="text-lg font-bold text-ink">
+            Need Combined Photo + Signature or Custom Single-Image Crop?
+          </h2>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            <Link href="/sheet-workspace/" className="rounded-lg border border-indigo/30 bg-indigo-soft px-3 py-1.5 font-semibold text-indigo-deep">
+              16:9 / 9:16 Combined Photo + Signature Sheet →
+            </Link>
+            <Link href="/reduce-image-size-in-kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo">
+              Single Image Reducer in KB →
+            </Link>
+            <Link href="/mb-to-kb-image-converter/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo">
+              MB to KB Image Converter →
+            </Link>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

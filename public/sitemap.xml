@@ -31,6 +31,36 @@
     <priority>0.95</priority>
   </url>
   <url>
+    <loc>https://formfit-india.amplify.app/reduce-image-size-in-kb/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://formfit-india.amplify.app/resize-image-to-20kb/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://formfit-india.amplify.app/resize-image-to-50kb/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://formfit-india.amplify.app/resize-image-to-100kb/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://formfit-india.amplify.app/resize-image-to-200kb/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://formfit-india.amplify.app/bulk-image-resizer-in-kb/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://formfit-india.amplify.app/mb-to-kb-image-converter/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>

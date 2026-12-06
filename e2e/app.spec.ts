@@ -88,6 +88,12 @@ test.describe("FormFit India static app", () => {
       "/signature-resizer",
       "/compress-image",
       "/image-resizer-in-kb",
+      "/reduce-image-size-in-kb",
+      "/resize-image-to-20kb",
+      "/resize-image-to-50kb",
+      "/resize-image-to-100kb",
+      "/resize-image-to-200kb",
+      "/bulk-image-resizer-in-kb",
       "/mb-to-kb-image-converter",
       "/jpg-png-webp-resizer-in-kb",
       "/pan-card-passport-photo-resizer-in-kb",
@@ -342,6 +348,26 @@ test.describe("FormFit India static app", () => {
     await expect(page.locator("#sheet-res")).toHaveValue("1280x720");
     const minimizedW = Number(await page.locator("#layer-w").inputValue());
     expect(minimizedW).toBeLessThan(600);
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("bulk KB compressor and cm@DPI unit conversion work accurately", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/reduce-image-size-in-kb/");
+    await page.getByRole("button", { name: "cm @ DPI" }).click();
+    await page.locator("#cm-width-input").fill("3.5");
+    await page.locator("#cm-height-input").fill("4.5");
+    await expect(page.getByText(/Dimensions \(276 × 354 px\)/i)).toBeVisible();
+
+    await page.goto("/bulk-image-resizer-in-kb/");
+    await page.getByRole("button", { name: "20 KB" }).click();
+    await page.getByRole("button", { name: /Test Batch \(2 Sample Images\)/i }).click();
+    await expect(page.getByText(/Compressed Queue \(2\)/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("sample-photo.png")).toBeVisible();
+    await expect(page.getByText("sample-signature.png")).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });

@@ -115,6 +115,18 @@ export default function HomePage() {
               Image Resizer in KB (10–200 KB Custom)
             </Link>
             <Link
+              href="/reduce-image-size-in-kb/"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              Reduce Image Size in KB Free
+            </Link>
+            <Link
+              href="/bulk-image-resizer-in-kb/"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+            >
+              Bulk Multi-Image Compressor in KB
+            </Link>
+            <Link
               href="/mb-to-kb-image-converter/"
               className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
