@@ -309,15 +309,123 @@ export function clampLayerToCanvas(
   return { ...layer, width, height, x, y };
 }
 
+export function resolveSheetTargetLayers(
+  layers: SheetLayer[],
+  target: string,
+  selectedId: string | null
+): Set<string> {
+  const t = target.trim().toLowerCase();
+  if (t === "all") return new Set(layers.map((l) => l.id));
+  if (t === "selected") {
+    return selectedId ? new Set([selectedId]) : layers[0] ? new Set([layers[0].id]) : new Set();
+  }
+  if (t === "passport_photo" || t === "photo") {
+    return new Set(layers.filter((l) => l.role === "passport_photo").map((l) => l.id));
+  }
+  if (t === "signature" || t === "sig") {
+    return new Set(layers.filter((l) => l.role === "signature").map((l) => l.id));
+  }
+  if (t === "document") {
+    return new Set(layers.filter((l) => l.role === "document").map((l) => l.id));
+  }
+  if (t === "top" || t === "top_layer" || t === "first" || t === "upper") {
+    const sorted = [...layers].sort((a, b) => a.y - b.y);
+    return sorted[0] ? new Set([sorted[0].id]) : new Set();
+  }
+  if (t === "bottom" || t === "bottom_layer" || t === "last" || t === "second" || t === "lower") {
+    const sorted = [...layers].sort((a, b) => b.y + b.height - (a.y + a.height));
+    return sorted[0] ? new Set([sorted[0].id]) : new Set();
+  }
+  if (t === "left" || t === "left_layer") {
+    const sorted = [...layers].sort((a, b) => a.x - b.x);
+    return sorted[0] ? new Set([sorted[0].id]) : new Set();
+  }
+  if (t === "right" || t === "right_layer") {
+    const sorted = [...layers].sort((a, b) => b.x + b.width - (a.x + a.width));
+    return sorted[0] ? new Set([sorted[0].id]) : new Set();
+  }
+  return new Set(layers.filter((l) => l.id === target).map((l) => l.id));
+}
+
 export function fitSheetLayerToCanvas(
   layer: SheetLayer,
   canvasWidth: number,
   canvasHeight: number,
-  mode: "maximize" | "fill" | "minimize" | "scale_up" | "scale_down" | "aspect_16_9",
-  factor?: number
+  mode: "maximize" | "fill" | "fill_remaining" | "minimize" | "scale_up" | "scale_down" | "aspect_16_9",
+  factor?: number,
+  otherLayers: SheetLayer[] = []
 ): SheetLayer {
   const effW = Math.max(1, layer.rotation === 90 || layer.rotation === 270 ? layer.sourceHeight : layer.sourceWidth);
   const effH = Math.max(1, layer.rotation === 90 || layer.rotation === 270 ? layer.sourceWidth : layer.sourceHeight);
+
+  if (mode === "fill_remaining") {
+    if (otherLayers.length === 0) {
+      const marginScale = Math.min((canvasWidth * 0.96) / effW, (canvasHeight * 0.96) / effH);
+      const width = Math.max(48, Math.round(effW * marginScale));
+      const height = Math.max(48, Math.round(effH * marginScale));
+      return clampLayerToCanvas(
+        {
+          ...layer,
+          width,
+          height,
+          x: Math.round((canvasWidth - width) / 2),
+          y: Math.round((canvasHeight - height) / 2),
+          fitMode: "contain",
+        },
+        canvasWidth,
+        canvasHeight
+      );
+    }
+
+    const otherMinX = Math.min(...otherLayers.map((o) => o.x));
+    const otherMinY = Math.min(...otherLayers.map((o) => o.y));
+    const otherMaxX = Math.max(...otherLayers.map((o) => o.x + o.width));
+    const otherMaxY = Math.max(...otherLayers.map((o) => o.y + o.height));
+
+    const layerCx = layer.x + layer.width / 2;
+    const layerCy = layer.y + layer.height / 2;
+    const otherCx = (otherMinX + otherMaxX) / 2;
+    const otherCy = (otherMinY + otherMaxY) / 2;
+
+    let rx = 0;
+    let ry = 0;
+    let rw = canvasWidth;
+    let rh = canvasHeight;
+
+    const dx = layerCx - otherCx;
+    const dy = layerCy - otherCy;
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      if (dy >= 0) {
+        ry = Math.min(canvasHeight - 48, otherMaxY);
+        rh = Math.max(48, canvasHeight - ry);
+      } else {
+        ry = 0;
+        rh = Math.max(48, otherMinY);
+      }
+    } else if (dx >= 0) {
+      rx = Math.min(canvasWidth - 48, otherMaxX);
+      rw = Math.max(48, canvasWidth - rx);
+    } else {
+      rx = 0;
+      rw = Math.max(48, otherMinX);
+    }
+
+    const scale = Math.min(rw / effW, rh / effH);
+    const width = Math.max(48, Math.round(effW * scale));
+    const height = Math.max(48, Math.round(effH * scale));
+    return clampLayerToCanvas(
+      {
+        ...layer,
+        width,
+        height,
+        x: rx + Math.round((rw - width) / 2),
+        y: ry + Math.round((rh - height) / 2),
+        fitMode: "contain",
+      },
+      canvasWidth,
+      canvasHeight
+    );
+  }
 
   if (mode === "fill" || mode === "aspect_16_9") {
     return clampLayerToCanvas(

@@ -6,6 +6,7 @@ import {
   classifySheetImage,
   computeInitialLayerPlacement,
   fitSheetLayerToCanvas,
+  resolveSheetTargetLayers,
   stepWorkspaceResolution,
   type SheetLayer,
 } from "../sheet/workspace";
@@ -267,5 +268,47 @@ describe("16:9 sheet workspace classifier and layout", () => {
       canvasWidth: 1080,
       canvasHeight: 1920,
     });
+  });
+
+  it("resolves positional targets (top/bottom) and fills remaining white space without stretching over other layers", () => {
+    const topLayer: SheetLayer = {
+      id: "top-1",
+      label: "Top Image",
+      fileName: "top.jpg",
+      role: "document",
+      detectedReason: "test",
+      sourceWidth: 720,
+      sourceHeight: 400,
+      hasTransparency: false,
+      x: 0,
+      y: 0,
+      width: 720,
+      height: 400,
+      rotation: 0,
+    };
+    const bottomLayer: SheetLayer = {
+      id: "bot-2",
+      label: "Bottom Image",
+      fileName: "bottom.jpg",
+      role: "document",
+      detectedReason: "test",
+      sourceWidth: 720,
+      sourceHeight: 440,
+      hasTransparency: false,
+      x: 180,
+      y: 450,
+      width: 360,
+      height: 220,
+      rotation: 0,
+    };
+
+    expect(Array.from(resolveSheetTargetLayers([topLayer, bottomLayer], "top", "top-1"))).toEqual(["top-1"]);
+    expect(Array.from(resolveSheetTargetLayers([topLayer, bottomLayer], "bottom", "top-1"))).toEqual(["bot-2"]);
+
+    const fitted = fitSheetLayerToCanvas(bottomLayer, 720, 1280, "fill_remaining", undefined, [topLayer]);
+    expect(fitted.y).toBeGreaterThanOrEqual(400);
+    expect(fitted.fitMode).toBe("contain");
+    expect(fitted.width).toBe(720);
+    expect(fitted.height).toBe(440);
   });
 });

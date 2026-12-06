@@ -167,7 +167,17 @@ export function runLocalAgentFallback(
         q.includes("shrink") ||
         q.includes("expand") ||
         q.includes("download") ||
-        q.includes("rotate")));
+        q.includes("rotate") ||
+        q.includes("undo") ||
+        q.includes("revert") ||
+        q.includes("go back") ||
+        q.includes("restore previous") ||
+        q.includes("remaining") ||
+        q.includes("occupy") ||
+        q.includes("white background") ||
+        q.includes("white space") ||
+        q.includes("empty space") ||
+        q.includes("gap")));
 
   if (wantsSheet) {
     if (!isSheetContext) {
@@ -192,10 +202,37 @@ export function runLocalAgentFallback(
       }
     }
 
-    const fitTarget = layerCount <= 1 ? "all" : "selected";
+    const fitTarget =
+      q.includes("bottom") || q.includes("lower") || q.includes("second")
+        ? "bottom"
+        : q.includes("top") || q.includes("upper") || q.includes("first")
+        ? "top"
+        : layerCount <= 1
+        ? "all"
+        : "selected";
 
-    // Explicit maximize / fill screen / fit / minimize / scale / 16:9 layer fit commands
     if (
+      q.includes("undo") ||
+      q.includes("revert") ||
+      q.includes("go back") ||
+      q.includes("restore previous")
+    ) {
+      actions.push({ type: "sheet_undo" });
+      notes.push("Reverted the previous workspace change.");
+    } else if (
+      q.includes("remaining") ||
+      q.includes("white background") ||
+      q.includes("white space") ||
+      q.includes("empty space") ||
+      q.includes("gap")
+    ) {
+      actions.push({
+        type: "sheet_fit_layer",
+        target: fitTarget === "all" && layerCount > 1 ? "bottom" : fitTarget,
+        mode: "fill_remaining",
+      });
+      notes.push("Expanded the target image into the remaining white space without stretching or covering other layers.");
+    } else if (
       q.includes("fill") ||
       q.includes("full screen") ||
       q.includes("fullscreen") ||
@@ -206,7 +243,7 @@ export function runLocalAgentFallback(
         target: fitTarget,
         mode: q.includes("fill") || q.includes("full") ? "fill" : "maximize",
       });
-      notes.push("Expanded image to fit the full workspace cleanly.");
+      notes.push("Expanded image to fit the workspace cleanly.");
     } else if (q.includes("maximize") || (q.includes("increase") && q.includes("image")) || (q.includes("bigger") && q.includes("image"))) {
       actions.push({
         type: "sheet_fit_layer",

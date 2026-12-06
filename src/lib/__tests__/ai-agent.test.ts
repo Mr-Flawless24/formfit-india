@@ -126,5 +126,64 @@ describe("AI agent action sanitization & local fallback", () => {
     });
     expect(withCanvas.reply).toContain("panda.jpg");
     expect(withCanvas.reply).not.toMatch(/DeepSeek|Nemotron/i);
+
+    const undoRes = runLocalAgentFallback("undo changes", {
+      route: "/sheet-workspace/",
+      hasSourceImage: false,
+      settings: getDefaultSettingsForMode("photo"),
+      sheetWorkspace: withCanvas.actions.length === 0 ? {
+        canvasWidth: 720,
+        canvasHeight: 1280,
+        backgroundColor: "#FFFFFF",
+        format: "image/jpeg",
+        maxKb: 100,
+        selectedLayerId: "l1",
+        layers: [],
+      } : undefined,
+    });
+    expect(undoRes.actions).toEqual([{ type: "sheet_undo" }]);
+
+    const fillRemainingRes = runLocalAgentFallback("bottom image must occupy the remaining white background", {
+      route: "/sheet-workspace/",
+      hasSourceImage: false,
+      settings: getDefaultSettingsForMode("photo"),
+      sheetWorkspace: {
+        canvasWidth: 720,
+        canvasHeight: 1280,
+        backgroundColor: "#FFFFFF",
+        format: "image/jpeg",
+        maxKb: 100,
+        selectedLayerId: "l1",
+        layers: [
+          {
+            id: "l1",
+            label: "Top",
+            fileName: "top.jpg",
+            role: "document",
+            detectedReason: "test",
+            x: 0,
+            y: 0,
+            width: 720,
+            height: 400,
+            rotation: 0,
+          },
+          {
+            id: "l2",
+            label: "Bottom",
+            fileName: "bottom.jpg",
+            role: "document",
+            detectedReason: "test",
+            x: 100,
+            y: 450,
+            width: 300,
+            height: 200,
+            rotation: 0,
+          },
+        ],
+      },
+    });
+    expect(fillRemainingRes.actions).toEqual([
+      { type: "sheet_fit_layer", target: "bottom", mode: "fill_remaining" },
+    ]);
   });
 });

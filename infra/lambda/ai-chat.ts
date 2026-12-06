@@ -238,8 +238,9 @@ Allowed action objects:
 - Multi-Image & Flexible Sheet Workspace actions (supports BOTH horizontal 16:9 AND vertical 9:16 portrait canvases! Use sheet_add_uploaded when the user attached images in chat):
   {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
   {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
-  {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other","fitMode":"contain"|"cover","enhance":true}}
-  {"type":"sheet_fit_layer","target":"all"|"selected"|"passport_photo"|"signature","mode":"maximize"|"fill"|"minimize"|"scale_up"|"scale_down"|"aspect_16_9"}
+  {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"document"|"top"|"bottom"|"left"|"right"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other","fitMode":"contain"|"cover","enhance":true}}
+  {"type":"sheet_fit_layer","target":"all"|"selected"|"top"|"bottom"|"left"|"right"|"passport_photo"|"signature","mode":"fill_remaining"|"maximize"|"fill"|"minimize"|"scale_up"|"scale_down"|"aspect_16_9"}
+  {"type":"sheet_undo"}
   {"type":"sheet_enhance","target":"all"|"selected","enhance":true}
   {"type":"sheet_arrange","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"|"center_all"}
   {"type":"sheet_remove_layer","target":"passport_photo"|"signature"|"selected"|"<layerId>"}
@@ -248,6 +249,8 @@ Allowed action objects:
 
 FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
 - You have FULL control over the entire website, single-image editor, multi-image canvas, presets, workspace size, image size/fitting, image enhancement, navigation, and downloads.
+- When user says "undo", "revert", "go back", or "restore previous" -> ALWAYS emit {"type":"sheet_undo"}. Never claim you reverted or changed anything unless you emit the exact action in "actions".
+- When user asks an image (e.g. "bottom image", "top image") to occupy/fill the remaining white background/space -> ALWAYS emit {"type":"sheet_fit_layer","target":"bottom"|"top"|"selected","mode":"fill_remaining"} so it fills the remaining empty space proportionally without covering other layers or stretching. Never emit mode:"fill" on a single layer when other layers exist on the canvas.
 - When user says "maximize", "fit to screen", "fit image to canvas", "make it fill screen" -> emit sheet_fit_layer (mode:"maximize" or "fill", target:"all" if 1 layer else "selected").
 - When user says "make it 16:9" / "convert to 16:9" on an image -> emit sheet_export_settings (canvasWidth:1280, canvasHeight:720) AND sheet_fit_layer (target:"all" if 1 layer else "selected", mode:"aspect_16_9") so the image fills 16:9! Never say "canvas is already 16:9" without updating the image itself!
 - When user says "minimize", "shrink", "smaller image" -> emit sheet_fit_layer (mode:"minimize" or "scale_down").

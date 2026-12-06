@@ -63,9 +63,10 @@ export type AgentAction =
   | {
       type: "sheet_fit_layer";
       target: string;
-      mode: "maximize" | "fill" | "minimize" | "scale_up" | "scale_down" | "aspect_16_9";
+      mode: "maximize" | "fill" | "fill_remaining" | "minimize" | "scale_up" | "scale_down" | "aspect_16_9";
       factor?: number;
     }
+  | { type: "sheet_undo" }
   | {
       type: "sheet_enhance";
       target: string;
@@ -383,6 +384,7 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       typeof obj.target === "string" &&
       (obj.mode === "maximize" ||
         obj.mode === "fill" ||
+        obj.mode === "fill_remaining" ||
         obj.mode === "minimize" ||
         obj.mode === "scale_up" ||
         obj.mode === "scale_down" ||
@@ -397,6 +399,11 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
             ? clamp(obj.factor, 0.25, 3.0)
             : undefined,
       });
+      continue;
+    }
+
+    if (type === "sheet_undo") {
+      safe.push({ type: "sheet_undo" });
       continue;
     }
 
@@ -592,7 +599,9 @@ export function describeAction(action: AgentAction): string {
     case "sheet_update_layer":
       return `Updated ${action.target} (${Object.keys(action.patch).join(", ")})`;
     case "sheet_fit_layer":
-      return `${action.mode === "minimize" ? "Minimized" : action.mode === "fill" ? "Filled canvas with" : action.mode === "maximize" ? "Maximized" : "Resized"} ${action.target}`;
+      return `${action.mode === "minimize" ? "Minimized" : action.mode === "fill" ? "Filled canvas with" : action.mode === "fill_remaining" ? "Filled remaining space with" : action.mode === "maximize" ? "Maximized" : "Resized"} ${action.target}`;
+    case "sheet_undo":
+      return "Reverted previous workspace change";
     case "sheet_enhance":
       return `${action.enhance ? "Enhanced" : "Reset clarity on"} ${action.target}`;
     case "sheet_arrange":

@@ -20,6 +20,7 @@ import {
   computeInitialLayerPlacement,
   DEFAULT_SHEET_EXPORT,
   fitSheetLayerToCanvas,
+  resolveSheetTargetLayers,
   stepWorkspaceResolution,
   type SheetExportSettings,
   type SheetImageRole,
@@ -71,6 +72,40 @@ export function SheetWorkspaceApp() {
 
   const stateRef = useRef({ layers, selectedId, exportSettings, output });
   stateRef.current = { layers, selectedId, exportSettings, output };
+
+  const undoStackRef = useRef<
+    Array<{
+      layers: SheetLayer[];
+      exportSettings: SheetExportSettings;
+      selectedId: string | null;
+    }>
+  >([]);
+  const [canUndo, setCanUndo] = useState(false);
+
+  const pushUndoSnapshot = useCallback(() => {
+    const snap = {
+      layers: stateRef.current.layers.map((l) => ({ ...l })),
+      exportSettings: { ...stateRef.current.exportSettings },
+      selectedId: stateRef.current.selectedId,
+    };
+    undoStackRef.current = [...undoStackRef.current.slice(-24), snap];
+    setCanUndo(true);
+  }, []);
+
+  const undoLastChange = useCallback(() => {
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return false;
+    const prevSnap = stack[stack.length - 1];
+    undoStackRef.current = stack.slice(0, -1);
+    setCanUndo(undoStackRef.current.length > 0);
+    stateRef.current.layers = prevSnap.layers;
+    stateRef.current.exportSettings = prevSnap.exportSettings;
+    stateRef.current.selectedId = prevSnap.selectedId;
+    setLayers(prevSnap.layers);
+    setExportSettings(prevSnap.exportSettings);
+    setSelectedId(prevSnap.selectedId);
+    return true;
+  }, []);
 
   const { registerSheet, consumeUploadedFiles, setOpen: setAiOpen, setActiveTab } =
     useAgentBridge();
@@ -254,20 +289,18 @@ export function SheetWorkspaceApp() {
     setNotice(`Downloaded ${fileName} (${finalOut.kb} KB).`);
   }, []);
 
-  const matchTargetLayers = (layer: SheetLayer, target: string, selected: string | null): boolean => {
-    const t = target.toLowerCase();
-    if (t === "all") return true;
-    if (t === "selected") return layer.id === selected;
-    if (t === "photo" || t === "passport_photo") return layer.role === "passport_photo";
-    if (t === "signature" || t === "sig") return layer.role === "signature";
-    if (t === "document") return layer.role === "document";
-    return layer.id === target;
-  };
-
   const applySheetActions = useCallback(
     async (actions: AgentAction[]) => {
+      const hasMutatingAction = actions.some(
+        (a) => a.type !== "sheet_undo" && a.type !== "sheet_download"
+      );
+      if (hasMutatingAction) {
+        pushUndoSnapshot();
+      }
       for (const action of actions) {
-        if (action.type === "sheet_add_sample") {
+        if (action.type === "sheet_undo") {
+          undoLastChange();
+        } else if (action.type === "sheet_add_sample") {
           await loadSampleToSheet(
             action.kind,
             action.layout === "vertical_stack" ? "photo_with_signature_below" : action.layout
@@ -295,8 +328,9 @@ export function SheetWorkspaceApp() {
           setLayers((prev) => {
             const cw = stateRef.current.exportSettings.canvasWidth;
             const ch = stateRef.current.exportSettings.canvasHeight;
+            const targets = resolveSheetTargetLayers(prev, action.target, stateRef.current.selectedId);
             const next = prev.map((l) =>
-              matchTargetLayers(l, action.target, stateRef.current.selectedId)
+              targets.has(l.id)
                 ? clampLayerToCanvas({ ...l, ...action.patch }, cw, ch)
                 : l
             );
@@ -307,9 +341,11 @@ export function SheetWorkspaceApp() {
           setLayers((prev) => {
             const cw = stateRef.current.exportSettings.canvasWidth;
             const ch = stateRef.current.exportSettings.canvasHeight;
+            const targets = resolveSheetTargetLayers(prev, action.target, stateRef.current.selectedId);
+            const otherLayers = prev.filter((o) => !targets.has(o.id));
             const next = prev.map((l) =>
-              matchTargetLayers(l, action.target, stateRef.current.selectedId)
-                ? fitSheetLayerToCanvas(l, cw, ch, action.mode, action.factor)
+              targets.has(l.id)
+                ? fitSheetLayerToCanvas(l, cw, ch, action.mode, action.factor, otherLayers)
                 : l
             );
             stateRef.current.layers = next;
@@ -317,8 +353,9 @@ export function SheetWorkspaceApp() {
           });
         } else if (action.type === "sheet_enhance") {
           setLayers((prev) => {
+            const targets = resolveSheetTargetLayers(prev, action.target, stateRef.current.selectedId);
             const next = prev.map((l) =>
-              matchTargetLayers(l, action.target, stateRef.current.selectedId)
+              targets.has(l.id)
                 ? { ...l, enhance: action.enhance }
                 : l
             );
@@ -338,9 +375,8 @@ export function SheetWorkspaceApp() {
           });
         } else if (action.type === "sheet_remove_layer") {
           setLayers((prev) => {
-            const next = prev.filter(
-              (l) => !matchTargetLayers(l, action.target, stateRef.current.selectedId)
-            );
+            const targets = resolveSheetTargetLayers(prev, action.target, stateRef.current.selectedId);
+            const next = prev.filter((l) => !targets.has(l.id));
             stateRef.current.layers = next;
             return next;
           });
@@ -390,7 +426,7 @@ export function SheetWorkspaceApp() {
         }
       }
     },
-    [addBlobToSheet, consumeUploadedFiles, loadSampleToSheet, triggerDownload]
+    [addBlobToSheet, consumeUploadedFiles, loadSampleToSheet, pushUndoSnapshot, triggerDownload, undoLastChange]
   );
 
   // Register live 16:9 sheet controller with AgentBridge + run any cross-page queued actions
@@ -699,6 +735,14 @@ export function SheetWorkspaceApp() {
                   className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Side by Side
+                </button>
+                <button
+                  type="button"
+                  disabled={!canUndo}
+                  onClick={undoLastChange}
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised disabled:opacity-40"
+                >
+                  Undo
                 </button>
               </div>
             )}

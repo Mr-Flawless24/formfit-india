@@ -197,8 +197,9 @@ Allowed action objects:
 - Multi-Image & Flexible Sheet Workspace actions (supports horizontal 16:9 AND vertical 9:16 portrait canvases!):
   {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
   {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
-  {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other","fitMode":"contain"|"cover","enhance":true}}
-  {"type":"sheet_fit_layer","target":"all"|"selected"|"passport_photo"|"signature","mode":"maximize"|"fill"|"minimize"|"scale_up"|"scale_down"|"aspect_16_9"}
+  {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"document"|"top"|"bottom"|"left"|"right"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other","fitMode":"contain"|"cover","enhance":true}}
+  {"type":"sheet_fit_layer","target":"all"|"selected"|"top"|"bottom"|"left"|"right"|"passport_photo"|"signature","mode":"fill_remaining"|"maximize"|"fill"|"minimize"|"scale_up"|"scale_down"|"aspect_16_9"}
+  {"type":"sheet_undo"}
   {"type":"sheet_enhance","target":"all"|"selected","enhance":true}
   {"type":"sheet_arrange","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"|"center_all"}
   {"type":"sheet_remove_layer","target":"passport_photo"|"signature"|"selected"|"<layerId>"}
@@ -206,6 +207,8 @@ Allowed action objects:
   {"type":"sheet_download"}
 
 FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
+- When user says "undo", "revert", "go back", or "restore previous" -> ALWAYS emit {"type":"sheet_undo"}. Never claim you reverted or changed anything unless you emit the exact action in "actions".
+- When user asks an image (e.g. "bottom image", "top image") to occupy/fill the remaining white background/space -> ALWAYS emit {"type":"sheet_fit_layer","target":"bottom"|"top"|"selected","mode":"fill_remaining"} so it fills the remaining empty space proportionally without covering other layers or stretching. Never emit mode:"fill" on a single layer when other layers exist on the canvas.
 - Always execute user requests to maximize/minimize/fill/fit-to-screen/16:9/resize workspace/enhance/download via the actions above. Never say "already on 16:9 canvas" without emitting sheet_fit_layer when the user asks to fit or make it 16:9.`;
 
 function sanitizeBrandOutput(text) {
