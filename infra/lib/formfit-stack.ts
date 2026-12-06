@@ -184,10 +184,6 @@ function handler(event) {
           (this.node.tryGetContext("milionseekApiKey") as string | undefined) ||
           process.env.MILIONSEEK_API_KEY ||
           "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38",
-        SANDBASE_API_KEY:
-          (this.node.tryGetContext("sandbaseApiKey") as string | undefined) ||
-          process.env.SANDBASE_API_KEY ||
-          "",
         NVIDIA_API_KEY:
           (this.node.tryGetContext("nvidiaApiKey") as string | undefined) ||
           process.env.NVIDIA_API_KEY ||
