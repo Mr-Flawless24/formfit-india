@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AgentBridgeProvider } from "@/components/ai/AgentBridgeContext";
+import { AskAiAssistant } from "@/components/ai/AskAiAssistant";
 import { ConsentBanner } from "@/components/ConsentBanner";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://formfitindia.in";
@@ -69,8 +71,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-canvas text-ink antialiased">
-        {children}
-        <ConsentBanner />
+        <AgentBridgeProvider>
+          {children}
+          <AskAiAssistant />
+          <ConsentBanner />
+        </AgentBridgeProvider>
       </body>
     </html>
   );

@@ -1,0 +1,196 @@
+import { clamp } from "../image/render";
+import type { AgentAction, AgentContextSnapshot, AgentResponse } from "./actions";
+import { EXAM_CATALOG } from "./knowledge";
+
+export function runLocalAgentFallback(
+  query: string,
+  ctx: AgentContextSnapshot
+): AgentResponse {
+  const q = query.trim().toLowerCase();
+  const actions: AgentAction[] = [];
+  const notes: string[] = [];
+
+  // 1. Exam calendar / format overview queries
+  if (
+    q.includes("which exam") ||
+    q.includes("coming") ||
+    q.includes("upcoming") ||
+    q.includes("all exam") ||
+    q.includes("list exam")
+  ) {
+    const summary = EXAM_CATALOG.slice(0, 7)
+      .map((e) => `• ${e.name}: Photo ${e.photoSpec} | Sig ${e.signatureSpec} (${e.typicalCycle})`)
+      .join("\n");
+    return {
+      reply: `Here are the major Indian & global exam photo/signature specs (always verify active official notifications on ssc.gov.in / upsconline.nic.in / ibps.in / nta.ac.in):\n\n${summary}\n\nI can also open the All Exams directory or configure any preset for you—just ask!`,
+      actions: q.includes("open") ? [{ type: "navigate", path: "/exams/" }] : [],
+      source: "local",
+      model: "formfit-local-agent",
+    };
+  }
+
+  // 2. Exam / Visa preset intents
+  if (q.includes("thumb") || q.includes("declaration") || q.includes("ibps") || q.includes("sbi") || q.includes("bank")) {
+    if (q.includes("thumb")) {
+      actions.push({ type: "apply_preset", presetId: "sig-banking-thumb" });
+      notes.push("Configured **IBPS / SBI Left Thumb Impression** (240 × 240 px, 20–50 KB JPEG).");
+    } else if (q.includes("declaration")) {
+      actions.push({ type: "apply_preset", presetId: "sig-banking-declaration" });
+      notes.push("Configured **IBPS / SBI Handwritten Declaration** (800 × 400 px, 50–100 KB JPEG).");
+    } else if (q.includes("signature") || q.includes("sig")) {
+      actions.push({ type: "apply_preset", presetId: "sig-ssc-ibps" });
+      notes.push("Configured **IBPS / SBI Signature** (140 × 60 px, 10–20 KB JPEG).");
+    } else {
+      actions.push({ type: "apply_preset", presetId: "photo-ibps" });
+      notes.push("Configured **IBPS / SBI Banking Photo** (200 × 230 px, 20–50 KB JPEG). Remember Banking forms also need Signature (140×60), Left Thumb (240×240), and Declaration (800×400).");
+    }
+  } else if (q.includes("ssc") && (q.includes("cgl") || q.includes("chsl") || q.includes("mts") || q.includes("gd") || q.includes("photo") || q.includes("sig"))) {
+    if (q.includes("sig")) {
+      actions.push({ type: "apply_preset", presetId: "sig-ssc-ibps" });
+      notes.push("Configured **SSC Signature** (140 × 60 px, 10–20 KB JPEG).");
+    } else {
+      actions.push({ type: "apply_preset", presetId: "photo-upsc-ssc" });
+      notes.push("Configured **SSC Photo** (200 × 230 px, 20–50 KB JPEG).");
+    }
+  } else if (q.includes("upsc") || q.includes("otr") || q.includes("cse")) {
+    if (q.includes("sig")) {
+      actions.push({ type: "apply_preset", presetId: "sig-upsc" });
+      notes.push("Configured **UPSC Signature** (350 × 150 px, 20–300 KB JPEG).");
+    } else {
+      actions.push({ type: "apply_preset", presetId: "photo-upsc-ssc" });
+      notes.push("Configured **UPSC Photo** (200 × 230 px, 20–50 KB JPEG).");
+    }
+  } else if (q.includes("neet") || q.includes("jee") || q.includes("nta") || q.includes("cuet")) {
+    if (q.includes("sig")) {
+      actions.push({ type: "apply_preset", presetId: "sig-nta" });
+      notes.push("Configured **NTA / NEET / JEE Signature** (280 × 120 px, 4–30 KB JPEG).");
+    } else {
+      actions.push({ type: "apply_preset", presetId: "photo-nta" });
+      notes.push("Configured **NTA / NEET / JEE Photo** (200 × 230 px, 10–200 KB JPEG).");
+    }
+  } else if (q.includes("gate") || q.includes("jam")) {
+    if (q.includes("sig")) {
+      actions.push({ type: "apply_preset", presetId: "sig-gate" });
+      notes.push("Configured **GATE Signature** (560 × 160 px, 5–200 KB JPEG).");
+    } else {
+      actions.push({ type: "apply_preset", presetId: "photo-gate" });
+      notes.push("Configured **GATE / JAM Photo** (480 × 640 px, 10–200 KB JPEG).");
+    }
+  } else if (q.includes("rrb") || q.includes("railway") || q.includes("ntpc") || q.includes("agniveer")) {
+    actions.push({ type: "apply_preset", presetId: "photo-rrb" });
+    notes.push("Configured **RRB Railway / Defence Photo** (200 × 230 px, 20–50 KB JPEG).");
+  } else if (q.includes("hsc") || q.includes("board") || q.includes("12th") || q.includes("10th") || q.includes("cet")) {
+    actions.push({ type: "apply_preset", presetId: "photo-hsc-board" });
+    notes.push("Configured **HSC / Board & State CET Photo** (200 × 230 px, 10–100 KB JPEG).");
+  } else if (q.includes("us visa") || q.includes("ds-160") || q.includes("ds160") || q.includes("2x2")) {
+    actions.push({ type: "apply_preset", presetId: "photo-us-visa" });
+    notes.push("Configured **US Visa / DS-160 2×2** (600 × 600 px, ≤ 240 KB JPEG).");
+  } else if (q.includes("uk") || q.includes("schengen") || q.includes("35x45")) {
+    actions.push({ type: "apply_preset", presetId: "photo-uk-schengen" });
+    notes.push("Configured **UK / Schengen 35×45 mm** (413 × 531 px, ≤ 500 KB JPEG).");
+  }
+
+  // 3. Explicit pixel dimensions like 300x400 or 200 x 230
+  const patch: Extract<AgentAction, { type: "update_settings" }>["patch"] = {};
+  const dimMatch = q.match(/(\d{2,4})\s*[x×*]\s*(\d{2,4})/);
+  if (dimMatch) {
+    patch.width = Math.round(clamp(Number(dimMatch[1]), 16, 4096));
+    patch.height = Math.round(clamp(Number(dimMatch[2]), 16, 4096));
+    notes.push(`Set dimensions to ${patch.width} × ${patch.height} px.`);
+  }
+
+  // 4. KB limits like "20 to 50 kb", "20-50kb", "under 20 kb"
+  const rangeKbMatch = q.match(/(\d{1,4})\s*(?:-|to)\s*(\d{1,4})\s*kb/);
+  const underKbMatch = q.match(/(?:under|below|max|<=?)\s*(\d{1,4})\s*kb/);
+  if (rangeKbMatch) {
+    patch.minKb = Number(rangeKbMatch[1]);
+    patch.maxKb = Math.max(patch.minKb, Number(rangeKbMatch[2]));
+    notes.push(`Set KB range to ${patch.minKb}–${patch.maxKb} KB.`);
+  } else if (underKbMatch) {
+    patch.minKb = 0;
+    patch.maxKb = Number(underKbMatch[1]);
+    notes.push(`Set Max KB ceiling to ${patch.maxKb} KB.`);
+  }
+
+  // 5. Format, fit mode, background, ink cleanup
+  if (/\bpng\b/.test(q)) patch.format = "image/png";
+  else if (/\bwebp\b/.test(q)) patch.format = "image/webp";
+  else if (/\b(jpg|jpeg)\b/.test(q)) patch.format = "image/jpeg";
+
+  if (q.includes("crop")) patch.fitMode = "crop";
+  if (q.includes("fit") || q.includes("padding")) patch.fitMode = "fit";
+
+  if (q.includes("white background") || q.includes("white bg")) patch.paddingColor = "#FFFFFF";
+  if (q.includes("transparent")) patch.paddingColor = "transparent";
+  if (q.includes("clean") || q.includes("sharpen") || q.includes("ink")) {
+    patch.enhanceSignatureInk = true;
+  }
+
+  // 6. Framing: zoom, pan, rotate
+  const zoomPct = q.match(/zoom\s*(?:to)?\s*(\d{2,3})\s*%/);
+  const zoomFloat = q.match(/zoom\s*(?:to)?\s*(\d(?:\.\d+)?)\s*x?/);
+  if (zoomPct) {
+    patch.zoom = clamp(Number(zoomPct[1]) / 100, 0.5, 4.0);
+    notes.push(`Zoomed to ${Math.round(patch.zoom * 100)}%.`);
+  } else if (zoomFloat) {
+    patch.zoom = clamp(Number(zoomFloat[1]), 0.5, 4.0);
+    notes.push(`Zoomed to ${Math.round(patch.zoom * 100)}%.`);
+  } else if (q.includes("zoom in") || q.includes("closer") || q.includes("tighter")) {
+    patch.zoom = clamp(ctx.settings.zoom + 0.25, 0.5, 4.0);
+    notes.push(`Zoomed in to ${Math.round(patch.zoom * 100)}%.`);
+  } else if (q.includes("zoom out")) {
+    patch.zoom = clamp(ctx.settings.zoom - 0.25, 0.5, 4.0);
+    notes.push(`Zoomed out to ${Math.round(patch.zoom * 100)}%.`);
+  }
+
+  if (q.includes("rotate")) {
+    const nextRot = ((ctx.settings.rotation + 90) % 360) as 0 | 90 | 180 | 270;
+    patch.rotation = nextRot;
+    notes.push(`Rotated to ${nextRot}°.`);
+  }
+  if (q.includes("move up") || q.includes("shift up") || q.includes("pan up")) {
+    patch.panY = clamp(ctx.settings.panY - 0.12, -1, 1);
+  }
+  if (q.includes("move down") || q.includes("shift down") || q.includes("pan down")) {
+    patch.panY = clamp(ctx.settings.panY + 0.12, -1, 1);
+  }
+  if (q.includes("move left") || q.includes("shift left") || q.includes("pan left")) {
+    patch.panX = clamp(ctx.settings.panX - 0.12, -1, 1);
+  }
+  if (q.includes("move right") || q.includes("shift right") || q.includes("pan right")) {
+    patch.panX = clamp(ctx.settings.panX + 0.12, -1, 1);
+  }
+
+  if (Object.keys(patch).length > 0) {
+    actions.push({ type: "update_settings", patch });
+  }
+
+  // 7. Utility actions
+  if (q.includes("reset")) actions.push({ type: "reset_framing" });
+  if (q.includes("sample") && q.includes("sig")) actions.push({ type: "load_sample", sample: "signature" });
+  else if (q.includes("sample")) actions.push({ type: "load_sample", sample: "photo" });
+
+  if (q.includes("inspect") || q.includes("100%")) {
+    actions.push({ type: "toggle_inspect_100", enabled: !q.includes("exit") && !q.includes("close") });
+  }
+  if (q.includes("download")) {
+    actions.push({ type: "trigger_download" });
+  }
+
+  if (actions.length > 0) {
+    return {
+      reply: notes.length > 0 ? notes.join(" ") : "Done—applied your changes to the editor.",
+      actions,
+      source: "local",
+      model: "formfit-local-agent",
+    };
+  }
+
+  return {
+    reply:
+      "I can configure presets, resize to exact pixels/KB, pan/zoom/rotate/crop your image, or explain upcoming Indian & global exam photo specs. Try asking: \"Set for SSC CGL photo 200x230 20-50 KB\", \"Which exams are coming?\", or \"Zoom 130% and rotate 90°\".",
+    actions: [],
+    source: "local",
+    model: "formfit-local-agent",
+  };
+}

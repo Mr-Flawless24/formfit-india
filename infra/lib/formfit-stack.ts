@@ -166,6 +166,27 @@ function handler(event) {
     });
     dedupTable.grantWriteData(ingestFn);
 
+    // 3b. MiniMax M3.1 Flash AI Assistant Lambda proxy (keeps NVIDIA_API_KEY server-side)
+    const aiLogGroup = new logs.LogGroup(this, "AiAssistantLogs", {
+      retention: logs.RetentionDays.TWO_WEEKS,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    const aiAssistantFn = new lambda.Function(this, "AiAssistantFn", {
+      runtime: new lambda.Runtime("nodejs24.x", lambda.RuntimeFamily.NODEJS),
+      handler: "ai-chat.handler",
+      code: lambda.Code.fromAsset(path.resolve(__dirname, "../../lambda-dist")),
+      memorySize: 256,
+      timeout: cdk.Duration.seconds(30),
+      logGroup: aiLogGroup,
+      environment: {
+        NVIDIA_API_KEY:
+          (this.node.tryGetContext("nvidiaApiKey") as string | undefined) ||
+          process.env.NVIDIA_API_KEY ||
+          "",
+      },
+    });
+
     // 4. API Gateway HTTP API with CORS & throttling
     const httpApi = new apigwv2.HttpApi(this, "AnalyticsHttpApi", {
       apiName: "formfit-india-analytics-api",
@@ -183,6 +204,15 @@ function handler(event) {
       integration: new apigwv2Integrations.HttpLambdaIntegration(
         "AnalyticsIngestIntegration",
         ingestFn
+      ),
+    });
+
+    httpApi.addRoutes({
+      path: "/v1/ai",
+      methods: [apigwv2.HttpMethod.POST],
+      integration: new apigwv2Integrations.HttpLambdaIntegration(
+        "AiAssistantIntegration",
+        aiAssistantFn
       ),
     });
 
@@ -359,6 +389,9 @@ function handler(event) {
     });
     new cdk.CfnOutput(this, "AnalyticsEndpoint", {
       value: `${httpApi.apiEndpoint}/v1/events`,
+    });
+    new cdk.CfnOutput(this, "AiEndpoint", {
+      value: `${httpApi.apiEndpoint}/v1/ai`,
     });
     new cdk.CfnOutput(this, "GitHubDeployRoleArn", { value: deployRole.roleArn });
   }

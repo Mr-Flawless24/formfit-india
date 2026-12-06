@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { AiLogoIcon } from "./ai/AskAiAssistant";
+import { useAgentBridge } from "./ai/AgentBridgeContext";
 import { BrandLogo } from "./BrandLogo";
 
 const NAV_LINKS = [
@@ -11,6 +15,8 @@ const NAV_LINKS = [
 ];
 
 export function SiteHeader({ activePath }: { activePath?: string }) {
+  const { setOpen } = useAgentBridge();
+
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-canvas/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
@@ -46,14 +52,30 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-indigo px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+          >
+            <AiLogoIcon className="h-3.5 w-3.5 text-amber-300" />
+            <span>Ask AI</span>
+          </button>
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-1 rounded-full bg-indigo px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
+          >
+            <AiLogoIcon className="h-3.5 w-3.5 text-amber-300" />
+            <span>Ask AI</span>
+          </button>
           <Link
             href="/exams"
             className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50"
           >
-            All Exams
+            Exams
           </Link>
         </div>
       </div>

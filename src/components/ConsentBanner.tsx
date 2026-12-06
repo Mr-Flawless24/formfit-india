@@ -59,7 +59,7 @@ export function ConsentBanner() {
   return (
     <aside
       aria-label="Analytics consent"
-      className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-2xl rounded-xl border border-stone-300 bg-white p-4 shadow-card sm:left-auto sm:right-6"
+      className="fixed bottom-20 left-4 right-4 z-30 max-w-xl rounded-xl border border-stone-300 bg-white p-4 shadow-card sm:bottom-4 sm:left-6 sm:right-auto"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-xs leading-relaxed text-inksoft">

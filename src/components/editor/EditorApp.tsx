@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAgentBridge } from "@/components/ai/AgentBridgeContext";
+import type { AgentAction } from "@/lib/ai/actions";
 import { trackAnalyticsEvent } from "@/lib/analytics/client";
 import { decodeImageInput, processImageOutput, type DecodedSource } from "@/lib/image/pipeline";
-import { getDefaultSettingsForMode } from "@/lib/presets";
+import { findPresetById, getDefaultSettingsForMode } from "@/lib/presets";
 import { decodeShareParams, encodeShareParams } from "@/lib/share";
 import type { EditorMode, EditorSettings, ProcessedOutput } from "@/lib/types";
 import { SettingsPanel } from "./SettingsPanel";
@@ -36,6 +38,14 @@ export function EditorApp({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeUrlRef = useRef<string | null>(null);
+  const { registerEditor } = useAgentBridge();
+  const stateRef = useRef({
+    settings,
+    source,
+    output,
+    routePath,
+  });
+  stateRef.current = { settings, source, output, routePath };
 
   // Clean up object URLs on unmount
   useEffect(() => {
@@ -101,38 +111,43 @@ export function EditorApp({
     };
   }, [source, settings, routePath]);
 
-  const loadBlob = useCallback(async (blob: Blob, fileName: string) => {
-    setErrorMsg(null);
-    setWarningMsg(null);
-    setDownloadNotice(null);
-    setDecoding(true);
+  const loadBlob = useCallback(
+    async (blob: Blob, fileName: string, preserveSettings = false) => {
+      setErrorMsg(null);
+      setWarningMsg(null);
+      setDownloadNotice(null);
+      setDecoding(true);
 
-    const res = await decodeImageInput(blob, fileName);
-    setDecoding(false);
+      const res = await decodeImageInput(blob, fileName);
+      setDecoding(false);
 
-    if (!res.ok) {
-      setErrorMsg(res.message);
-      return;
-    }
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        return;
+      }
 
-    if (res.warning) {
-      setWarningMsg(res.warning);
-    }
+      if (res.warning) {
+        setWarningMsg(res.warning);
+      }
 
-    setSource(res.source);
-    setInspect100(false);
-    setSettings((prev) => ({
-      ...prev,
-      zoom: 1,
-      panX: 0,
-      panY: 0,
-      rotation: 0,
-      flattenPreview:
-        prev.mode === "signature" &&
-        res.source.meta.hasTransparency &&
-        prev.format === "image/jpeg",
-    }));
-  }, []);
+      setSource(res.source);
+      if (!preserveSettings) {
+        setInspect100(false);
+        setSettings((prev) => ({
+          ...prev,
+          zoom: 1,
+          panX: 0,
+          panY: 0,
+          rotation: 0,
+          flattenPreview:
+            prev.mode === "signature" &&
+            res.source.meta.hasTransparency &&
+            prev.format === "image/jpeg",
+        }));
+      }
+    },
+    []
+  );
 
   const handleFileChange = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -140,7 +155,7 @@ export function EditorApp({
     void loadBlob(file, file.name);
   };
 
-  const loadSample = async (kind: "photo" | "signature") => {
+  const loadSample = async (kind: "photo" | "signature", preserveSettings = false) => {
     const sampleUrl =
       kind === "signature"
         ? "/samples/sample-signature.png"
@@ -155,10 +170,12 @@ export function EditorApp({
       if (!resp.ok) throw new Error("Sample asset could not be loaded.");
       const blob = await resp.blob();
 
-      if (kind === "signature" && settings.mode !== "signature") {
-        setSettings(getDefaultSettingsForMode("signature"));
-      } else if (kind === "photo" && settings.mode === "signature") {
-        setSettings(getDefaultSettingsForMode("photo"));
+      if (!preserveSettings) {
+        if (kind === "signature" && settings.mode !== "signature") {
+          setSettings(getDefaultSettingsForMode("signature"));
+        } else if (kind === "photo" && settings.mode === "signature") {
+          setSettings(getDefaultSettingsForMode("photo"));
+        }
       }
 
       trackAnalyticsEvent({
@@ -168,7 +185,7 @@ export function EditorApp({
         mode: kind === "signature" ? "signature" : settings.mode,
       });
 
-      await loadBlob(blob, sampleName);
+      await loadBlob(blob, sampleName, preserveSettings);
     } catch (err) {
       setDecoding(false);
       setErrorMsg(
@@ -228,6 +245,81 @@ export function EditorApp({
       feasible: output.feasibility.feasible,
     });
   };
+
+  const handleDownloadRef = useRef(handleDownload);
+  handleDownloadRef.current = handleDownload;
+
+  const loadSampleRef = useRef(loadSample);
+  loadSampleRef.current = loadSample;
+
+  useEffect(() => {
+    registerEditor({
+      getContext: () => {
+        const cur = stateRef.current;
+        return {
+          route: cur.routePath,
+          hasSourceImage: !!cur.source,
+          sourceMeta: cur.source
+            ? {
+                width: cur.source.meta.orientedWidth,
+                height: cur.source.meta.orientedHeight,
+                hasTransparency: cur.source.meta.hasTransparency,
+              }
+            : undefined,
+          settings: cur.settings,
+          outputSummary: cur.output
+            ? {
+                width: cur.output.width,
+                height: cur.output.height,
+                kb: cur.output.kb,
+                feasible: cur.output.feasibility.feasible,
+                headline: cur.output.feasibility.headline,
+              }
+            : undefined,
+        };
+      },
+      applyActions: (actions: AgentAction[]) => {
+        for (const action of actions) {
+          switch (action.type) {
+            case "set_mode":
+              setSettings(getDefaultSettingsForMode(action.mode));
+              setInspect100(false);
+              break;
+            case "apply_preset": {
+              const preset = findPresetById(action.presetId);
+              if (preset) {
+                setSettings((prev) => ({
+                  ...getDefaultSettingsForMode(preset.mode, preset.id),
+                  zoom: prev.zoom,
+                  panX: prev.panX,
+                  panY: prev.panY,
+                  rotation: prev.rotation,
+                  enhanceSignatureInk: prev.enhanceSignatureInk,
+                }));
+              }
+              break;
+            }
+            case "update_settings":
+              setSettings((prev) => ({ ...prev, ...action.patch }));
+              break;
+            case "reset_framing":
+              setSettings((prev) => ({ ...prev, zoom: 1, panX: 0, panY: 0, rotation: 0 }));
+              break;
+            case "load_sample":
+              void loadSampleRef.current(action.sample, true);
+              break;
+            case "toggle_inspect_100":
+              setInspect100(action.enabled);
+              break;
+            case "trigger_download":
+              handleDownloadRef.current();
+              break;
+          }
+        }
+      },
+    });
+    return () => registerEditor(null);
+  }, [registerEditor]);
 
   const handleCopyShareLink = async () => {
     const qs = encodeShareParams(settings);

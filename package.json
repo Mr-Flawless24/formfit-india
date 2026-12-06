@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/gen-static-assets.mjs && next dev",
+    "dev:ai": "node scripts/ai-dev-proxy.mjs",
     "prebuild": "node scripts/gen-static-assets.mjs",
     "build": "next build",
     "postbuild": "node scripts/verify-export.mjs",

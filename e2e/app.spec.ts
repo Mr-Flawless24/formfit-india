@@ -141,4 +141,26 @@ test.describe("FormFit India static app", () => {
     expect(manifest.status()).toBe(200);
     expect((await manifest.json()).name).toBe("FormFit India");
   });
+
+  test("Ask AI Assistant answers exam queries and controls editor live", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Ask AI Assistant" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
+    await expect(dialog).toBeVisible();
+
+    const input = page.getByLabel("Ask AI Assistant prompt");
+    await input.fill("Which exams are coming and what formats?");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(dialog).toContainText(/SSC/i);
+    await expect(dialog).toContainText(/IBPS/i);
+
+    await input.fill("Set 600x600 under 240 kb zoom 150% rotate");
+    await page.getByRole("button", { name: "Send" }).click();
+
+    await expect(page.locator("#width-input")).toHaveValue("600");
+    await expect(page.locator("#height-input")).toHaveValue("600");
+    await expect(page.locator("#max-kb-input")).toHaveValue("240");
+    await expect(page.getByRole("button", { name: /Rotate 90° \(90°\)/i })).toBeVisible();
+  });
 });
