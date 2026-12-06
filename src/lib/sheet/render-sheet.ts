@@ -1,4 +1,5 @@
 import { binarySearchQuality, buildFeasibilityReport, quantizeRgbaBuffer } from "../image/encode";
+import { enhanceImagePixels } from "../image/render";
 import { parseImageDimensionsFromBytes } from "../image/validate";
 import type { ProcessedOutput } from "../types";
 import type { SheetExportSettings, SheetLayer } from "./workspace";
@@ -62,14 +63,49 @@ export function drawSheetToCanvas(
   }
 
   for (const layer of layers) {
-    const src = sourceCanvases.get(layer.id);
-    if (!src) continue;
+    const rawSrc = sourceCanvases.get(layer.id);
+    if (!rawSrc) continue;
+
+    let src = rawSrc;
+    if (layer.enhance) {
+      const enhCanvas = document.createElement("canvas");
+      enhCanvas.width = rawSrc.width;
+      enhCanvas.height = rawSrc.height;
+      const eCtx = enhCanvas.getContext("2d", { willReadFrequently: true });
+      if (eCtx) {
+        eCtx.drawImage(rawSrc, 0, 0);
+        const imgData = eCtx.getImageData(0, 0, enhCanvas.width, enhCanvas.height);
+        enhanceImagePixels(imgData.data);
+        eCtx.putImageData(imgData, 0, 0);
+        src = enhCanvas;
+      }
+    }
+
     ctx.save();
     ctx.translate(layer.x + layer.width / 2, layer.y + layer.height / 2);
     ctx.rotate((layer.rotation * Math.PI) / 180);
     const drawW = layer.rotation === 90 || layer.rotation === 270 ? layer.height : layer.width;
     const drawH = layer.rotation === 90 || layer.rotation === 270 ? layer.width : layer.height;
-    ctx.drawImage(src, -drawW / 2, -drawH / 2, drawW, drawH);
+
+    if (layer.fitMode === "cover") {
+      // Proportional center-crop fill so images never squash when stretched to fill 16:9 or 9:16
+      const srcAspect = src.width / Math.max(1, src.height);
+      const dstAspect = drawW / Math.max(1, drawH);
+      let sx = 0;
+      let sy = 0;
+      let sw = src.width;
+      let sh = src.height;
+      if (srcAspect > dstAspect) {
+        sw = Math.round(src.height * dstAspect);
+        sx = Math.round((src.width - sw) / 2);
+      } else if (srcAspect < dstAspect) {
+        sh = Math.round(src.width / dstAspect);
+        sy = Math.round((src.height - sh) / 2);
+      }
+      ctx.drawImage(src, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else {
+      ctx.drawImage(src, -drawW / 2, -drawH / 2, drawW, drawH);
+    }
     ctx.restore();
   }
 

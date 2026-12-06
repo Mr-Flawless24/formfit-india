@@ -5,6 +5,8 @@ import {
   clampLayerToCanvas,
   classifySheetImage,
   computeInitialLayerPlacement,
+  fitSheetLayerToCanvas,
+  stepWorkspaceResolution,
   type SheetLayer,
 } from "../sheet/workspace";
 
@@ -183,11 +185,21 @@ describe("16:9 sheet workspace classifier and layout", () => {
         patch: { canvasWidth: 1920, canvasHeight: 1080, maxKb: 150, format: "jpeg" },
       },
       {
+        type: "sheet_fit_layer",
+        target: "all",
+        mode: "maximize",
+      },
+      {
+        type: "sheet_enhance",
+        target: "all",
+        enhance: true,
+      },
+      {
         type: "sheet_download",
       },
     ]);
 
-    expect(actions).toHaveLength(5);
+    expect(actions).toHaveLength(7);
     expect(actions[1]).toEqual({
       type: "sheet_update_layer",
       target: "passport_photo",
@@ -201,6 +213,59 @@ describe("16:9 sheet workspace classifier and layout", () => {
         maxKb: 150,
         format: "image/jpeg",
       },
+    });
+    expect(actions[4]).toEqual({
+      type: "sheet_fit_layer",
+      target: "all",
+      mode: "maximize",
+    });
+    expect(actions[5]).toEqual({
+      type: "sheet_enhance",
+      target: "all",
+      enhance: true,
+    });
+  });
+
+  it("maximizes, fills, minimizes layers and steps workspace resolution cleanly", () => {
+    const layer: SheetLayer = {
+      id: "l1",
+      label: "Passport Photo",
+      fileName: "photo.jpg",
+      role: "passport_photo",
+      detectedReason: "test",
+      sourceWidth: 400,
+      sourceHeight: 500,
+      hasTransparency: false,
+      x: 400,
+      y: 150,
+      width: 240,
+      height: 300,
+      rotation: 0,
+    };
+
+    const maxed = fitSheetLayerToCanvas(layer, 1280, 720, "maximize");
+    expect(maxed.height).toBeCloseTo(Math.round(720 * 0.92), -1);
+
+    const filled = fitSheetLayerToCanvas(layer, 1280, 720, "fill");
+    expect(filled.width).toBe(1280);
+    expect(filled.height).toBe(720);
+    expect(filled.fitMode).toBe("cover");
+
+    const minimized = fitSheetLayerToCanvas(filled, 1280, 720, "minimize");
+    expect(minimized.height).toBeLessThan(260);
+    expect(minimized.fitMode).toBe("contain");
+
+    expect(stepWorkspaceResolution(1280, 720, "increase")).toEqual({
+      canvasWidth: 1920,
+      canvasHeight: 1080,
+    });
+    expect(stepWorkspaceResolution(1280, 720, "decrease")).toEqual({
+      canvasWidth: 960,
+      canvasHeight: 540,
+    });
+    expect(stepWorkspaceResolution(720, 1280, "increase")).toEqual({
+      canvasWidth: 1080,
+      canvasHeight: 1920,
     });
   });
 });

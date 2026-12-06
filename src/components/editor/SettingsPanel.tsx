@@ -356,8 +356,8 @@ export function SettingsPanel({
           </div>
         </div>
 
-        {/* Signature ink enhancement */}
-        {settings.mode === "signature" && (
+        {/* Signature ink & photo clarity enhancement */}
+        {settings.mode === "signature" ? (
           <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">
             <span className="font-medium text-ink">
               Clean paper background &amp; sharpen ink
@@ -366,6 +366,18 @@ export function SettingsPanel({
               type="checkbox"
               checked={settings.enhanceSignatureInk}
               onChange={(e) => onUpdateSettings({ enhanceSignatureInk: e.target.checked })}
+              className="h-4 w-4 accent-indigo"
+            />
+          </label>
+        ) : (
+          <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">
+            <span className="font-medium text-ink">
+              Auto enhance clarity &amp; contrast
+            </span>
+            <input
+              type="checkbox"
+              checked={Boolean(settings.enhanceImage)}
+              onChange={(e) => onUpdateSettings({ enhanceImage: e.target.checked })}
               className="h-4 w-4 accent-indigo"
             />
           </label>

@@ -12,11 +12,13 @@ export interface SheetLayer {
   sourceWidth: number;
   sourceHeight: number;
   hasTransparency: boolean;
-  x: number; // px on 16:9 canvas (top-left)
+  x: number; // px on canvas (top-left)
   y: number;
   width: number;
   height: number;
   rotation: 0 | 90 | 180 | 270;
+  fitMode?: "contain" | "cover";
+  enhance?: boolean;
 }
 
 export interface SheetExportSettings {
@@ -305,4 +307,129 @@ export function clampLayerToCanvas(
   const x = Math.round(clamp(layer.x, 0, Math.max(0, canvasWidth - width)));
   const y = Math.round(clamp(layer.y, 0, Math.max(0, canvasHeight - height)));
   return { ...layer, width, height, x, y };
+}
+
+export function fitSheetLayerToCanvas(
+  layer: SheetLayer,
+  canvasWidth: number,
+  canvasHeight: number,
+  mode: "maximize" | "fill" | "minimize" | "scale_up" | "scale_down" | "aspect_16_9",
+  factor?: number
+): SheetLayer {
+  const effW = Math.max(1, layer.rotation === 90 || layer.rotation === 270 ? layer.sourceHeight : layer.sourceWidth);
+  const effH = Math.max(1, layer.rotation === 90 || layer.rotation === 270 ? layer.sourceWidth : layer.sourceHeight);
+
+  if (mode === "fill" || mode === "aspect_16_9") {
+    return clampLayerToCanvas(
+      {
+        ...layer,
+        x: 0,
+        y: 0,
+        width: canvasWidth,
+        height: canvasHeight,
+        fitMode: "cover",
+      },
+      canvasWidth,
+      canvasHeight
+    );
+  }
+
+  if (mode === "maximize") {
+    const marginScale = Math.min((canvasWidth * 0.92) / effW, (canvasHeight * 0.92) / effH);
+    const width = Math.max(48, Math.round(effW * marginScale));
+    const height = Math.max(48, Math.round(effH * marginScale));
+    return clampLayerToCanvas(
+      {
+        ...layer,
+        width,
+        height,
+        x: Math.round((canvasWidth - width) / 2),
+        y: Math.round((canvasHeight - height) / 2),
+        fitMode: "contain",
+      },
+      canvasWidth,
+      canvasHeight
+    );
+  }
+
+  if (mode === "minimize") {
+    const miniScale = Math.min((canvasWidth * 0.3) / effW, (canvasHeight * 0.3) / effH);
+    const width = Math.max(48, Math.round(effW * miniScale));
+    const height = Math.max(36, Math.round(effH * miniScale));
+    return clampLayerToCanvas(
+      {
+        ...layer,
+        width,
+        height,
+        x: Math.round((canvasWidth - width) / 2),
+        y: Math.round((canvasHeight - height) / 2),
+        fitMode: "contain",
+      },
+      canvasWidth,
+      canvasHeight
+    );
+  }
+
+  const mult = clamp(
+    factor ?? (mode === "scale_up" ? 1.35 : 0.7),
+    0.25,
+    3.0
+  );
+  const nextW = Math.round(clamp(layer.width * mult, 40, canvasWidth));
+  const nextH = Math.round(clamp(layer.height * mult, 32, canvasHeight));
+  const cx = layer.x + layer.width / 2;
+  const cy = layer.y + layer.height / 2;
+  return clampLayerToCanvas(
+    {
+      ...layer,
+      width: nextW,
+      height: nextH,
+      x: Math.round(cx - nextW / 2),
+      y: Math.round(cy - nextH / 2),
+    },
+    canvasWidth,
+    canvasHeight
+  );
+}
+
+export function stepWorkspaceResolution(
+  currentW: number,
+  currentH: number,
+  direction: "increase" | "decrease"
+): { canvasWidth: number; canvasHeight: number } {
+  const isVertical = currentH > currentW;
+  const ladder = isVertical
+    ? [
+        [360, 640],
+        [540, 960],
+        [720, 1280],
+        [1080, 1920],
+        [1440, 2560],
+      ]
+    : [
+        [640, 360],
+        [960, 540],
+        [1280, 720],
+        [1920, 1080],
+        [2560, 1440],
+      ];
+
+  let nearestIdx = 0;
+  let bestDiff = Infinity;
+  for (let i = 0; i < ladder.length; i++) {
+    const diff = Math.abs(ladder[i][0] - currentW) + Math.abs(ladder[i][1] - currentH);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      nearestIdx = i;
+    }
+  }
+
+  const nextIdx =
+    direction === "increase"
+      ? Math.min(ladder.length - 1, nearestIdx + 1)
+      : Math.max(0, nearestIdx - 1);
+  return {
+    canvasWidth: ladder[nextIdx][0],
+    canvasHeight: ladder[nextIdx][1],
+  };
 }

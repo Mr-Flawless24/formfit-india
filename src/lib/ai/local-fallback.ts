@@ -113,6 +113,7 @@ export function runLocalAgentFallback(
 
   // 0. 16:9 Sheet Workspace agentic commands
   const isSheetContext = !!ctx.sheetWorkspace || ctx.route.includes("sheet-workspace");
+  const layerCount = ctx.sheetWorkspace?.layers.length ?? 0;
   const wantsSheet =
     q.includes("16:9") ||
     q.includes("workspace") ||
@@ -120,29 +121,88 @@ export function runLocalAgentFallback(
     q.includes("below") ||
     q.includes("side by side") ||
     (isSheetContext &&
-      (q.includes("photo") || q.includes("signature") || q.includes("arrange") || q.includes("download")));
+      (q.includes("photo") ||
+        q.includes("signature") ||
+        q.includes("arrange") ||
+        q.includes("maximize") ||
+        q.includes("minimize") ||
+        q.includes("fill") ||
+        q.includes("fit") ||
+        q.includes("enhance") ||
+        q.includes("increase") ||
+        q.includes("decrease") ||
+        q.includes("bigger") ||
+        q.includes("smaller") ||
+        q.includes("shrink") ||
+        q.includes("expand") ||
+        q.includes("download") ||
+        q.includes("rotate")));
 
   if (wantsSheet) {
     if (!isSheetContext) {
       actions.push({ type: "navigate", path: "/sheet-workspace/" });
-      notes.push("Opening the 16:9 Multi-Image Sheet Workspace.");
+      notes.push("Opening the Multi-Image Sheet Workspace.");
     }
 
-    if (q.includes("add") || q.includes("sample") || (!ctx.sheetWorkspace?.layers.length && (q.includes("photo") || q.includes("signature")))) {
+    if (q.includes("add") || q.includes("sample") || (!layerCount && (q.includes("photo") || q.includes("signature")))) {
       if (q.includes("photo") && q.includes("sig")) {
         actions.push({
           type: "sheet_add_sample",
           kind: "both",
           layout: q.includes("side") ? "side_by_side" : "photo_with_signature_below",
         });
-        notes.push("Added passport photo and placed signature below it on the 16:9 sheet.");
+        notes.push("Added passport photo and placed signature below it on the workspace.");
       } else if (q.includes("sig")) {
         actions.push({ type: "sheet_add_sample", kind: "signature" });
-        notes.push("Added signature to the 16:9 sheet.");
+        notes.push("Added signature to the workspace.");
       } else if (q.includes("photo")) {
         actions.push({ type: "sheet_add_sample", kind: "photo" });
-        notes.push("Added passport photo to the 16:9 sheet.");
+        notes.push("Added passport photo to the workspace.");
       }
+    }
+
+    const fitTarget = layerCount <= 1 ? "all" : "selected";
+
+    // Explicit maximize / fill screen / fit / minimize / scale / 16:9 layer fit commands
+    if (
+      q.includes("fill") ||
+      q.includes("full screen") ||
+      q.includes("fullscreen") ||
+      (q.includes("fit") && (q.includes("screen") || q.includes("canvas")))
+    ) {
+      actions.push({
+        type: "sheet_fit_layer",
+        target: fitTarget,
+        mode: q.includes("fill") || q.includes("full") ? "fill" : "maximize",
+      });
+      notes.push("Expanded image to fit the full workspace cleanly.");
+    } else if (q.includes("maximize") || (q.includes("increase") && q.includes("image")) || (q.includes("bigger") && q.includes("image"))) {
+      actions.push({
+        type: "sheet_fit_layer",
+        target: fitTarget,
+        mode: "maximize",
+      });
+      notes.push("Maximized image inside the workspace.");
+    } else if (
+      q.includes("minimize") ||
+      q.includes("shrink") ||
+      (q.includes("decrease") && q.includes("image")) ||
+      (q.includes("smaller") && q.includes("image")) ||
+      q.includes("reduce image")
+    ) {
+      actions.push({
+        type: "sheet_fit_layer",
+        target: fitTarget,
+        mode: "minimize",
+      });
+      notes.push("Minimized image cleanly inside the workspace.");
+    } else if (q.includes("16:9") && layerCount > 0 && !q.includes("only canvas")) {
+      actions.push({
+        type: "sheet_fit_layer",
+        target: fitTarget,
+        mode: "aspect_16_9",
+      });
+      notes.push("Adjusted workspace and filled the image to 16:9.");
     }
 
     // Explicit photo/signature dimension overrides on sheet
@@ -190,6 +250,24 @@ export function runLocalAgentFallback(
       }
     }
 
+    if (q.includes("rotate")) {
+      actions.push({
+        type: "sheet_update_layer",
+        target: "selected",
+        patch: { rotation: 90 },
+      });
+      notes.push("Rotated selected layer 90°.");
+    }
+
+    if (q.includes("enhance") || q.includes("clarity") || q.includes("sharpen") || q.includes("brighten")) {
+      actions.push({
+        type: "sheet_enhance",
+        target: layerCount <= 1 ? "all" : "selected",
+        enhance: true,
+      });
+      notes.push("Enhanced image clarity and contrast.");
+    }
+
     if (q.includes("below") || q.includes("arrange")) {
       actions.push({
         type: "sheet_arrange",
@@ -199,11 +277,21 @@ export function runLocalAgentFallback(
     }
 
     const expPatch: Extract<AgentAction, { type: "sheet_export_settings" }>["patch"] = {};
-    if (q.includes("1920")) {
+    if ((q.includes("increase") || q.includes("bigger") || q.includes("larger") || q.includes("expand")) && (q.includes("workspace") || q.includes("canvas"))) {
+      expPatch.scale = "increase";
+      notes.push("Increased workspace resolution.");
+    } else if ((q.includes("decrease") || q.includes("smaller") || q.includes("reduce") || q.includes("shrink")) && (q.includes("workspace") || q.includes("canvas"))) {
+      expPatch.scale = "decrease";
+      notes.push("Decreased workspace resolution.");
+    } else if (q.includes("vertical") || q.includes("9:16") || q.includes("portrait")) {
+      expPatch.canvasWidth = 720;
+      expPatch.canvasHeight = 1280;
+      notes.push("Set workspace to 720 × 1280 vertical (9:16).");
+    } else if (q.includes("1920")) {
       expPatch.canvasWidth = 1920;
       expPatch.canvasHeight = 1080;
       notes.push("Set 16:9 canvas to 1920 × 1080 px.");
-    } else if (q.includes("1280")) {
+    } else if (q.includes("1280") || q.includes("16:9")) {
       expPatch.canvasWidth = 1280;
       expPatch.canvasHeight = 720;
       notes.push("Set 16:9 canvas to 1280 × 720 px.");
@@ -211,7 +299,7 @@ export function runLocalAgentFallback(
     const maxKbMatch = q.match(/(?:under|below|max|<=?)\s*(\d{1,4})\s*kb/);
     if (maxKbMatch) {
       expPatch.maxKb = Number(maxKbMatch[1]);
-      notes.push(`Set 16:9 export Max KB to ${expPatch.maxKb} KB.`);
+      notes.push(`Set export Max KB to ${expPatch.maxKb} KB.`);
     }
     if (/\bpng\b/.test(q)) expPatch.format = "image/png";
     else if (/\bwebp\b/.test(q)) expPatch.format = "image/webp";
@@ -221,9 +309,9 @@ export function runLocalAgentFallback(
       actions.push({ type: "sheet_export_settings", patch: expPatch });
     }
 
-    if (q.includes("download")) {
+    if (q.includes("download") || q.includes("save")) {
       actions.push({ type: "sheet_download" });
-      notes.push("Downloading your 16:9 workspace image.");
+      notes.push("Downloading your workspace image.");
     }
 
     if (actions.length > 0) {
@@ -360,8 +448,23 @@ export function runLocalAgentFallback(
 
   if (q.includes("white background") || q.includes("white bg")) patch.paddingColor = "#FFFFFF";
   if (q.includes("transparent")) patch.paddingColor = "transparent";
-  if (q.includes("clean") || q.includes("sharpen") || q.includes("ink")) {
+  if (q.includes("clean") || q.includes("ink")) {
     patch.enhanceSignatureInk = true;
+    notes.push("Enabled signature ink cleanup.");
+  }
+  if (q.includes("enhance") || q.includes("clarity") || q.includes("sharpen") || q.includes("brighten") || q.includes("contrast")) {
+    patch.enhanceImage = true;
+    if (ctx.settings.mode === "signature") patch.enhanceSignatureInk = true;
+    notes.push("Enhanced image clarity and contrast.");
+  }
+  if (q.includes("maximize") || q.includes("fit screen") || q.includes("fill screen")) {
+    patch.zoom = 1.5;
+    patch.fitMode = "crop";
+    notes.push("Maximized image framing to fill canvas.");
+  } else if (q.includes("minimize") || q.includes("shrink")) {
+    patch.zoom = 0.65;
+    patch.fitMode = "fit";
+    notes.push("Minimized image framing inside canvas.");
   }
 
   // 6. Framing: zoom, pan, rotate

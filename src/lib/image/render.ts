@@ -131,6 +131,21 @@ export function enhanceSignaturePixels(data: Uint8ClampedArray): void {
   }
 }
 
+export function enhanceImagePixels(data: Uint8ClampedArray): void {
+  // Subtle S-curve contrast + vibrancy lift without blowing out white backgrounds
+  const contrast = 1.14;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 10) continue;
+    const r = clamp((data[i] - 128) * contrast + 131, 0, 255);
+    const g = clamp((data[i + 1] - 128) * contrast + 131, 0, 255);
+    const b = clamp((data[i + 2] - 128) * contrast + 131, 0, 255);
+    const avg = (r + g + b) / 3;
+    data[i] = Math.round(clamp(avg + (r - avg) * 1.1, 0, 255));
+    data[i + 1] = Math.round(clamp(avg + (g - avg) * 1.1, 0, 255));
+    data[i + 2] = Math.round(clamp(avg + (b - avg) * 1.1, 0, 255));
+  }
+}
+
 export function renderSourceToCanvas(
   source: HTMLCanvasElement,
   settings: EditorSettings,
@@ -192,6 +207,10 @@ export function renderSourceToCanvas(
   if (settings.enhanceSignatureInk) {
     const imgData = ctx.getImageData(0, 0, dstWidth, dstHeight);
     enhanceSignaturePixels(imgData.data);
+    ctx.putImageData(imgData, 0, 0);
+  } else if (settings.enhanceImage) {
+    const imgData = ctx.getImageData(0, 0, dstWidth, dstHeight);
+    enhanceImagePixels(imgData.data);
     ctx.putImageData(imgData, 0, 0);
   }
 

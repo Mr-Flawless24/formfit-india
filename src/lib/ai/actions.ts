@@ -26,6 +26,7 @@ export type AgentAction =
           | "panY"
           | "flattenPreview"
           | "enhanceSignatureInk"
+          | "enhanceImage"
         >
       >;
     }
@@ -54,7 +55,20 @@ export type AgentAction =
         rotation?: RotationDeg;
         role?: SheetImageRole;
         label?: string;
+        fitMode?: "contain" | "cover";
+        enhance?: boolean;
       };
+    }
+  | {
+      type: "sheet_fit_layer";
+      target: string;
+      mode: "maximize" | "fill" | "minimize" | "scale_up" | "scale_down" | "aspect_16_9";
+      factor?: number;
+    }
+  | {
+      type: "sheet_enhance";
+      target: string;
+      enhance: boolean;
     }
   | {
       type: "sheet_arrange";
@@ -66,6 +80,7 @@ export type AgentAction =
       patch: {
         canvasWidth?: number;
         canvasHeight?: number;
+        scale?: "increase" | "decrease";
         backgroundColor?: string;
         format?: OutputFormat;
         maxKb?: number;
@@ -251,6 +266,9 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       if (typeof p.enhanceSignatureInk === "boolean") {
         patch.enhanceSignatureInk = p.enhanceSignatureInk;
       }
+      if (typeof p.enhanceImage === "boolean") {
+        patch.enhanceImage = p.enhanceImage;
+      }
 
       if (Object.keys(patch).length > 0) {
         safe.push({ type: "update_settings", patch });
@@ -338,6 +356,12 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       if (typeof p.label === "string" && p.label.trim()) {
         patch.label = p.label.trim().slice(0, 60);
       }
+      if (p.fitMode === "contain" || p.fitMode === "cover") {
+        patch.fitMode = p.fitMode;
+      }
+      if (typeof p.enhance === "boolean") {
+        patch.enhance = p.enhance;
+      }
       if (Object.keys(patch).length > 0) {
         safe.push({
           type: "sheet_update_layer",
@@ -345,6 +369,37 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
           patch,
         });
       }
+      continue;
+    }
+
+    if (
+      type === "sheet_fit_layer" &&
+      typeof obj.target === "string" &&
+      (obj.mode === "maximize" ||
+        obj.mode === "fill" ||
+        obj.mode === "minimize" ||
+        obj.mode === "scale_up" ||
+        obj.mode === "scale_down" ||
+        obj.mode === "aspect_16_9")
+    ) {
+      safe.push({
+        type: "sheet_fit_layer",
+        target: obj.target.trim().slice(0, 60),
+        mode: obj.mode,
+        factor:
+          typeof obj.factor === "number" && Number.isFinite(obj.factor)
+            ? clamp(obj.factor, 0.25, 3.0)
+            : undefined,
+      });
+      continue;
+    }
+
+    if (type === "sheet_enhance" && typeof obj.target === "string") {
+      safe.push({
+        type: "sheet_enhance",
+        target: obj.target.trim().slice(0, 60),
+        enhance: typeof obj.enhance === "boolean" ? obj.enhance : true,
+      });
       continue;
     }
 
@@ -368,10 +423,13 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       const p = obj.patch as Record<string, unknown>;
       const patch: Extract<AgentAction, { type: "sheet_export_settings" }>["patch"] = {};
       if (typeof p.canvasWidth === "number" && Number.isFinite(p.canvasWidth)) {
-        patch.canvasWidth = Math.round(clamp(p.canvasWidth, 640, 3840));
+        patch.canvasWidth = Math.round(clamp(p.canvasWidth, 320, 3840));
       }
       if (typeof p.canvasHeight === "number" && Number.isFinite(p.canvasHeight)) {
-        patch.canvasHeight = Math.round(clamp(p.canvasHeight, 360, 2160));
+        patch.canvasHeight = Math.round(clamp(p.canvasHeight, 320, 2560));
+      }
+      if (p.scale === "increase" || p.scale === "decrease") {
+        patch.scale = p.scale;
       }
       if (typeof p.maxKb === "number" && Number.isFinite(p.maxKb)) {
         patch.maxKb = Math.round(clamp(p.maxKb, 0, 10000));
@@ -516,13 +574,17 @@ export function describeAction(action: AgentAction): string {
       return "Added uploaded images to canvas";
     case "sheet_update_layer":
       return `Updated ${action.target} (${Object.keys(action.patch).join(", ")})`;
+    case "sheet_fit_layer":
+      return `${action.mode === "minimize" ? "Minimized" : action.mode === "fill" ? "Filled canvas with" : action.mode === "maximize" ? "Maximized" : "Resized"} ${action.target}`;
+    case "sheet_enhance":
+      return `${action.enhance ? "Enhanced" : "Reset clarity on"} ${action.target}`;
     case "sheet_arrange":
       return `Arranged canvas (${action.layout})`;
     case "sheet_remove_layer":
       return `Removed ${action.target}`;
     case "sheet_export_settings":
-      return `Updated 16:9 export (${Object.keys(action.patch).join(", ")})`;
+      return `Updated workspace (${Object.keys(action.patch).join(", ")})`;
     case "sheet_download":
-      return "Downloaded 16:9 workspace image";
+      return "Downloaded workspace image";
   }
 }

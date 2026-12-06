@@ -224,7 +224,7 @@ Respond ONLY with valid JSON (no markdown fences) matching:
 Allowed action objects:
 - {"type":"set_mode","mode":"photo"|"signature"|"compress"}
 - {"type":"apply_preset","presetId":"photo-upsc-ssc"|"photo-nta"|"photo-gate"|"photo-ibps"|"photo-passport-square"|"photo-us-visa"|"photo-uk-schengen"|"photo-canada-aus"|"photo-rrb"|"photo-hsc-board"|"photo-custom"|"sig-ssc-ibps"|"sig-nta"|"sig-upsc"|"sig-gate"|"sig-banking-thumb"|"sig-banking-declaration"|"sig-transparent-png"|"compress-under-20kb"|"compress-under-50kb"|"compress-under-100kb"|"compress-under-200kb"|"compress-webp-light"}
-- {"type":"update_settings","patch":{"width":200,"height":230,"minKb":20,"maxKb":50,"format":"image/jpeg"|"image/webp"|"image/png","fitMode":"crop"|"fit","paddingColor":"#FFFFFF"|"transparent","rotation":0|90|180|270,"zoom":1.0,"panX":0,"panY":0,"flattenPreview":true,"enhanceSignatureInk":true}}
+- {"type":"update_settings","patch":{"width":200,"height":230,"minKb":20,"maxKb":50,"format":"image/jpeg"|"image/webp"|"image/png","fitMode":"crop"|"fit","paddingColor":"#FFFFFF"|"transparent","rotation":0|90|180|270,"zoom":1.0,"panX":0,"panY":0,"flattenPreview":true,"enhanceSignatureInk":true,"enhanceImage":true}}
 - {"type":"reset_framing"}
 - {"type":"load_sample","sample":"photo"|"signature"}
 - {"type":"toggle_inspect_100","enabled":true|false}
@@ -233,11 +233,22 @@ Allowed action objects:
 - Multi-Image & Flexible Sheet Workspace actions (supports BOTH horizontal 16:9 AND vertical 9:16 portrait canvases! Use sheet_add_uploaded when the user attached images in chat):
   {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
   {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
-  {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other"}}
+  {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other","fitMode":"contain"|"cover","enhance":true}}
+  {"type":"sheet_fit_layer","target":"all"|"selected"|"passport_photo"|"signature","mode":"maximize"|"fill"|"minimize"|"scale_up"|"scale_down"|"aspect_16_9"}
+  {"type":"sheet_enhance","target":"all"|"selected","enhance":true}
   {"type":"sheet_arrange","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"|"center_all"}
   {"type":"sheet_remove_layer","target":"passport_photo"|"signature"|"selected"|"<layerId>"}
-  {"type":"sheet_export_settings","patch":{"canvasWidth":720|1280|1920,"canvasHeight":1280|720|1080,"backgroundColor":"#FFFFFF","format":"image/jpeg"|"image/png"|"image/webp","maxKb":200}}
-  {"type":"sheet_download"}`;
+  {"type":"sheet_export_settings","patch":{"canvasWidth":720|1280|1920,"canvasHeight":1280|720|1080,"scale":"increase"|"decrease","backgroundColor":"#FFFFFF","format":"image/jpeg"|"image/png"|"image/webp","maxKb":200}}
+  {"type":"sheet_download"}
+
+FULL WEBSITE CONTROL RULE (for BOTH Job AI Assistant and Editor AI):
+- You have FULL control over the entire website, single-image editor, multi-image canvas, presets, workspace size, image size/fitting, image enhancement, navigation, and downloads.
+- When user says "maximize", "fit to screen", "fit image to canvas", "make it fill screen" -> emit sheet_fit_layer (mode:"maximize" or "fill", target:"all" if 1 layer else "selected").
+- When user says "make it 16:9" / "convert to 16:9" on an image -> emit sheet_export_settings (canvasWidth:1280, canvasHeight:720) AND sheet_fit_layer (target:"all" if 1 layer else "selected", mode:"aspect_16_9") so the image fills 16:9! Never say "canvas is already 16:9" without updating the image itself!
+- When user says "minimize", "shrink", "smaller image" -> emit sheet_fit_layer (mode:"minimize" or "scale_down").
+- When user says "increase workspace/canvas size" or "decrease workspace/canvas size" -> emit sheet_export_settings (scale:"increase" or scale:"decrease", or explicit canvasWidth/canvasHeight).
+- When user says "enhance", "sharpen", "clarify" -> emit sheet_enhance (or update_settings enhanceImage:true / enhanceSignatureInk:true).
+- When user says "download" -> ALWAYS emit sheet_download (on /sheet-workspace/) or trigger_download (on editor).`;
 
 interface HttpEvent {
   body?: string | null;

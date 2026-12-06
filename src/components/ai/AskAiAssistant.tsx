@@ -30,11 +30,14 @@ const JOB_QUICK_PROMPTS = [
 ];
 
 const EDITOR_QUICK_PROMPTS = [
+  "Maximize image to fill screen & enhance clarity",
+  "Increase workspace size",
+  "Decrease workspace size",
+  "Minimize image on canvas",
   "Open 16:9 workspace & add photo + signature below",
   "Set SSC CGL photo 200x230 px 20-50 KB",
-  "Set IBPS Left Thumb Impression 240x240 px",
   "Load sample portrait, zoom 135%, rotate 90",
-  "Resize photo 300x345, signature below, download 16:9",
+  "Download image",
 ];
 
 export function AiLogoIcon({ className = "h-4 w-4" }: { className?: string }) {

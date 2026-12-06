@@ -48,6 +48,7 @@ export interface EditorSettings {
   panY: number; // -1 .. 1
   flattenPreview: boolean;
   enhanceSignatureInk: boolean;
+  enhanceImage?: boolean;
 }
 
 export interface ValidationOk {

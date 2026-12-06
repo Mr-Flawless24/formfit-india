@@ -39,6 +39,7 @@ export function EditorApp({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeUrlRef = useRef<string | null>(null);
   const pendingDownloadRef = useRef(false);
+  const settingsVersionRef = useRef(0);
   const { registerEditor } = useAgentBridge();
   const stateRef = useRef({
     settings,
@@ -71,12 +72,13 @@ export function EditorApp({
   useEffect(() => {
     if (!source) return;
     let cancelled = false;
+    const myVersion = settingsVersionRef.current;
     setProcessing(true);
 
     const timer = window.setTimeout(async () => {
       try {
         const nextOut = await processImageOutput(source, settings);
-        if (cancelled) {
+        if (cancelled || myVersion !== settingsVersionRef.current) {
           URL.revokeObjectURL(nextOut.url);
           return;
         }
@@ -301,6 +303,9 @@ export function EditorApp({
             a.type === "reset_framing" ||
             a.type === "load_sample"
         );
+        if (hasMutation) {
+          settingsVersionRef.current += 1;
+        }
         for (const action of actions) {
           switch (action.type) {
             case "set_mode":

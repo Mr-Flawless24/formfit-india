@@ -15,6 +15,8 @@ import {
   classifySheetImage,
   computeInitialLayerPlacement,
   DEFAULT_SHEET_EXPORT,
+  fitSheetLayerToCanvas,
+  stepWorkspaceResolution,
   type SheetExportSettings,
   type SheetImageRole,
   type SheetLayer,
@@ -297,6 +299,28 @@ export function SheetWorkspaceApp() {
             stateRef.current.layers = next;
             return next;
           });
+        } else if (action.type === "sheet_fit_layer") {
+          setLayers((prev) => {
+            const cw = stateRef.current.exportSettings.canvasWidth;
+            const ch = stateRef.current.exportSettings.canvasHeight;
+            const next = prev.map((l) =>
+              matchTargetLayers(l, action.target, stateRef.current.selectedId)
+                ? fitSheetLayerToCanvas(l, cw, ch, action.mode, action.factor)
+                : l
+            );
+            stateRef.current.layers = next;
+            return next;
+          });
+        } else if (action.type === "sheet_enhance") {
+          setLayers((prev) => {
+            const next = prev.map((l) =>
+              matchTargetLayers(l, action.target, stateRef.current.selectedId)
+                ? { ...l, enhance: action.enhance }
+                : l
+            );
+            stateRef.current.layers = next;
+            return next;
+          });
         } else if (action.type === "sheet_arrange") {
           setLayers((prev) => {
             const arranged = arrangeSheetLayers(
@@ -317,11 +341,46 @@ export function SheetWorkspaceApp() {
             return next;
           });
         } else if (action.type === "sheet_export_settings") {
-          setExportSettings((prev) => {
-            const next = { ...prev, ...action.patch };
-            stateRef.current.exportSettings = next;
-            return next;
-          });
+          const prevExp = stateRef.current.exportSettings;
+          const stepped = action.patch.scale
+            ? stepWorkspaceResolution(prevExp.canvasWidth, prevExp.canvasHeight, action.patch.scale)
+            : {};
+          const nextW = action.patch.canvasWidth ?? (stepped as { canvasWidth?: number }).canvasWidth ?? prevExp.canvasWidth;
+          const nextH = action.patch.canvasHeight ?? (stepped as { canvasHeight?: number }).canvasHeight ?? prevExp.canvasHeight;
+          const { scale: _s, ...restPatch } = action.patch;
+          void _s;
+          const nextExp = {
+            ...prevExp,
+            ...restPatch,
+            canvasWidth: nextW,
+            canvasHeight: nextH,
+          };
+          stateRef.current.exportSettings = nextExp;
+          setExportSettings(nextExp);
+
+          // Clamp/scale existing layers proportionally if canvas dimensions changed
+          if (nextW !== prevExp.canvasWidth || nextH !== prevExp.canvasHeight) {
+            const sx = nextW / Math.max(1, prevExp.canvasWidth);
+            const sy = nextH / Math.max(1, prevExp.canvasHeight);
+            const uniform = Math.min(sx, sy);
+            setLayers((prev) => {
+              const nextLayers = prev.map((l) =>
+                clampLayerToCanvas(
+                  {
+                    ...l,
+                    x: Math.round(l.x * sx),
+                    y: Math.round(l.y * sy),
+                    width: Math.max(32, Math.round(l.width * (l.fitMode === "cover" ? sx : uniform))),
+                    height: Math.max(32, Math.round(l.height * (l.fitMode === "cover" ? sy : uniform))),
+                  },
+                  nextW,
+                  nextH
+                )
+              );
+              stateRef.current.layers = nextLayers;
+              return nextLayers;
+            });
+          }
         } else if (action.type === "sheet_download") {
           await triggerDownload(true);
         }
@@ -506,6 +565,66 @@ export function SheetWorkspaceApp() {
                   type="button"
                   onClick={() =>
                     setLayers((prev) =>
+                      prev.map((l) =>
+                        selectedLayer && l.id === selectedLayer.id
+                          ? fitSheetLayerToCanvas(
+                              l,
+                              exportSettings.canvasWidth,
+                              exportSettings.canvasHeight,
+                              "maximize"
+                            )
+                          : l
+                      )
+                    )
+                  }
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                >
+                  Maximize
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLayers((prev) =>
+                      prev.map((l) =>
+                        selectedLayer && l.id === selectedLayer.id
+                          ? fitSheetLayerToCanvas(
+                              l,
+                              exportSettings.canvasWidth,
+                              exportSettings.canvasHeight,
+                              "fill"
+                            )
+                          : l
+                      )
+                    )
+                  }
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                >
+                  Fill Canvas
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLayers((prev) =>
+                      prev.map((l) =>
+                        selectedLayer && l.id === selectedLayer.id
+                          ? fitSheetLayerToCanvas(
+                              l,
+                              exportSettings.canvasWidth,
+                              exportSettings.canvasHeight,
+                              "minimize"
+                            )
+                          : l
+                      )
+                    )
+                  }
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                >
+                  Minimize
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLayers((prev) =>
                       arrangeSheetLayers(
                         prev,
                         "photo_with_signature_below",
@@ -514,7 +633,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
                 >
                   Sig Below Photo
                 </button>
@@ -532,7 +651,7 @@ export function SheetWorkspaceApp() {
                       arrangeSheetLayers(prev, "vertical_stack", nextW, nextH)
                     );
                   }}
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
                 >
                   Vertical 9:16
                 </button>
@@ -548,7 +667,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
                 >
                   Side by Side
                 </button>
@@ -556,7 +675,7 @@ export function SheetWorkspaceApp() {
             )}
           </div>
 
-          {/* Dynamic Aspect Stage (16:9 Horizontal or 9:16 Vertical) */}
+          {/* Dynamic Aspect Stage (16:9 Horizontal or 9:16 Vertical — pixel-exact overlay match) */}
           <div
             ref={stageContainerRef}
             onDragOver={(e) => e.preventDefault()}
@@ -570,8 +689,14 @@ export function SheetWorkspaceApp() {
             style={{
               touchAction: "none",
               aspectRatio: `${exportSettings.canvasWidth} / ${exportSettings.canvasHeight}`,
+              width:
+                exportSettings.canvasWidth >= exportSettings.canvasHeight ? "100%" : "auto",
+              height:
+                exportSettings.canvasWidth < exportSettings.canvasHeight
+                  ? "min(520px, 75vw)"
+                  : "auto",
             }}
-            className="checkerboard-bg relative mx-auto max-h-[540px] w-full overflow-hidden rounded-xl border-2 border-dashed border-stone-300 shadow-inner"
+            className="checkerboard-bg relative mx-auto max-h-[540px] max-w-full overflow-hidden rounded-xl border-2 border-dashed border-stone-300 shadow-inner"
           >
             <canvas
               ref={previewCanvasRef}
@@ -777,17 +902,35 @@ export function SheetWorkspaceApp() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  updateLayer(selectedLayer.id, {
-                    rotation: (((selectedLayer.rotation + 90) % 360) as 0 | 90 | 180 | 270),
-                  })
-                }
-                className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50"
-              >
-                Rotate Selected 90° ({selectedLayer.rotation}°)
-              </button>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateLayer(selectedLayer.id, {
+                      rotation: (((selectedLayer.rotation + 90) % 360) as 0 | 90 | 180 | 270),
+                    })
+                  }
+                  className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50"
+                >
+                  Rotate 90° ({selectedLayer.rotation}°)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={Boolean(selectedLayer.enhance)}
+                  onClick={() =>
+                    updateLayer(selectedLayer.id, {
+                      enhance: !selectedLayer.enhance,
+                    })
+                  }
+                  className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                    selectedLayer.enhance
+                      ? "border-indigo bg-indigo-soft text-indigo-deep"
+                      : "border-stone-300 bg-white text-ink hover:bg-stone-50"
+                  }`}
+                >
+                  {selectedLayer.enhance ? "Enhanced ✓" : "Enhance Clarity"}
+                </button>
+              </div>
             </div>
           ) : (
             <p className="text-xs text-inksoft">
@@ -796,15 +939,43 @@ export function SheetWorkspaceApp() {
             </p>
           )}
 
-          {/* 16:9 Output Settings */}
+          {/* Workspace Export & Canvas Size */}
           <div className="border-t border-stone-200 pt-4 space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-inksoft">
-              16:9 Workspace Export
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+                Workspace Size &amp; Export
+              </h2>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Decrease workspace size"
+                  onClick={() =>
+                    void applySheetActions([
+                      { type: "sheet_export_settings", patch: { scale: "decrease" } },
+                    ])
+                  }
+                  className="rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-stone-50"
+                >
+                  − Size
+                </button>
+                <button
+                  type="button"
+                  aria-label="Increase workspace size"
+                  onClick={() =>
+                    void applySheetActions([
+                      { type: "sheet_export_settings", patch: { scale: "increase" } },
+                    ])
+                  }
+                  className="rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-stone-50"
+                >
+                  + Size
+                </button>
+              </div>
+            </div>
 
             <div>
               <label htmlFor="sheet-res" className="block text-xs font-medium text-inksoft">
-                16:9 Resolution
+                Canvas Resolution
               </label>
               <select
                 id="sheet-res"
@@ -813,12 +984,20 @@ export function SheetWorkspaceApp() {
                   const [w, h] = e.target.value.split("x").map(Number);
                   setExportSettings((prev) => ({
                     ...prev,
-                    canvasWidth: clamp(w, 640, 3840),
-                    canvasHeight: clamp(h, 360, 2160),
+                    canvasWidth: clamp(w, 320, 3840),
+                    canvasHeight: clamp(h, 320, 2560),
                   }));
                 }}
-                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink"
               >
+                {!CANVAS_PRESETS.some(
+                  (p) =>
+                    p.w === exportSettings.canvasWidth && p.h === exportSettings.canvasHeight
+                ) && (
+                  <option value={`${exportSettings.canvasWidth}x${exportSettings.canvasHeight}`}>
+                    {exportSettings.canvasWidth} × {exportSettings.canvasHeight} (Custom Canvas)
+                  </option>
+                )}
                 {CANVAS_PRESETS.map((p) => (
                   <option key={p.label} value={`${p.w}x${p.h}`}>
                     {p.label}

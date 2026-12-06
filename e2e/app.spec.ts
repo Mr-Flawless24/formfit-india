@@ -302,4 +302,43 @@ test.describe("FormFit India static app", () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test("Editor AI maximizes, fills 16:9, minimizes, scales workspace, enhances, and downloads by prompt", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/sheet-workspace/");
+    await page.getByRole("button", { name: "Load Photo + Signature Below" }).click();
+    await expect(page.getByText(/Detected Images on 16:9 Canvas \(2\)/i)).toBeVisible();
+
+    await page.getByRole("button", { name: "Ask Editor AI" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
+    const input = page.getByLabel("Ask AI Assistant prompt");
+
+    // 1. Increase workspace size -> 1920x1080
+    await input.fill("Increase workspace size");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator("#sheet-res")).toHaveValue("1920x1080");
+
+    // 2. Make it 16:9 fill on selected layer + enhance + download by prompt
+    await input.fill("Fill screen, enhance image clarity, and download");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Send" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("formfit-16x9-1920x1080.jpg");
+    await expect(page.locator("#layer-w")).toHaveValue("1920");
+    await expect(page.locator("#layer-h")).toHaveValue("1080");
+
+    // 3. Minimize image & decrease workspace size -> 1280x720
+    await input.fill("Minimize image and decrease workspace size");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator("#sheet-res")).toHaveValue("1280x720");
+    const minimizedW = Number(await page.locator("#layer-w").inputValue());
+    expect(minimizedW).toBeLessThan(600);
+
+    expect(pageErrors).toEqual([]);
+  });
 });
