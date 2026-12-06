@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("UPSC OTR Photo & Signature Resizer (CSE, NDA, CDS, IES)", "Prepare UPSC OTR passport photo (20–300 KB, min 350x350 / 200x230 px) and signature JPEG in-browser with automatic EXIF fix and zero server uploads.", "/upsc-photo-signature-resizer/");
+export const metadata = pageMetadata(
+  "UPSC Photo & Signature Resizer",
+  "Prepare UPSC OTR passport photo (20–300 KB, min 350x350 / 200x230 px) and signature JPEG in-browser with automatic EXIF fix and zero server uploads.", "/upsc-photo-signature-resizer/");
 
 export default function UpscResizerPage() {
   return (
@@ -11,6 +14,7 @@ export default function UpscResizerPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="UPSC Photo & Signature Resizer" path="/upsc-photo-signature-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             UPSC OTR • CSE • NDA • CDS • CAPF

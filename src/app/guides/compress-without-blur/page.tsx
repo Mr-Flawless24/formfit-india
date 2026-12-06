@@ -1,15 +1,19 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("Compress Images to 20–50 KB Without Blur", "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.", "/guides/compress-without-blur");
+export const metadata = pageMetadata(
+  "Compress Images Without Excessive Blur",
+  "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.", "/guides/compress-without-blur");
 
 export default function CompressWithoutBlurPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader activePath="/guides" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <Breadcrumbs label="Compress Images Without Excessive Blur" path="/guides/compress-without-blur/" />
         <Link href="/guides" className="text-xs font-semibold text-indigo hover:underline">
           ← All Guides
         </Link>

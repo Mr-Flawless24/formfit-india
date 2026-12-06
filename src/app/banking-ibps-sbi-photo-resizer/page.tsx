@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("Banking Exams Resizer: IBPS, SBI, RBI Photo, Signature, Thumb & Declaration", "All-in-one IBPS PO/Clerk/RRB, SBI, RBI, and LIC AAO resizer: 200x230 Photo (20–50 KB), 140x60 Signature (10–20 KB), 240x240 Left Thumb (20–50 KB), and 800x400 Handwritten Declaration (50–100 KB).", "/banking-ibps-sbi-photo-resizer/");
+export const metadata = pageMetadata(
+  "IBPS & SBI Image Preparation Tools",
+  "Use ibps & sbi image preparation tools with custom dimensions and file-size limits. Preview your image before downloading. Check your application rules.", "/banking-ibps-sbi-photo-resizer/");
 
 export default function BankingExamsResizerPage() {
   return (
@@ -11,6 +14,7 @@ export default function BankingExamsResizerPage() {
 
       <SiteHeader activePath="/exams" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="IBPS & SBI Image Preparation Tools" path="/banking-ibps-sbi-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             IBPS PO • IBPS Clerk • IBPS RRB • SBI • RBI Grade B • LIC AAO

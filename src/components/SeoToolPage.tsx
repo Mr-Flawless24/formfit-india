@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "./Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -84,6 +85,7 @@ export function SeoToolPage({
 
       <SiteHeader activePath={activePath} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label={h1} path={routePath} />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             {eyebrow}

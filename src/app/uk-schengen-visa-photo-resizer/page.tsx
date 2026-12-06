@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("UK, Schengen, Canada & Australia Visa Photo Resizer (35×45 mm)", "Resize passport and visa photos to 35×45 mm (413×531 px at 300 DPI) or 420×540 px JPEG for UK, Schengen Europe, Canada IRCC, Australia, and UAE visas. Zero uploads.", "/uk-schengen-visa-photo-resizer/");
+export const metadata = pageMetadata(
+  "UK & Schengen Visa Photo Resizer",
+  "Prepare a visa photo with custom dimensions, crop, and compression. Confirm destination-specific requirements before selecting a size preset.", "/uk-schengen-visa-photo-resizer/");
 
 export default function UkSchengenVisaPage() {
   return (
@@ -11,6 +14,7 @@ export default function UkSchengenVisaPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="UK & Schengen Visa Photo Resizer" path="/uk-schengen-visa-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             UK • Schengen EU • Canada IRCC • Australia • UAE

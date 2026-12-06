@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("NTA NEET & JEE Main Photo & Signature Resizer (10-200 KB)", "Resize NEET UG, JEE Main, and CUET passport photos (10–200 KB) and signatures (4–30 KB) in JPEG format directly in your browser with live face guide.", "/nta-neet-jee-photo-resizer/");
+export const metadata = pageMetadata(
+  "NEET & JEE Photo and Signature Resizer",
+  "Resize NEET UG, JEE Main, and CUET passport photos (10–200 KB) and signatures (4–30 KB) in JPEG format directly in your browser with live face guide.", "/nta-neet-jee-photo-resizer/");
 
 export default function NtaResizerPage() {
   return (
@@ -11,6 +14,7 @@ export default function NtaResizerPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="NEET & JEE Photo and Signature Resizer" path="/nta-neet-jee-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             NTA • NEET UG • JEE Main • CUET • UGC NET

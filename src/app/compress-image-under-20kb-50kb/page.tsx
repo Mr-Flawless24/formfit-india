@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "Resize & Compress Image to 10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 200 KB Online",
-  "Reduce photo size to 20 KB, 50 KB, 100 KB, or 200 KB cleanly without blur. Resize image below 100 KB, 20 KB to 50 KB for SSC, UPSC, PAN card & online forms with custom KB limits.",
+  "Compress Images Under 20 KB or 50 KB",
+  "Use compress images under 20 kb or 50 kb with custom dimensions and file-size limits. Preview your image before downloading. Check your application rules.",
   "/compress-image-under-20kb-50kb/",
   [
     "resize image to 20kb",
@@ -40,6 +41,7 @@ export default function CompressUnderKbPage() {
       />
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Compress Images Under 20 KB or 50 KB" path="/compress-image-under-20kb-50kb/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             10 KB • 20 KB • 30 KB • 40 KB • 50 KB • 100 KB • 150 KB • 200 KB

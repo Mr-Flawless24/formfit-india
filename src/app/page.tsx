@@ -10,8 +10,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "Image Resizer in KB — Resize Photo, JPG, PNG & MB to KB Online Free",
-  "Free online image resizer in KB and pixels. Resize or reduce photo size to 10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, or 200 KB without losing quality. Convert MB to KB for SSC, UPSC, PAN card, passports, and online job forms.",
+  "FormFit India (Form Fit) - Photo & Signature Resizer",
+  "FormFit India (Form Fit) helps you resize photos and signatures, set KB limits, and prepare application images. Free browser tools with no watermark.",
   "/",
   [
     "image resizer in kb",

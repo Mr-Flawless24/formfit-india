@@ -2,8 +2,8 @@ import { SeoToolPage } from "@/components/SeoToolPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "Reduce Image Size In KB — Online Image Resizer in KB, Pixels & CM Free",
-  "Reduce image size in KB cleanly without losing quality. Decrease JPG, JPEG, PNG, and WebP picture size to 10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, or 200 KB free online with pixels & cm control.",
+  "Reduce Image Size in KB",
+  "Make a large image smaller by adjusting pixel dimensions and compression. Set a KB limit and inspect the output before submitting it to a form.",
   "/reduce-image-size-in-kb/",
   [
     "reduce image size in kb",
@@ -25,11 +25,11 @@ export default function ReduceImageSizeInKbPage() {
       routePath="/reduce-image-size-in-kb/"
       eyebrow="Exact KB Reducer • Pixels & CM @ DPI • Zero Uploads"
       h1="Reduce Image Size in KB Online Free — Exact KB, Pixels & DPI"
-      intro="Decrease any photo or picture file size from MB to your exact KB limit (10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, 200 KB, or custom KB) without blur or watermarks."
+      intro="Decrease any photo or picture file size from MB to your exact KB limit (10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, 200 KB, or custom KB) with a quality preview and no watermarks."
       appName="FormFit Reduce Image Size in KB"
       initialMode="compress"
       initialPresetId="compress-under-50kb"
-      relatedHeading="How to Reduce Image Size in KB Without Losing Quality"
+      relatedHeading="How to Reduce Image Size in KB with adjustable quality"
       faqs={[
         {
           question: "How do I decrease image size in KB online without losing clarity?",

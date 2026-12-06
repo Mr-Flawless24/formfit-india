@@ -12,7 +12,7 @@ export function pageMetadata(
   return {
     title: { absolute: fullTitle },
     description,
-    keywords,
+    // Keyword lists are accepted for compatibility but are not emitted.
     alternates: { canonical },
     openGraph: {
       type: "website",

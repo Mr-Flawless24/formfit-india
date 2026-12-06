@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("US Visa & US Passport Photo Resizer (2×2 Inch, 600×600 px, ≤ 240 KB)", "Crop and resize digital photos to 600×600 px (2×2 inches) under 240 KB JPEG for US DS-160 Visa, DV Lottery, and US Passport renewals. 100% private in-browser.", "/us-visa-passport-photo-resizer/");
+export const metadata = pageMetadata(
+  "US Visa Photo Resizer - 600 x 600",
+  "Crop a digital photo to 600 x 600 pixels and set a JPEG size limit. Check the current US visa or passport instructions before submitting the image.", "/us-visa-passport-photo-resizer/");
 
 export default function UsVisaPhotoPage() {
   return (
@@ -11,6 +14,7 @@ export default function UsVisaPhotoPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="US Visa Photo Resizer - 600 x 600" path="/us-visa-passport-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             US DS-160 • B1/B2 • F1 • H1B • DV Lottery • US Passport

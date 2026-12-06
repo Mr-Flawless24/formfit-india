@@ -2,8 +2,8 @@ import { SeoToolPage } from "@/components/SeoToolPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "Resize Image to 100KB Online Free — Compress JPEG & Photo Under 100 KB",
-  "Free image compressor under 100 KB: resize image below 100 KB, compress JPEG to 100 KB, or reduce document scans from MB to under 100 KB cleanly without losing clarity.",
+  "Resize Image to 100 KB",
+  "Reduce a photo to a 100 KB limit with a live quality preview. Balance pixel dimensions and compression before downloading a watermark-free file.",
   "/resize-image-to-100kb/",
   [
     "resize image to 100kb",

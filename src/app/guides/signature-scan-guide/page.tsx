@@ -1,15 +1,19 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("Signature Scan Guide: Clean White Box & JPEG Flatten", "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.", "/guides/signature-scan-guide");
+export const metadata = pageMetadata(
+  "How to Scan and Resize a Signature",
+  "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.", "/guides/signature-scan-guide");
 
 export default function SignatureScanGuidePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader activePath="/guides" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <Breadcrumbs label="How to Scan and Resize a Signature" path="/guides/signature-scan-guide/" />
         <Link href="/guides" className="text-xs font-semibold text-indigo hover:underline">
           ← All Guides
         </Link>

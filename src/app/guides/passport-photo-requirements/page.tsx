@@ -1,15 +1,19 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("Passport & Exam Photo Requirements Guide (200x230, Lighting, Framing)", "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.", "/guides/passport-photo-requirements");
+export const metadata = pageMetadata(
+  "Passport Photo Framing Guide",
+  "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.", "/guides/passport-photo-requirements");
 
 export default function PassportPhotoGuidePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader activePath="/guides" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <Breadcrumbs label="Passport Photo Framing Guide" path="/guides/passport-photo-requirements/" />
         <Link href="/guides" className="text-xs font-semibold text-indigo hover:underline">
           ← All Guides
         </Link>

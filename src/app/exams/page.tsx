@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("All Competitive Exams, Boards & Global Visa Photo Resizers", "Directory of pre-configured photo, signature, thumb impression, handwritten declaration, and KB compression presets for SSC, UPSC, HSC, NTA, Banking, Railway, and Global Visas.", "/exams/");
+export const metadata = pageMetadata(
+  "Exam Photo & Signature Preset Directory",
+  "Find photo and signature presets for Indian exams. Choose your application, then check the current official notice before resizing and downloading.", "/exams/");
 
 const GROUPS = [
   {
@@ -83,6 +86,7 @@ export default function AllExamsDirectoryPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader activePath="/exams" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <Breadcrumbs label="Exam Photo & Signature Preset Directory" path="/exams/" />
         <h1 className="text-3xl font-bold tracking-tight text-ink">
           All Competitive Exams, Boards &amp; Global Visa Presets
         </h1>

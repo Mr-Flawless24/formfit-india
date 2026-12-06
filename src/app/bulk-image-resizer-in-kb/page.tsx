@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { BulkBatchCompressor } from "@/components/editor/BulkBatchCompressor";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "Bulk Image Resizer in KB — Batch & Multiple Image Compressor Online Free",
-  "Free bulk image resizer in KB: compress and batch resize multiple JPG, PNG, or WebP images to 20 KB, 50 KB, 100 KB, or 200 KB at once directly inside your browser.",
+  "Bulk Image Compressor in KB",
+  "Compress multiple images with a shared KB limit in your browser. Review each file and download the results. No account or server upload required.",
   "/bulk-image-resizer-in-kb/",
   [
     "bulk image resizer in kb",
@@ -34,6 +35,7 @@ export default function BulkImageResizerInKbPage() {
       />
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Bulk Image Compressor in KB" path="/bulk-image-resizer-in-kb/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             Batch Multi-File Processing • Zero Server Uploads • Instant Download All

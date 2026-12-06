@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("RRB Railway & Defence Photo/Signature Resizer (NTPC, Group D, Agniveer)", "Resize Railway RRB NTPC, ALP, Group D, RPF, Army Agniveer, AFCAT, and CDS photos (20–50 KB / 30–70 KB) and signatures offline in your browser.", "/rrb-railway-defence-photo-resizer/");
+export const metadata = pageMetadata(
+  "Railway & Defence Photo Resizer",
+  "Resize Railway RRB NTPC, ALP, Group D, RPF, Army Agniveer, AFCAT, and CDS photos (20–50 KB / 30–70 KB) and signatures offline in your browser.", "/rrb-railway-defence-photo-resizer/");
 
 export default function RrbDefenceResizerPage() {
   return (
@@ -11,6 +14,7 @@ export default function RrbDefenceResizerPage() {
 
       <SiteHeader activePath="/exams" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Railway & Defence Photo Resizer" path="/rrb-railway-defence-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             RRB NTPC • ALP • Group D • RPF • Agniveer • AFCAT

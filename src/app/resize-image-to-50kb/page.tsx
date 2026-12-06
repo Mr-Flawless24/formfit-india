@@ -2,8 +2,8 @@ import { SeoToolPage } from "@/components/SeoToolPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "Resize Image to 50KB Online Free — Reduce Photo & JPG Under 50 KB",
-  "Free image compressor under 50 KB: resize image, photo, or JPG to 50 KB cleanly without losing quality. Ideal 20KB to 50KB tool for SSC, PAN card, banking forms, and job portals.",
+  "Resize Image to 50 KB",
+  "Prepare compact application photos with a 50 KB ceiling. Adjust dimensions and JPEG quality, inspect the face or text, and download locally.",
   "/resize-image-to-50kb/",
   [
     "resize image to 50kb",

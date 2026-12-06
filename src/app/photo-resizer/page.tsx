@@ -1,10 +1,13 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 
-export const metadata = pageMetadata("Passport & Exam Photo Resizer (200x230, 20-50 KB)", "Crop and resize photos to 200x230 px, 480x640 px, or custom dimensions within 20–50 KB for SSC, UPSC, NTA NEET/JEE, IBPS, GATE, and Passport Seva. 100% offline.", "/photo-resizer");
+export const metadata = pageMetadata(
+  "Photo Resizer in Pixels & CM",
+  "Resize photos in pixels or cm, adjust the crop, and choose a file-size limit. Preview and download locally in your browser, without a watermark.", "/photo-resizer");
 
 export default function PhotoResizerPage() {
   return (
@@ -12,6 +15,7 @@ export default function PhotoResizerPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Photo Resizer in Pixels & CM" path="/photo-resizer/" />
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             Passport &amp; Exam Photo Resizer

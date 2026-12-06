@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "JPG, JPEG, PNG & WebP Resizer in KB — Compress JPG to 50 KB or 100 KB",
-  "Free JPG resizer in KB, JPEG compressor in KB, PNG file size reducer in KB, and WebP resizer in KB. Resize JPG to 20 KB, 50 KB, or 100 KB online without losing clarity.",
+  "JPG, PNG & WebP Image Compressor",
+  "Compare JPEG, PNG, and WebP output. Adjust file size and dimensions, check transparency, and choose the format accepted by your application portal.",
   "/jpg-png-webp-resizer-in-kb/",
   [
     "jpg resizer in kb",
@@ -40,6 +41,7 @@ export default function FormatResizerInKbPage() {
       />
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="JPG, PNG & WebP Image Compressor" path="/jpg-png-webp-resizer-in-kb/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             JPG Size Reducer • JPEG Compressor • PNG Quantizer • WebP Converter in KB

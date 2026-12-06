@@ -2,13 +2,13 @@ import { SeoToolPage } from "@/components/SeoToolPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "Resize Image to 200KB & 150KB Online Free — High Detail Compressor",
-  "Resize image to 200 KB or compress image to 150 KB without losing quality. Ideal for US Visa (240 KB), NTA NEET/JEE postcards, certificates, and high-res documents.",
+  "Resize Image to 200 KB",
+  "Set a 200 KB ceiling for a photo or scan. Keep required text readable, compare output quality, and use a custom limit if your portal asks for less.",
   "/resize-image-to-200kb/",
   [
     "resize image to 200kb",
     "compress image to 150kb",
-    "compress image in kb without losing quality",
+    "compress image in kb with adjustable quality",
     "custom kb image compressor",
   ]
 );

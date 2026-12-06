@@ -3,29 +3,29 @@ import { JsonLd } from "./JsonLd";
 
 const questions = [
   {
-    question: "How does this free online image resizer in KB work without losing quality?",
+    question: "Can a smaller file always keep the same image quality?",
     answer:
-      "FormFit India adjusts pixel width/height (or cm at 200–300 DPI) alongside binary-search JPEG/WebP quality and PNG palette quantization right inside your browser. It hits your exact KB target (10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, 200 KB, or custom KB) while preserving maximum sharpness.",
+      "Not always. JPEG and WebP compression can discard image detail, and reducing dimensions removes pixels. FormFit lets you compare the result and reports when a requested file-size range cannot be met. Use the largest size your application allows.",
   },
   {
     question: "Can I convert an image from MB to KB online for free?",
     answer:
-      "Yes. Upload any multi-megabyte (2 MB–15 MB) smartphone photo into the MB to KB image converter or main compressor, set your target ceiling (for example 20 KB, 50 KB, 100 KB, or 200 KB), and download the compressed JPG/JPEG/PNG/WebP instantly with zero server uploads.",
+      "Yes. Choose a supported image file, set a KB ceiling, and compare the output. Large images can take longer on mobile devices, and a very small limit may require reducing dimensions. Check the result before downloading.",
   },
   {
     question: "How do I resize a JPG, JPEG, PNG, or WebP file size in KB?",
     answer:
-      "Choose JPEG for standard exam and government portals, WebP for smaller high-detail web uploads, or PNG for transparent signatures. Use Quick Max buttons (10 KB to 200 KB) or type any custom KB target to decrease image size cleanly.",
+      "Use the format accepted by your destination portal. JPEG suits many photos, PNG can preserve transparency, and WebP is useful where supported. Set your dimensions and KB limit, then inspect the output for artifacts.",
   },
   {
     question: "How do I resize a photo to 20 KB–50 KB for PAN Card, SSC, UPSC, Passport, or Visas?",
     answer:
-      "Pick a preset—such as SSC / UPSC (200×230 px, 20–50 KB), PAN Card NSDL/UTIITSL (213×213 px / 3.5×2.5 cm, ≤50 KB), Signature (140×60 px, 10–20 KB), or US/UK Visa—adjust crop & clarity enhancement, and verify 100% Pixel Inspect before saving.",
+      "Start with a preset, then enter the dimensions and file-size range in your current application instructions. Requirements differ between portals and can change. Some applications require a live photo rather than an uploaded file.",
   },
   {
     question: "Can I compress multiple images or combine photo + signature below it in KB?",
     answer:
-      "Yes. Open the 16:9 / 9:16 Multi-Image Studio to load your passport photo and signature together (or multiple document scans), resize layers in pixels, apply exact KB limits, and export cleanly.",
+      "Use the bulk image compressor to process separate files with a shared size limit. Use the photo and signature sheet maker when you want several images combined into one canvas. Check each output before submission.",
   },
   {
     question: "Are my photos uploaded to a server when resizing to KB?",
@@ -46,7 +46,7 @@ export function HomeSearchContent() {
           Free Online Image Resizer in KB, Pixels &amp; CM — All Targets &amp; Formats
         </h2>
         <p className="mt-3 max-w-4xl text-sm leading-7 text-inksoft">
-          Use FormFit India as your exact{" "}
+          Use FormFit India as your{" "}
           <Link href="/image-resizer-in-kb/" className="font-semibold text-indigo underline">
             image resizer in KB
           </Link>{" "}
@@ -54,7 +54,7 @@ export function HomeSearchContent() {
           <Link href="/mb-to-kb-image-converter/" className="font-semibold text-indigo underline">
             MB to KB image converter
           </Link>
-          . Reduce picture size cleanly to <strong>10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, or 200 KB</strong>{" "}
+          . Set a maximum file size and compare the output quality{" "}
           in{" "}
           <Link href="/jpg-png-webp-resizer-in-kb/" className="font-semibold text-indigo underline">
             JPG, JPEG, PNG, or WebP
@@ -72,9 +72,9 @@ export function HomeSearchContent() {
           </Link>
           , or{" "}
           <Link href="/sheet-workspace/" className="font-semibold text-indigo underline">
-            multiple image compressor in KB
+            photo and signature sheet maker
           </Link>
-          ? Every tool runs locally with zero watermarks.
+          ? These image tools process files locally and add no watermark.
         </p>
       </div>
 
@@ -83,26 +83,19 @@ export function HomeSearchContent() {
         <div className="rounded-xl border border-line bg-canvas p-4">
           <h3 className="text-sm font-bold text-ink">Specific KB Size Targets</h3>
           <p className="mt-1.5 text-xs leading-relaxed text-inksoft">
-            One-click presets to compress image to <strong>10 KB</strong>,{" "}
-            <strong>20 KB</strong>, <strong>30 KB</strong>, <strong>40 KB</strong>,{" "}
-            <strong>50 KB</strong>, <strong>100 KB</strong>, <strong>150 KB</strong>,{" "}
-            <strong>200 KB</strong>, or enter any custom KB ceiling between 20 KB and 50 KB.
+            Choose a common size limit or enter your own. The output report tells you whether the result meets that range. A target is not a guarantee that every source image will fit.
           </p>
         </div>
         <div className="rounded-xl border border-line bg-canvas p-4">
           <h3 className="text-sm font-bold text-ink">MB to KB &amp; JPG / PNG / WebP</h3>
           <p className="mt-1.5 text-xs leading-relaxed text-inksoft">
-            Shrink 2 MB–12 MB camera pictures into clean KB files without losing quality.
-            Supports <strong>JPG size reducer</strong>, <strong>JPEG compressor in KB</strong>,{" "}
-            <strong>PNG palette compressor in KB</strong>, and lightweight <strong>WebP resizer</strong>.
+            Reduce large camera pictures by balancing dimensions and compression. JPEG and WebP may discard detail; PNG palette reduction can change colors. Inspect small text and facial detail before submitting.
           </p>
         </div>
         <div className="rounded-xl border border-line bg-canvas p-4">
           <h3 className="text-sm font-bold text-ink">Passport, PAN Card &amp; Govt Forms</h3>
           <p className="mt-1.5 text-xs leading-relaxed text-inksoft">
-            Pre-sized for <strong>PAN Card (NSDL / UTIITSL)</strong>, <strong>SSC CGL/CHSL</strong>,{" "}
-            <strong>UPSC OTR</strong>, <strong>IBPS/SBI</strong>, <strong>Railway RRB</strong>,{" "}
-            <strong>passport</strong> &amp; <strong>visa</strong> forms, and job applications in pixels &amp; cm.
+            Start with an exam or document preset, then verify the current application instructions. Dimensions, recency, background, and live-photo rules can differ. FormFit is not an official acceptance checker.
           </p>
         </div>
       </div>

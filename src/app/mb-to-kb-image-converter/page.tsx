@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "MB to KB Image Converter Online Free — Reduce Photo & JPG From MB to KB",
-  "Free MB to KB image converter online: convert 2 MB, 5 MB, or 10 MB photos and JPG documents into clean 20 KB, 50 KB, 100 KB, or 200 KB images without losing quality or uploading to a server.",
+  "MB to KB Image Converter",
+  "Turn large camera photos into smaller files for upload. Set a KB limit, adjust the dimensions, and compare quality before downloading locally.",
   "/mb-to-kb-image-converter/",
   [
     "mb to kb image converter",
@@ -40,6 +41,7 @@ export default function MbToKbConverterPage() {
       />
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="MB to KB Image Converter" path="/mb-to-kb-image-converter/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             Free MB to KB Photo &amp; Picture Converter Online

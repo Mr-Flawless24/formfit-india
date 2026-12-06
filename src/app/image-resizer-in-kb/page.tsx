@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "Image Resizer in KB — Resize Photo, Picture & File Size to Exact KB Free",
-  "Free online image resizer in KB, pixels, and cm. Change, decrease, or convert picture size to 10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, or 200 KB without losing quality. Private in-browser KB converter.",
+  "Image Resizer in KB - Free Online Tool",
+  "Use the image resizer in KB to set your file-size limit, dimensions, and format. Preview quality before downloading. Free, local browser processing.",
   "/image-resizer-in-kb/",
   [
     "image resizer in kb",
@@ -28,7 +29,7 @@ export const metadata = pageMetadata(
     "make image smaller in kb",
     "exact kb image resizer",
     "custom kb image compressor",
-    "resize image in kb without losing quality",
+    "resize image in kb with adjustable quality",
     "image resizer in kb and pixels",
     "resize image in kb and cm",
   ]
@@ -36,9 +37,9 @@ export const metadata = pageMetadata(
 
 const faqs = [
   {
-    question: "How do I resize an image in KB without losing quality?",
+    question: "How do I resize an image in KB with adjustable quality?",
     answer:
-      "Select your target pixels (width × height) or cm dimensions, set Max KB (e.g. 20 KB, 50 KB, 100 KB, or 200 KB), and enable Auto Enhance Clarity & Contrast if needed. FormFit uses binary-search JPEG/WebP quality optimization to fit just below your KB ceiling without blurry over-compression.",
+      "Select your target pixels (width × height) or cm dimensions, set Max KB (e.g. 20 KB, 50 KB, 100 KB, or 200 KB), and enable Auto Enhance Clarity & Contrast if needed. FormFit uses binary-search JPEG/WebP quality optimization to seek your KB limit. Compression can lose detail; inspect the preview and feasibility message before downloading.",
   },
   {
     question: "Can I enter any custom KB value or resize between 20 KB to 50 KB?",
@@ -80,6 +81,7 @@ export default function ImageResizerInKbPage() {
       />
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Image Resizer in KB - Free Online Tool" path="/image-resizer-in-kb/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             Free Online Image Size Reducer • Exact KB, Pixels &amp; CM • Zero Uploads

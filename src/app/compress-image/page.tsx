@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "Image Compressor in KB — Compress Image Under 10 KB, 20 KB, 50 KB, 100 KB, 200 KB",
-  "Free online image compressor in KB and exact KB size reducer. Compress JPG, JPEG, PNG, and WebP images from MB to KB (10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, 200 KB) without losing quality.",
+  "Image Compressor - Set a KB Limit",
+  "Use image compressor - set a kb limit with custom dimensions and file-size limits. Preview your image before downloading. Check your application rules.",
   "/compress-image",
   [
     "image compressor in kb",
@@ -16,7 +17,7 @@ export const metadata = pageMetadata(
     "reduce image size in kb",
     "resize image in kb",
     "mb to kb image converter",
-    "compress image in kb without losing quality",
+    "compress image in kb with adjustable quality",
     "custom kb image compressor",
     "exact kb image resizer",
   ]
@@ -38,12 +39,13 @@ export default function CompressImagePage() {
       />
       <SiteHeader activePath="/compress-image" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Image Compressor - Set a KB Limit" path="/compress-image/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             Exact KB Compressor • 10 KB to 200 KB • MB to KB Converter
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Image Compressor in KB — Reduce Photo Size Without Losing Quality
+            Image Compressor in KB — Reduce Photo Size with adjustable quality
           </h1>
           <p className="mt-1.5 max-w-3xl text-sm text-inksoft">
             Compress any JPG, JPEG, PNG, or WebP picture from MB to exact KB (10 KB, 20 KB, 30 KB,

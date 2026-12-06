@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("IBPS, SBI Banking & GATE Photo/Signature Resizer", "Resize IBPS PO/Clerk/SBI photos (200x230 px, 20–50 KB), GATE/JAM photos (480x640 px, 10–200 KB), and bank/GATE signatures directly in your browser.", "/ibps-gate-photo-resizer/");
+export const metadata = pageMetadata(
+  "IBPS & GATE Photo Resizer",
+  "Resize IBPS PO/Clerk/SBI photos (200x230 px, 20–50 KB), GATE/JAM photos (480x640 px, 10–200 KB), and bank/GATE signatures directly in your browser.", "/ibps-gate-photo-resizer/");
 
 export default function IbpsGateResizerPage() {
   return (
@@ -11,6 +14,7 @@ export default function IbpsGateResizerPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="IBPS & GATE Photo Resizer" path="/ibps-gate-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             IBPS PO / Clerk • SBI • RBI • GATE • JAM

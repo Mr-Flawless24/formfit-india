@@ -2,8 +2,8 @@ import { SeoToolPage } from "@/components/SeoToolPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
-  "Resize Image to 20KB Online Free — Reduce Photo & Signature Size to 20 KB",
-  "Resize image to 20 KB or reduce photo and signature size under 20 KB cleanly in-browser. Ideal 20KB to 50KB photo resizer & 10KB–20KB signature converter for SSC, UPSC, PAN card & online forms.",
+  "Resize Image to 20 KB",
+  "Fit a signature or compact photo within a 20 KB limit. Crop extra paper, check small details at full size, and download if the target is feasible.",
   "/resize-image-to-20kb/",
   [
     "resize image to 20kb",
@@ -29,7 +29,7 @@ export default function ResizeImageTo20KbPage() {
         {
           question: "Why do photos turn blurry at 20 KB and how do I prevent it?",
           answer:
-            "Large pixel counts (e.g. 2000×2000 px) cannot compress nicely under 20 KB without artifacts. Setting exact form pixels (200×230 px for photos or 140×60 px for signatures) keeps every detail sharp inside 10–20 KB.",
+            "Large pixel counts (e.g. 2000×2000 px) cannot compress nicely under 20 KB without artifacts. Using only the pixel dimensions required by your form can help, but inspect fine strokes and facial detail: a 20 KB target may still be too small.",
         },
         {
           question: "Can I compress a signature to 10 KB–20 KB with clean ink?",

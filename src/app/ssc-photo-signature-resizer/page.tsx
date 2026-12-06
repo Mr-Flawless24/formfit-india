@@ -1,10 +1,13 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("SSC Photo & Signature Resizer (200x230 px, 20-50 KB & 140x60 px)", "Free SSC CGL, CHSL, MTS, and GD photo & signature converter. Resize photo to 200x230 px (20–50 KB) and signature to 140x60 px (10–20 KB) JPEG in-browser with zero uploads.", "/ssc-photo-signature-resizer/");
+export const metadata = pageMetadata(
+  "SSC Photo & Signature Resizer",
+  "Prepare SSC application images with custom dimensions and KB limits. Check your current notice and any live-photo requirement before submitting.", "/ssc-photo-signature-resizer/");
 
 export default function SscResizerPage() {
   return (
@@ -12,6 +15,7 @@ export default function SscResizerPage() {
 
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="SSC Photo & Signature Resizer" path="/ssc-photo-signature-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             SSC CGL • CHSL • MTS • GD • CPO

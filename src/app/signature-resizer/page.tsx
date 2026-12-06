@@ -1,9 +1,12 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata = pageMetadata("Signature Resizer & JPEG White-Background Flatten (140x60, 10-20 KB)", "Resize signatures to 140x60 px or 280x120 px within 10–20 KB, clean grey paper backgrounds, and preview transparent PNG-to-JPEG white flattening in-browser.", "/signature-resizer");
+export const metadata = pageMetadata(
+  "Signature Resizer & Background Cleanup",
+  "Resize a signature, clean its paper background, and flatten transparency for JPEG forms. Set dimensions and KB limits, then preview and download.", "/signature-resizer");
 
 export default function SignatureResizerPage() {
   return (
@@ -11,6 +14,7 @@ export default function SignatureResizerPage() {
 
       <SiteHeader activePath="/signature-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Signature Resizer & Background Cleanup" path="/signature-resizer/" />
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             Signature Resizer &amp; Background Cleanup

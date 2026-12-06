@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { SheetWorkspaceApp } from "@/components/sheet/SheetWorkspaceApp";
@@ -5,8 +6,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
-  "16:9 & 9:16 Multiple Image Resizer in KB — Batch Photo & Signature Studio",
-  "Combine and batch resize multiple images (passport photo + signature below) on an editable 16:9 or 9:16 canvas. Bulk image resizer in KB without losing quality.",
+  "Photo & Signature Sheet Maker",
+  "Arrange a photo and signature on one canvas. Move, crop, and resize layers, choose the output size, and export a combined image for your form.",
   "/sheet-workspace/",
   [
     "bulk image resizer in kb",
@@ -31,6 +32,7 @@ export default function SheetWorkspacePage() {
       />
       <SiteHeader activePath="/sheet-workspace" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="Photo & Signature Sheet Maker" path="/sheet-workspace/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             16:9 Multi-Image Studio • Auto Type Detection • JOB AI Controlled

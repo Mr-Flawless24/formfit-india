@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,8 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = pageMetadata(
-  "PAN Card, Passport & Govt Exam Photo Resizer in KB (20 KB – 50 KB JPEG)",
-  "Resize photo for PAN card (NSDL / UTIITSL 213x213 px, 3.5x2.5 cm, under 50 KB), passport photo resizer in KB, SSC/UPSC photo & signature to 20 KB, visa photo size reducer & online job applications.",
+  "PAN Card & Passport Photo Resizer",
+  "Crop a photo for your PAN card or passport application. Enter the current portal requirements, check framing and file size, then download locally.",
   "/pan-card-passport-photo-resizer-in-kb/",
   [
     "pan card photo resizer in kb",
@@ -40,6 +41,7 @@ export default function PanPassportPhotoInKbPage() {
       />
       <SiteHeader activePath="/photo-resizer" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Breadcrumbs label="PAN Card & Passport Photo Resizer" path="/pan-card-passport-photo-resizer-in-kb/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
             PAN Card (213×213 px) • Passport • Signature to 20 KB • Govt &amp; Job Forms
