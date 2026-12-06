@@ -180,6 +180,10 @@ function handler(event) {
       timeout: cdk.Duration.seconds(60),
       logGroup: aiLogGroup,
       environment: {
+        SANDBASE_API_KEY:
+          (this.node.tryGetContext("sandbaseApiKey") as string | undefined) ||
+          process.env.SANDBASE_API_KEY ||
+          "",
         NVIDIA_API_KEY:
           (this.node.tryGetContext("nvidiaApiKey") as string | undefined) ||
           process.env.NVIDIA_API_KEY ||

@@ -154,6 +154,7 @@ test.describe("FormFit India static app", () => {
     await page.getByRole("button", { name: "Send" }).click();
     await expect(dialog).toContainText(/SSC/i);
     await expect(dialog).toContainText(/IBPS/i);
+    await expect(dialog.getByRole("link", { name: /SSC Official Portal/i })).toBeVisible();
 
     await input.fill("Set 600x600 under 240 kb zoom 150% rotate");
     await page.getByRole("button", { name: "Send" }).click();

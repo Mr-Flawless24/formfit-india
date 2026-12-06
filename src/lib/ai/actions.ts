@@ -34,6 +34,11 @@ export type AgentAction =
   | { type: "trigger_download" }
   | { type: "navigate"; path: string };
 
+export interface AgentLink {
+  title: string;
+  url: string;
+}
+
 export interface AgentContextSnapshot {
   route: string;
   hasSourceImage: boolean;
@@ -55,6 +60,7 @@ export interface AgentContextSnapshot {
 export interface AgentResponse {
   reply: string;
   actions: AgentAction[];
+  links?: AgentLink[];
   source: "cloud" | "local";
   model: string;
 }
@@ -78,6 +84,33 @@ function normalizeRoute(path: unknown): string | null {
   if (!clean.startsWith("/")) return null;
   if (clean !== "/" && !clean.endsWith("/")) clean += "/";
   return ALLOWED_INTERNAL_ROUTES.has(clean) ? clean : null;
+}
+
+export function sanitizeLinks(rawLinks: unknown): AgentLink[] {
+  if (!Array.isArray(rawLinks)) return [];
+  const safe: AgentLink[] = [];
+  const seen = new Set<string>();
+
+  for (const item of rawLinks) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.url !== "string" || typeof obj.title !== "string") continue;
+    const url = obj.url.trim();
+    const title = obj.title.trim().slice(0, 90);
+    if (!title || seen.has(url)) continue;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        seen.add(url);
+        safe.push({ title, url: parsed.toString() });
+      }
+    } catch {
+      // Ignore invalid URLs
+    }
+    if (safe.length >= 8) break;
+  }
+
+  return safe;
 }
 
 export function sanitizeActions(rawActions: unknown): AgentAction[] {
@@ -184,30 +217,49 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
   return safe;
 }
 
+function extractFirstJsonObject(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start !== -1 && end > start) {
+    return text.slice(start, end + 1);
+  }
+  return text;
+}
+
 export function parseAgentJsonPayload(
   rawText: string,
   source: "cloud" | "local" = "cloud",
-  model = "Claude Fable5.2"
+  model = "JOB AI",
+  fallbackLinks: AgentLink[] = []
 ): AgentResponse {
   const trimmed = rawText.trim();
-  const stripped = trimmed
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
+  const stripped = extractFirstJsonObject(
+    trimmed
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim()
+  );
 
   try {
-    const parsed = JSON.parse(stripped) as { reply?: unknown; actions?: unknown };
+    const parsed = JSON.parse(stripped) as {
+      reply?: unknown;
+      actions?: unknown;
+      links?: unknown;
+    };
     const reply =
       typeof parsed.reply === "string" && parsed.reply.trim()
         ? parsed.reply.trim()
         : "Updated your workspace settings.";
     const actions = sanitizeActions(parsed.actions);
-    return { reply, actions, source, model };
+    const parsedLinks = sanitizeLinks(parsed.links);
+    const links = parsedLinks.length > 0 ? parsedLinks : sanitizeLinks(fallbackLinks);
+    return { reply, actions, links, source, model };
   } catch {
     return {
-      reply: stripped || "Could not parse assistant JSON response.",
+      reply: trimmed || "Could not parse assistant response.",
       actions: [],
+      links: sanitizeLinks(fallbackLinks),
       source,
       model,
     };

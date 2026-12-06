@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { parseAgentJsonPayload, sanitizeActions } from "../ai/actions";
+import { parseAgentJsonPayload, sanitizeActions, sanitizeLinks } from "../ai/actions";
 import { runLocalAgentFallback } from "../ai/local-fallback";
 import { getDefaultSettingsForMode } from "../presets";
 
 describe("AI agent action sanitization & local fallback", () => {
-  it("parses markdown-fenced cloud JSON and clamps/validates actions safely", () => {
+  it("parses markdown-fenced cloud JSON and clamps/validates actions and links safely", () => {
     const raw = `\`\`\`json
 {
   "reply": "Updated photo for SSC and zoomed in.",
+  "links": [
+    { "title": "SSC Official", "url": "https://ssc.gov.in/" },
+    { "title": "Bad Link", "url": "javascript:alert(1)" }
+  ],
   "actions": [
     { "type": "apply_preset", "presetId": "photo-upsc-ssc" },
     { "type": "update_settings", "patch": { "width": 99999, "zoom": 9.5, "panX": -5, "rotation": 90 } },
@@ -17,8 +21,10 @@ describe("AI agent action sanitization & local fallback", () => {
 }
 \`\`\``;
 
-    const parsed = parseAgentJsonPayload(raw, "cloud", "Claude Fable5.2");
+    const parsed = parseAgentJsonPayload(raw, "cloud", "JOB AI");
     expect(parsed.source).toBe("cloud");
+    expect(parsed.links).toEqual([{ title: "SSC Official", url: "https://ssc.gov.in/" }]);
+    expect(sanitizeLinks([{ title: "Bad", url: "data:text/html,hi" }])).toEqual([]);
     expect(parsed.actions).toHaveLength(3);
     expect(parsed.actions[1]).toEqual({
       type: "update_settings",
@@ -49,6 +55,7 @@ describe("AI agent action sanitization & local fallback", () => {
     expect(exams.reply).toContain("SSC");
     expect(exams.reply).toContain("IBPS");
     expect(exams.reply).toContain("UPSC");
+    expect(exams.links?.length).toBeGreaterThan(0);
 
     const cmd = runLocalAgentFallback(
       "Set IBPS Left Thumb Impression 240x240 20 to 50 kb zoom 135% rotate",

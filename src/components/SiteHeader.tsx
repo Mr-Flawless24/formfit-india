@@ -58,7 +58,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
             className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-indigo px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             <AiLogoIcon className="h-3.5 w-3.5 text-amber-300" />
-            <span>Ask AI</span>
+            <span>Ask JOB AI</span>
           </button>
         </nav>
 
@@ -69,7 +69,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
             className="inline-flex items-center gap-1 rounded-full bg-indigo px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm"
           >
             <AiLogoIcon className="h-3.5 w-3.5 text-amber-300" />
-            <span>Ask AI</span>
+            <span>JOB AI</span>
           </button>
           <Link
             href="/exams"

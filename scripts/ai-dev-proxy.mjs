@@ -3,35 +3,129 @@ import http from "node:http";
 import path from "node:path";
 
 const PORT = Number(process.env.AI_PROXY_PORT || 3001);
+const SANDBASE_URL = "https://api.sandbase.ai/v1/chat/completions";
+const SANDBASE_MODEL = "deepseek/deepseek-v4.1-flash:free";
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const PRIMARY_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
-const FALLBACK_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
+const FAST_EDITOR_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
 
-function readApiKey() {
-  if (process.env.NVIDIA_API_KEY) return process.env.NVIDIA_API_KEY.trim();
+function readKey(name) {
+  if (process.env[name]) return process.env[name].trim();
   const envLocal = path.join(process.cwd(), ".env.local");
   if (fs.existsSync(envLocal)) {
     const lines = fs.readFileSync(envLocal, "utf8").split(/\r?\n/);
+    const re = new RegExp(`^\\s*${name}\\s*=\\s*(.+?)\\s*$`);
     for (const line of lines) {
-      const m = line.match(/^\s*NVIDIA_API_KEY\s*=\s*(.+?)\s*$/);
+      const m = line.match(re);
       if (m) return m[1].replace(/^["']|["']$/g, "");
     }
   }
   return "";
 }
 
-const SYSTEM_PROMPT = `You are the FormFit India Agentic AI Assistant embedded inside an in-browser photo, signature, and document resizer web app.
-You have TWO jobs:
-1) Answer questions accurately about upcoming & recurring Indian exams (SSC CGL/CHSL/MTS/GD, UPSC OTR/CSE/NDA/CDS, Banking IBPS PO/Clerk/RRB, SBI, RBI, LIC, Railway RRB NTPC/ALP/Group D, NTA NEET/JEE/CUET, GATE/JAM, HSC 12th / SSC 10th / MHT-CET) and Global Visas (US DS-160 2x2, UK/Schengen 35x45mm, Canada/Australia/UAE).
-2) Control the live website & image editor via structured actions.
+function decodeXmlEntities(str) {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .trim();
+}
+
+function extractTag(block, tag) {
+  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const m = block.match(re);
+  return m ? decodeXmlEntities(m[1]) : "";
+}
+
+function needsRealtimeSearch(text) {
+  const q = text.toLowerCase();
+  const keywords = [
+    "job", "jobs", "vacancy", "vacancies", "recruitment", "hiring", "career", "apply",
+    "latest", "upcoming", "exam", "exams", "notification", "criteria", "eligibility",
+    "qualification", "age limit", "syllabus", "last date", "salary", "link", "portal",
+    "search", "google", "internship", "software", "engineer", "govt", "government",
+    "ssc", "upsc", "ibps", "sbi", "rrb", "neet", "jee", "gate", "hsc", "visa",
+  ];
+  return keywords.some((k) => q.includes(k));
+}
+
+function getOfficialPortalLinks(query) {
+  const q = query.toLowerCase();
+  const links = [];
+  if (q.includes("ssc")) links.push({ title: "SSC Official Portal", url: "https://ssc.gov.in/" });
+  if (q.includes("upsc")) links.push({ title: "UPSC Official Portal", url: "https://upsc.gov.in/" });
+  if (q.includes("ibps") || q.includes("bank")) links.push({ title: "IBPS Official Portal", url: "https://www.ibps.in/" });
+  if (q.includes("sbi")) links.push({ title: "SBI Careers", url: "https://sbi.co.in/web/careers" });
+  if (q.includes("rrb") || q.includes("rail")) links.push({ title: "RRB Apply Portal", url: "https://www.rrbapply.gov.in/" });
+  if (q.includes("neet") || q.includes("jee") || q.includes("nta") || q.includes("cuet")) {
+    links.push({ title: "NTA Official Portal", url: "https://www.nta.ac.in/" });
+  }
+  if (links.length === 0) {
+    links.push({ title: "National Career Service (ncs.gov.in)", url: "https://www.ncs.gov.in/" });
+    links.push({ title: "SSC Official Portal (ssc.gov.in)", url: "https://ssc.gov.in/" });
+  }
+  return links.slice(0, 4);
+}
+
+function buildSearchKeywords(query) {
+  const stop = new Set([
+    "latest", "new", "find", "search", "google", "give", "me", "tell", "what", "which",
+    "are", "the", "for", "and", "or", "with", "in", "on", "to", "of", "all", "any",
+    "eligibility", "criteria", "document", "documents", "apply", "link", "links",
+    "set", "preset", "photo", "signature", "resize", "crop", "zoom", "please", "best",
+  ]);
+  const words = query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 1 && !stop.has(w));
+  const core = words.slice(0, 5).join(" ");
+  return core ? `${core} recruitment jobs` : "India government IT jobs recruitment";
+}
+
+async function searchRealtimeJobs(query) {
+  const searchQuery = buildSearchKeywords(query);
+  const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
+    searchQuery
+  )}&hl=en-IN&gl=IN&ceid=IN:en`;
+
+  try {
+    const resp = await fetch(rssUrl, {
+      headers: { "User-Agent": "FormFitJobAI/1.0" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!resp.ok) return [];
+    const xml = await resp.text();
+    const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+    const hits = [];
+    for (const item of items.slice(0, 7)) {
+      const title = extractTag(item, "title");
+      const url = extractTag(item, "link");
+      const pubDate = extractTag(item, "pubDate");
+      const source = extractTag(item, "source");
+      if (title && url.startsWith("http")) {
+        hits.push({ title, url, pubDate, source });
+      }
+    }
+    return hits;
+  } catch {
+    return [];
+  }
+}
+
+const SYSTEM_PROMPT = `You are JOB AI, an expert real-time job research & document preparation agent inside FormFit India.
+Today's date (UTC): ${new Date().toISOString().slice(0, 10)}.
 
 Respond ONLY with valid JSON (no markdown fences) matching:
 {
-  "reply": "Concise helpful explanation",
-  "actions": [ ...optional actions... ]
+  "reply": "Clear structured answer with bullet points for jobs, eligibility/document criteria, and photo/signature requirements.",
+  "links": [{"title": "Short link label", "url": "https://..."}],
+  "actions": [ ...optional editor actions... ]
 }
 
-Allowed action types:
+Allowed action objects:
 - {"type":"set_mode","mode":"photo"|"signature"|"compress"}
 - {"type":"apply_preset","presetId":"photo-upsc-ssc"|"photo-nta"|"photo-gate"|"photo-ibps"|"photo-passport-square"|"photo-us-visa"|"photo-uk-schengen"|"photo-canada-aus"|"photo-rrb"|"photo-hsc-board"|"photo-custom"|"sig-ssc-ibps"|"sig-nta"|"sig-upsc"|"sig-gate"|"sig-banking-thumb"|"sig-banking-declaration"|"sig-transparent-png"|"compress-under-20kb"|"compress-under-50kb"|"compress-under-100kb"|"compress-under-200kb"|"compress-webp-light"}
 - {"type":"update_settings","patch":{"width":200,"height":230,"minKb":20,"maxKb":50,"format":"image/jpeg"|"image/webp"|"image/png","fitMode":"crop"|"fit","paddingColor":"#FFFFFF"|"transparent","rotation":0|90|180|270,"zoom":1.0,"panX":0,"panY":0,"flattenPreview":true,"enhanceSignatureInk":true}}
@@ -58,15 +152,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const apiKey = readApiKey();
-  if (!apiKey) {
+  const sandbaseKey = readKey("SANDBASE_API_KEY");
+  const nvidiaKey = readKey("NVIDIA_API_KEY");
+  if (!sandbaseKey && !nvidiaKey) {
     res.writeHead(503, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        ok: false,
-        error: "Set NVIDIA_API_KEY in environment or .env.local to use local MiniMax proxy.",
-      })
-    );
+    res.end(JSON.stringify({ ok: false, error: "Set SANDBASE_API_KEY or NVIDIA_API_KEY." }));
     return;
   }
 
@@ -83,64 +173,84 @@ const server = http.createServer(async (req, res) => {
   try {
     const parsed = JSON.parse(body);
     const msgs = Array.isArray(parsed.messages) ? parsed.messages.slice(-8) : [];
+    const latestUser = [...msgs].reverse().find((m) => m?.role === "user")?.content || "";
+    const isJobSearch = needsRealtimeSearch(latestUser);
+    const searchHits = isJobSearch ? await searchRealtimeJobs(latestUser) : [];
+    const portalLinks = isJobSearch ? getOfficialPortalLinks(latestUser) : [];
+
+    const searchContext =
+      searchHits.length > 0
+        ? `\nLIVE GOOGLE WEB SEARCH RESULTS:\n${searchHits
+            .slice(0, 4)
+            .map((h, idx) => `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate}) -> ${h.url}`)
+            .join("\n")}`
+        : "";
     const ctxText = parsed.context
-      ? `\nCurrent live editor context:\n${JSON.stringify(parsed.context).slice(0, 1500)}`
+      ? `\nLive Editor Context:${JSON.stringify(parsed.context).slice(0, 800)}`
       : "";
 
-    let upstream = null;
-    let modelUsed = PRIMARY_MODEL;
-    for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
+    const fallbackLinks = [
+      ...portalLinks,
+      ...searchHits.slice(0, 4).map((h) => ({ title: h.title.slice(0, 75), url: h.url })),
+    ];
+
+    const candidates = [];
+    if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 1200, timeoutMs: 10000 });
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 1200, timeoutMs: 15000 });
+    }
+    if (nvidiaKey) {
+      candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1024, timeoutMs: 18000 });
+    }
+    if (sandbaseKey && !isJobSearch && nvidiaKey) {
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 1200, timeoutMs: 22000 });
+    }
+
+    const sysPrompt =
+      SYSTEM_PROMPT +
+      "\nKeep reply concise (max 5 crisp bullets, under 150 words)." +
+      searchContext +
+      ctxText;
+
+    for (const cand of candidates) {
       try {
-        const candidate = await fetch(NVIDIA_URL, {
+        const upstream = await fetch(cand.url, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${apiKey}`,
+            Authorization: `Bearer ${cand.key}`,
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(cand.timeoutMs),
           body: JSON.stringify({
-            model,
-            max_tokens: 1024,
-            temperature: 0.1,
-            messages: [{ role: "system", content: SYSTEM_PROMPT + ctxText }, ...msgs],
+            model: cand.model,
+            max_tokens: cand.maxTokens,
+            temperature: 0.2,
+            messages: [{ role: "system", content: sysPrompt }, ...msgs],
           }),
         });
-        if (candidate.ok) {
-          upstream = candidate;
-          modelUsed = model;
-          break;
+        if (upstream.ok) {
+          const data = await upstream.json();
+          const raw = (data?.choices?.[0]?.message?.content || "").trim();
+          if (raw) {
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: true, model: cand.model, raw, links: fallbackLinks }));
+            return;
+          }
         }
-        upstream = candidate;
       } catch {
-        upstream = null;
+        // try next candidate
       }
     }
 
-    if (!upstream) {
-      res.writeHead(504, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: false, error: "upstream_timeout" }));
-      return;
-    }
-
-    if (!upstream.ok) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: false, error: `upstream_${upstream.status}` }));
-      return;
-    }
-
-    const data = await upstream.json();
-    const raw = data?.choices?.[0]?.message?.content || "";
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, model: modelUsed, raw }));
+    res.writeHead(502, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: "all_upstreams_failed" }));
   } catch (err) {
     res.writeHead(500, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({ ok: false, error: err instanceof Error ? err.message : "proxy_error" })
-    );
+    res.end(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : "proxy_error" }));
   }
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`FormFit MiniMax local AI proxy listening on http://127.0.0.1:${PORT}/v1/ai`);
+  console.log(`FormFit JOB AI local proxy listening on http://127.0.0.1:${PORT}/v1/ai`);
 });

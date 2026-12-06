@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AgentLink } from "@/lib/ai/actions";
 import {
   askFormFitAgent,
   resolveAiEndpoint,
@@ -12,15 +13,17 @@ import { useAgentBridge } from "./AgentBridgeContext";
 interface UiMessage extends ChatMessage {
   id: string;
   appliedActions?: string[];
+  links?: AgentLink[];
   modelTag?: string;
 }
 
 const QUICK_PROMPTS = [
-  "Which exams are coming and what photo/signature formats do they need?",
+  "Latest govt & IT jobs in India + apply links",
+  "Upcoming SSC, Banking & Railway jobs & photo criteria",
+  "Latest software / engineering jobs & eligibility",
   "Set SSC CGL photo 200x230 px 20-50 KB",
   "Set IBPS Left Thumb Impression 240x240 px",
   "Load sample portrait, zoom 135%, rotate 90",
-  "Set US Visa 600x600 under 240 KB",
 ];
 
 export function AiLogoIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -42,7 +45,7 @@ export function AskAiAssistant() {
       id: "welcome",
       role: "assistant",
       content:
-        "Hi! I'm your FormFit Agentic AI Assistant (Powered by Claude Fable5.2). Ask about Indian & global exam photo specs, or tell me what to change (pixels, KB range, zoom, crop, rotate, flatten, navigate, or download) and I'll update the site directly.",
+        "Hi! I'm your FormFit Job & Form Assistant (Powered by JOB AI). Ask me to search real-time latest jobs in any field with eligibility, document criteria & apply links—or tell me to resize, crop, zoom, rotate, or download your photo/signature directly.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -106,10 +109,8 @@ export function AskAiAssistant() {
           role: "assistant",
           content: res.reply,
           appliedActions: applied,
-          modelTag:
-            res.source === "cloud"
-              ? "Powered by Claude Fable5.2"
-              : "Powered by Claude Fable5.2 (Local)",
+          links: res.links,
+          modelTag: res.source === "cloud" ? "Powered by JOB AI" : "Powered by JOB AI (Local)",
         },
       ]);
     } finally {
@@ -125,7 +126,7 @@ export function AskAiAssistant() {
 
   return (
     <>
-      {/* Floating compact Ask AI Assistant button */}
+      {/* Floating compact Ask JOB AI button */}
       {!open && (
         <button
           type="button"
@@ -134,7 +135,7 @@ export function AskAiAssistant() {
           className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-indigo px-4 py-2.5 text-xs font-semibold text-white shadow-lg ring-2 ring-white/80 transition hover:bg-indigo-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo focus-visible:ring-offset-2"
         >
           <AiLogoIcon className="h-4 w-4 text-amber-300" />
-          <span>Ask AI Assistant</span>
+          <span>Ask JOB AI</span>
         </button>
       )}
 
@@ -143,7 +144,7 @@ export function AskAiAssistant() {
         <aside
           role="dialog"
           aria-label="Ask AI Assistant"
-          className="fixed bottom-4 right-4 z-50 flex h-[min(560px,82vh)] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl"
+          className="fixed bottom-4 right-4 z-50 flex h-[min(580px,84vh)] w-[min(430px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-indigo px-4 py-3 text-white">
@@ -152,9 +153,9 @@ export function AskAiAssistant() {
                 <AiLogoIcon className="h-4 w-4 text-amber-300" />
               </span>
               <div className="leading-tight">
-                <p className="text-sm font-bold">FormFit AI Assistant</p>
+                <p className="text-sm font-bold">Job &amp; Form Assistant</p>
                 <p className="text-[11px] text-indigo-100">
-                  Powered by Claude Fable5.2{activeEndpoint ? " • Connected" : ""}
+                  Powered by JOB AI{activeEndpoint ? " • Live Search Connected" : ""}
                 </p>
               </div>
             </div>
@@ -183,10 +184,10 @@ export function AskAiAssistant() {
           {showSettings && (
             <div className="border-b border-stone-200 bg-canvas p-3 text-xs">
               <label htmlFor="ai-endpoint-input" className="block font-semibold text-ink">
-                AI Proxy Endpoint URL (optional)
+                JOB AI Endpoint URL (optional)
               </label>
               <p className="mt-0.5 text-[11px] text-inksoft">
-                Set your API Gateway `/v1/ai` URL or local `http://127.0.0.1:3001/v1/ai`.
+                Set your AWS Lambda / API Gateway URL or local `http://127.0.0.1:3001/v1/ai`.
                 API keys stay server-side.
               </p>
               <div className="mt-2 flex gap-1.5">
@@ -219,7 +220,7 @@ export function AskAiAssistant() {
                 }`}
               >
                 <div
-                  className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 leading-relaxed ${
+                  className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                     m.role === "user"
                       ? "bg-indigo text-white"
                       : "border border-stone-200 bg-white text-ink shadow-sm"
@@ -227,6 +228,22 @@ export function AskAiAssistant() {
                 >
                   {m.content}
                 </div>
+
+                {m.links && m.links.length > 0 && (
+                  <div className="mt-1.5 flex max-w-[92%] flex-wrap gap-1.5">
+                    {m.links.map((link, idx) => (
+                      <a
+                        key={idx}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo/30 bg-indigo-soft px-2.5 py-1 text-[11px] font-semibold text-indigo-deep hover:bg-indigo hover:text-white"
+                      >
+                        <span>↗ {link.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
 
                 {m.appliedActions && m.appliedActions.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
@@ -251,7 +268,7 @@ export function AskAiAssistant() {
 
             {loading && (
               <div className="inline-block rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-inksoft">
-                Thinking &amp; updating workspace...
+                Searching latest updates &amp; preparing workspace...
               </div>
             )}
             <div ref={listEndRef} />
@@ -285,7 +302,7 @@ export function AskAiAssistant() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about exams or command resize/crop..."
+              placeholder="Search latest jobs, criteria, or command resize/crop..."
               aria-label="Ask AI Assistant prompt"
               className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />

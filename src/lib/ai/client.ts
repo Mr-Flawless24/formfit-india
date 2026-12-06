@@ -1,6 +1,8 @@
 import {
   parseAgentJsonPayload,
+  sanitizeLinks,
   type AgentContextSnapshot,
+  type AgentLink,
   type AgentResponse,
 } from "./actions";
 import { runLocalAgentFallback } from "./local-fallback";
@@ -79,29 +81,36 @@ export async function askFormFitAgent(params: {
       ok?: boolean;
       reply?: string;
       actions?: unknown;
+      links?: AgentLink[];
       raw?: string;
       model?: string;
     };
 
+    const serverLinks = sanitizeLinks(data.links);
+
     if (typeof data.reply === "string") {
       return parseAgentJsonPayload(
-        JSON.stringify({ reply: data.reply, actions: data.actions ?? [] }),
+        JSON.stringify({
+          reply: data.reply,
+          actions: data.actions ?? [],
+          links: serverLinks,
+        }),
         "cloud",
-        "Claude Fable5.2"
+        "JOB AI",
+        serverLinks
       );
     }
 
     if (typeof data.raw === "string") {
-      return parseAgentJsonPayload(data.raw, "cloud", "Claude Fable5.2");
+      return parseAgentJsonPayload(data.raw, "cloud", "JOB AI", serverLinks);
     }
 
     return runLocalAgentFallback(latestUserText, params.context);
   } catch {
-    // Seamless fallback to local deterministic agent when proxy is offline/unreached
     const fallback = runLocalAgentFallback(latestUserText, params.context);
     return {
       ...fallback,
-      reply: `${fallback.reply}\n\n_(Cloud AI endpoint unreachable right now—executed via local mode.)_`,
+      reply: `${fallback.reply}\n\n_(Live web search endpoint unreachable right now—answered using built-in JOB AI mode.)_`,
     };
   }
 }

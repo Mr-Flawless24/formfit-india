@@ -10,22 +10,34 @@ export function runLocalAgentFallback(
   const actions: AgentAction[] = [];
   const notes: string[] = [];
 
-  // 1. Exam calendar / format overview queries
+  // 1. Exam / Job / Latest openings overview queries
   if (
     q.includes("which exam") ||
     q.includes("coming") ||
     q.includes("upcoming") ||
     q.includes("all exam") ||
-    q.includes("list exam")
+    q.includes("list exam") ||
+    q.includes("latest job") ||
+    q.includes("job") ||
+    q.includes("vacancy") ||
+    q.includes("recruitment") ||
+    q.includes("apply")
   ) {
     const summary = EXAM_CATALOG.slice(0, 7)
       .map((e) => `• ${e.name}: Photo ${e.photoSpec} | Sig ${e.signatureSpec} (${e.typicalCycle})`)
       .join("\n");
     return {
-      reply: `Here are the major Indian & global exam photo/signature specs (always verify active official notifications on ssc.gov.in / upsconline.nic.in / ibps.in / nta.ac.in):\n\n${summary}\n\nI can also open the All Exams directory or configure any preset for you—just ask!`,
+      reply: `Here are the top official job & exam portals plus document specs (connect your Lambda endpoint for live Google web search extraction):\n\n${summary}\n\nTell me any exam or field and I will configure your photo/signature preset automatically.`,
       actions: q.includes("open") ? [{ type: "navigate", path: "/exams/" }] : [],
+      links: [
+        { title: "SSC Official Portal (ssc.gov.in)", url: "https://ssc.gov.in/" },
+        { title: "UPSC Official Portal (upsc.gov.in)", url: "https://upsc.gov.in/" },
+        { title: "IBPS Banking Portal (ibps.in)", url: "https://www.ibps.in/" },
+        { title: "National Career Service Jobs (ncs.gov.in)", url: "https://www.ncs.gov.in/" },
+        { title: "Railway RRB Apply (rrbapply.gov.in)", url: "https://www.rrbapply.gov.in/" },
+      ],
       source: "local",
-      model: "formfit-local-agent",
+      model: "JOB AI",
     };
   }
 
