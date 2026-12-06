@@ -4,7 +4,8 @@ import path from "node:path";
 
 const PORT = Number(process.env.AI_PROXY_PORT || 3001);
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const MODEL = "minimaxai/minimax-m3.1-flash";
+const PRIMARY_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
+const FALLBACK_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
 
 function readApiKey() {
   if (process.env.NVIDIA_API_KEY) return process.env.NVIDIA_API_KEY.trim();
@@ -86,20 +87,41 @@ const server = http.createServer(async (req, res) => {
       ? `\nCurrent live editor context:\n${JSON.stringify(parsed.context).slice(0, 1500)}`
       : "";
 
-    const upstream = await fetch(NVIDIA_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 2048,
-        temperature: 0.2,
-        messages: [{ role: "system", content: SYSTEM_PROMPT + ctxText }, ...msgs],
-      }),
-    });
+    let upstream = null;
+    let modelUsed = PRIMARY_MODEL;
+    for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
+      try {
+        const candidate = await fetch(NVIDIA_URL, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          signal: AbortSignal.timeout(20000),
+          body: JSON.stringify({
+            model,
+            max_tokens: 1024,
+            temperature: 0.1,
+            messages: [{ role: "system", content: SYSTEM_PROMPT + ctxText }, ...msgs],
+          }),
+        });
+        if (candidate.ok) {
+          upstream = candidate;
+          modelUsed = model;
+          break;
+        }
+        upstream = candidate;
+      } catch {
+        upstream = null;
+      }
+    }
+
+    if (!upstream) {
+      res.writeHead(504, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: "upstream_timeout" }));
+      return;
+    }
 
     if (!upstream.ok) {
       res.writeHead(502, { "Content-Type": "application/json" });
@@ -110,7 +132,7 @@ const server = http.createServer(async (req, res) => {
     const data = await upstream.json();
     const raw = data?.choices?.[0]?.message?.content || "";
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, model: MODEL, raw }));
+    res.end(JSON.stringify({ ok: true, model: modelUsed, raw }));
   } catch (err) {
     res.writeHead(500, { "Content-Type": "application/json" });
     res.end(

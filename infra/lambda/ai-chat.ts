@@ -1,5 +1,6 @@
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const MODEL = "minimaxai/minimax-m3.1-flash";
+const PRIMARY_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
+const FALLBACK_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
 
 const SYSTEM_PROMPT = `You are the FormFit India Agentic AI Assistant embedded inside an in-browser photo, signature, and document resizer web app.
 You have TWO jobs:
@@ -94,27 +95,41 @@ export async function handler(event: HttpEvent) {
     ? `\nContext:${JSON.stringify(bodyJson.context).slice(0, 900)}`
     : "";
 
-  let resp: Response;
-  try {
-    resp = await fetch(NVIDIA_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(50000),
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 2048,
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT + ctxSummary },
-          ...userMessages,
-        ],
-      }),
-    });
-  } catch {
+  let resp: Response | null = null;
+  let modelUsed = PRIMARY_MODEL;
+
+  for (const model of [PRIMARY_MODEL, FALLBACK_MODEL]) {
+    try {
+      const candidate = await fetch(NVIDIA_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({
+          model,
+          max_tokens: 1024,
+          temperature: 0.1,
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT + ctxSummary },
+            ...userMessages,
+          ],
+        }),
+      });
+      if (candidate.ok) {
+        resp = candidate;
+        modelUsed = model;
+        break;
+      }
+      resp = candidate;
+    } catch {
+      resp = null;
+    }
+  }
+
+  if (!resp) {
     return {
       statusCode: 504,
       headers: { "Content-Type": "application/json" },
@@ -140,7 +155,7 @@ export async function handler(event: HttpEvent) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ok: true,
-      model: MODEL,
+      model: modelUsed,
       raw: content,
     }),
   };
