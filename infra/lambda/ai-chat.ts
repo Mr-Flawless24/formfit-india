@@ -100,24 +100,59 @@ function getOfficialPortalLinks(query: string): Array<{ title: string; url: stri
   return links.slice(0, 4);
 }
 
-function buildSearchKeywords(query: string): string {
+function buildSearchQueries(query: string): string[] {
+  const low = query.toLowerCase();
+  const isForeign =
+    /\b(uk|usa|us visa|america|canada|australia|schengen|europe|dubai|germany)\b/.test(low);
   const stop = new Set([
     "latest", "new", "find", "search", "google", "give", "me", "tell", "what", "which",
     "are", "the", "for", "and", "or", "with", "in", "on", "to", "of", "all", "any",
     "eligibility", "criteria", "document", "documents", "apply", "link", "links",
     "set", "preset", "photo", "signature", "resize", "crop", "zoom", "please", "best",
+    "upcoming", "current", "real", "realtime", "today", "fields", "field",
   ]);
-  const words = query
-    .toLowerCase()
+  const words = low
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length > 1 && !stop.has(w));
-  const core = words.slice(0, 5).join(" ");
-  return core ? `${core} recruitment jobs` : "India government IT jobs recruitment";
+
+  const wantsGovt = /\b(govt|government|ssc|upsc|ibps|sbi|rrb|railway|psc|defence|police|psu)\b/.test(low);
+  const wantsIt = /\b(it|software|tech|developer|engineer|engineering|coding|data|fresher|internship)\b/.test(low);
+
+  if (!isForeign && ((wantsGovt && wantsIt) || words.length <= 2)) {
+    return [
+      "India SSC UPSC IBPS RRB railway govt recruitment 2026 vacancy notification apply",
+      "India IT software engineer fresher hiring jobs 2026 careers",
+    ];
+  }
+
+  const core = words.filter((w) => w !== "india" && w !== "jobs" && w !== "job").slice(0, 5).join(" ");
+  if (isForeign) {
+    return [`${core || "visa"} official application jobs 2026`];
+  }
+  return [`${core || "government"} India recruitment 2026 vacancy notification apply`];
 }
 
-async function searchRealtimeJobs(query: string): Promise<SearchHit[]> {
-  const searchQuery = buildSearchKeywords(query);
+function scoreHitRelevance(hit: SearchHit, userQuery: string): number {
+  const hay = `${hit.title} ${hit.source}`.toLowerCase();
+  const lowQ = userQuery.toLowerCase();
+  let score = 0;
+  if (/\b(india|indian|ssc|upsc|ibps|sbi|rrb|railway|nta|gate|neet|isro|drdo|psu|bhel|ongc|hal|noida|bengaluru|hyderabad|pune|delhi|mumbai|chennai)\b/.test(hay)) {
+    score += 6;
+  }
+  if (/\b(recruitment|vacancy|vacancies|hiring|openings|notification|apply|walk-in|apprentice|fresher|intern)\b/.test(hay)) {
+    score += 4;
+  }
+  if (/\b(bbc|uk|midwife|midwives|australia|australian|nbc4|texas|florida|nhs|migrant)\b/.test(hay) && !/\b(uk|australia|us)\b/.test(lowQ)) {
+    score -= 10;
+  }
+  if (/\b(scam|fake recruiter|rules|tips|how to answer)\b/.test(hay)) {
+    score -= 4;
+  }
+  return score;
+}
+
+async function fetchRssQuery(searchQuery: string): Promise<SearchHit[]> {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
     searchQuery
   )}&hl=en-IN&gl=IN&ceid=IN:en`;
@@ -125,14 +160,14 @@ async function searchRealtimeJobs(query: string): Promise<SearchHit[]> {
   try {
     const resp = await fetch(rssUrl, {
       headers: { "User-Agent": "FormFitJobAI/1.0" },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(5500),
     });
     if (!resp.ok) return [];
     const xml = await resp.text();
     const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
     const hits: SearchHit[] = [];
 
-    for (const item of items.slice(0, 7)) {
+    for (const item of items.slice(0, 10)) {
       const title = extractTag(item, "title");
       const url = extractTag(item, "link");
       const pubDate = extractTag(item, "pubDate");
@@ -147,20 +182,42 @@ async function searchRealtimeJobs(query: string): Promise<SearchHit[]> {
   }
 }
 
+async function searchRealtimeJobs(query: string): Promise<SearchHit[]> {
+  const queries = buildSearchQueries(query);
+  const batches = await Promise.all(queries.map(fetchRssQuery));
+  const seen = new Set<string>();
+  const combined: Array<{ hit: SearchHit; score: number }> = [];
+
+  for (const list of batches) {
+    for (const hit of list) {
+      const normTitle = hit.title.toLowerCase().slice(0, 48);
+      if (seen.has(normTitle)) continue;
+      seen.add(normTitle);
+      combined.push({ hit, score: scoreHitRelevance(hit, query) });
+    }
+  }
+
+  combined.sort((a, b) => b.score - a.score);
+  return combined
+    .filter((entry) => entry.score > -5)
+    .slice(0, 5)
+    .map((entry) => entry.hit);
+}
+
 const SYSTEM_PROMPT = `You are JOB AI, an expert real-time job research & document preparation agent inside FormFit India.
 Today's date (UTC): ${new Date().toISOString().slice(0, 10)}.
 
 Your capabilities:
 1) Real-time Job & Exam Research (ALL fields: Government SSC/UPSC/IBPS/SBI/RRB/State PSC/HSC, IT/Software, Engineering, Healthcare, Finance, Internships, Global Visas):
-   - Extract the best, clearest info from the LIVE WEB SEARCH RESULTS provided below: role/exam name, key eligibility/criteria, required document/photo/signature formats (pixels, KB, background), and clickable links to read/apply.
-   - Only cite URLs that appear in the provided search results or verified official domains (never invent fake URLs). Remind users to confirm deadlines on the official portal.
+   - Summarize specific relevant vacancies/hiring updates from LIVE INDIA WEB SEARCH RESULTS below, plus key eligibility criteria, typical application documents, and exact FormFit photo/signature specs (pixels, KB, format).
+   - Never copy long news.google.com URLs into JSON (the backend automatically attaches clickable news/portal link pills!). Put ONLY short official portal URLs under 80 chars (like https://ssc.gov.in/ or https://www.ncs.gov.in/) in "links", or leave "links": [].
 2) Live Website & Image Editor Control:
    - Whenever helpful or requested, emit actions to resize pixels, set Min/Max KB, crop/fit, zoom, pan, rotate, clean signature ink, load samples, inspect 100%, navigate, or download.
 
 Respond ONLY with valid JSON (no markdown fences) matching:
 {
-  "reply": "Clear structured answer with bullet points for jobs, eligibility/document criteria, and photo/signature requirements.",
-  "links": [{"title": "Short link label", "url": "https://..."}],
+  "reply": "Clear structured answer with crisp bullet points for vacancies/hiring, eligibility & document criteria, and photo/signature dimensions.",
+  "links": [],
   "actions": [ ...optional editor actions... ]
 }
 
@@ -294,11 +351,11 @@ export async function handler(event: HttpEvent) {
 
   const searchContext =
     searchHits.length > 0
-      ? `\nLIVE GOOGLE WEB SEARCH RESULTS:\n${searchHits
-          .slice(0, 4)
+      ? `\nLIVE INDIA WEB SEARCH RESULTS (links auto-attached by backend—do NOT echo long URLs):\n${searchHits
+          .slice(0, 5)
           .map(
             (h, idx) =>
-              `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate}) -> ${h.url}`
+              `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate})`
           )
           .join("\n")}`
       : "";
@@ -331,14 +388,14 @@ export async function handler(event: HttpEvent) {
       url: SANDBASE_URL,
       key: sandbaseKey,
       model: SANDBASE_MODEL,
-      maxTokens: 1200,
+      maxTokens: 2048,
       timeoutMs: 10000,
     });
     candidates.push({
       url: SANDBASE_URL,
       key: sandbaseKey,
       model: "deepseek/deepseek-v4.1-flash",
-      maxTokens: 1200,
+      maxTokens: 2048,
       timeoutMs: 15000,
     });
   }
@@ -347,7 +404,7 @@ export async function handler(event: HttpEvent) {
       url: NVIDIA_URL,
       key: nvidiaKey,
       model: FAST_EDITOR_MODEL,
-      maxTokens: 1024,
+      maxTokens: 1536,
       timeoutMs: 18000,
     });
   }
@@ -356,7 +413,7 @@ export async function handler(event: HttpEvent) {
       url: SANDBASE_URL,
       key: sandbaseKey,
       model: SANDBASE_MODEL,
-      maxTokens: 1200,
+      maxTokens: 2048,
       timeoutMs: 22000,
     });
   }

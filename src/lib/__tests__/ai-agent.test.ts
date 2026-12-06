@@ -67,4 +67,20 @@ describe("AI agent action sanitization & local fallback", () => {
       patch: { width: 240, height: 240, minKb: 20, maxKb: 50, zoom: 1.35, rotation: 90 },
     });
   });
+
+  it("recovers clean reply and actions from truncated cloud JSON without leaking raw JSON", () => {
+    const truncated = `{
+  "reply": "• Top India openings updated cleanly.\\n• Photo: 200x230 px JPEG.",
+  "actions": [{"type":"apply_preset","presetId":"photo-upsc-ssc"}],
+  "links": [{"title":"Cut off link","url":"https://news.google.com/rss/articles/CBMiTRUNCA`;
+
+    const parsed = parseAgentJsonPayload(truncated, "cloud", "JOB AI", [
+      { title: "SSC Official Portal", url: "https://ssc.gov.in/" },
+    ]);
+
+    expect(parsed.reply).toBe("• Top India openings updated cleanly.\n• Photo: 200x230 px JPEG.");
+    expect(parsed.reply).not.toContain('"links"');
+    expect(parsed.actions).toEqual([{ type: "apply_preset", presetId: "photo-upsc-ssc" }]);
+    expect(parsed.links).toEqual([{ title: "SSC Official Portal", url: "https://ssc.gov.in/" }]);
+  });
 });

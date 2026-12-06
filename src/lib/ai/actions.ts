@@ -391,6 +391,40 @@ function extractFirstJsonObject(text: string): string {
   return text;
 }
 
+function tryExtractPartialReply(text: string): string | null {
+  const m = text.match(/"reply"\s*:\s*"((?:\\.|[^"\\])*)"/);
+  if (!m) return null;
+  try {
+    const decoded = JSON.parse(`"${m[1]}"`) as string;
+    return decoded.trim() || null;
+  } catch {
+    return m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').trim() || null;
+  }
+}
+
+function tryExtractPartialActions(text: string): AgentAction[] {
+  const m = text.match(/"actions"\s*:\s*(\[[\s\S]*?\])/);
+  if (!m) return [];
+  try {
+    return sanitizeActions(JSON.parse(m[1]));
+  } catch {
+    return [];
+  }
+}
+
+function dedupeLinks(primary: AgentLink[], secondary: AgentLink[]): AgentLink[] {
+  const out: AgentLink[] = [];
+  const seen = new Set<string>();
+  for (const item of [...primary, ...secondary]) {
+    const key = item.url.replace(/\/+$/, "").toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 export function parseAgentJsonPayload(
   rawText: string,
   source: "cloud" | "local" = "cloud",
@@ -418,12 +452,17 @@ export function parseAgentJsonPayload(
         : "Updated your workspace settings.";
     const actions = sanitizeActions(parsed.actions);
     const parsedLinks = sanitizeLinks(parsed.links);
-    const links = parsedLinks.length > 0 ? parsedLinks : sanitizeLinks(fallbackLinks);
+    const links = dedupeLinks(parsedLinks, sanitizeLinks(fallbackLinks));
     return { reply, actions, links, source, model };
   } catch {
+    const recoveredReply = tryExtractPartialReply(trimmed);
+    const recoveredActions = tryExtractPartialActions(trimmed);
     return {
-      reply: trimmed || "Could not parse assistant response.",
-      actions: [],
+      reply:
+        recoveredReply ||
+        trimmed ||
+        "Could not parse assistant response.",
+      actions: recoveredActions,
       links: sanitizeLinks(fallbackLinks),
       source,
       model,

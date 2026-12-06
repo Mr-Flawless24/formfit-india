@@ -69,24 +69,59 @@ function getOfficialPortalLinks(query) {
   return links.slice(0, 4);
 }
 
-function buildSearchKeywords(query) {
+function buildSearchQueries(query) {
+  const low = query.toLowerCase();
+  const isForeign =
+    /\b(uk|usa|us visa|america|canada|australia|schengen|europe|dubai|germany)\b/.test(low);
   const stop = new Set([
     "latest", "new", "find", "search", "google", "give", "me", "tell", "what", "which",
     "are", "the", "for", "and", "or", "with", "in", "on", "to", "of", "all", "any",
     "eligibility", "criteria", "document", "documents", "apply", "link", "links",
     "set", "preset", "photo", "signature", "resize", "crop", "zoom", "please", "best",
+    "upcoming", "current", "real", "realtime", "today", "fields", "field",
   ]);
-  const words = query
-    .toLowerCase()
+  const words = low
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length > 1 && !stop.has(w));
-  const core = words.slice(0, 5).join(" ");
-  return core ? `${core} recruitment jobs` : "India government IT jobs recruitment";
+
+  const wantsGovt = /\b(govt|government|ssc|upsc|ibps|sbi|rrb|railway|psc|defence|police|psu)\b/.test(low);
+  const wantsIt = /\b(it|software|tech|developer|engineer|engineering|coding|data|fresher|internship)\b/.test(low);
+
+  if (!isForeign && ((wantsGovt && wantsIt) || words.length <= 2)) {
+    return [
+      "India SSC UPSC IBPS RRB railway govt recruitment 2026 vacancy notification apply",
+      "India IT software engineer fresher hiring jobs 2026 careers",
+    ];
+  }
+
+  const core = words.filter((w) => w !== "india" && w !== "jobs" && w !== "job").slice(0, 5).join(" ");
+  if (isForeign) {
+    return [`${core || "visa"} official application jobs 2026`];
+  }
+  return [`${core || "government"} India recruitment 2026 vacancy notification apply`];
 }
 
-async function searchRealtimeJobs(query) {
-  const searchQuery = buildSearchKeywords(query);
+function scoreHitRelevance(hit, userQuery) {
+  const hay = `${hit.title} ${hit.source}`.toLowerCase();
+  const lowQ = userQuery.toLowerCase();
+  let score = 0;
+  if (/\b(india|indian|ssc|upsc|ibps|sbi|rrb|railway|nta|gate|neet|isro|drdo|psu|bhel|ongc|hal|noida|bengaluru|hyderabad|pune|delhi|mumbai|chennai)\b/.test(hay)) {
+    score += 6;
+  }
+  if (/\b(recruitment|vacancy|vacancies|hiring|openings|notification|apply|walk-in|apprentice|fresher|intern)\b/.test(hay)) {
+    score += 4;
+  }
+  if (/\b(bbc|uk|midwife|midwives|australia|australian|nbc4|texas|florida|nhs|migrant)\b/.test(hay) && !/\b(uk|australia|us)\b/.test(lowQ)) {
+    score -= 10;
+  }
+  if (/\b(scam|fake recruiter|rules|tips|how to answer)\b/.test(hay)) {
+    score -= 4;
+  }
+  return score;
+}
+
+async function fetchRssQuery(searchQuery) {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(
     searchQuery
   )}&hl=en-IN&gl=IN&ceid=IN:en`;
@@ -94,13 +129,13 @@ async function searchRealtimeJobs(query) {
   try {
     const resp = await fetch(rssUrl, {
       headers: { "User-Agent": "FormFitJobAI/1.0" },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(5500),
     });
     if (!resp.ok) return [];
     const xml = await resp.text();
     const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
     const hits = [];
-    for (const item of items.slice(0, 7)) {
+    for (const item of items.slice(0, 10)) {
       const title = extractTag(item, "title");
       const url = extractTag(item, "link");
       const pubDate = extractTag(item, "pubDate");
@@ -115,13 +150,35 @@ async function searchRealtimeJobs(query) {
   }
 }
 
+async function searchRealtimeJobs(query) {
+  const queries = buildSearchQueries(query);
+  const batches = await Promise.all(queries.map(fetchRssQuery));
+  const seen = new Set();
+  const combined = [];
+  for (const list of batches) {
+    for (const hit of list) {
+      const normTitle = hit.title.toLowerCase().slice(0, 48);
+      if (seen.has(normTitle)) continue;
+      seen.add(normTitle);
+      combined.push({ hit, score: scoreHitRelevance(hit, query) });
+    }
+  }
+  combined.sort((a, b) => b.score - a.score);
+  return combined
+    .filter((entry) => entry.score > -5)
+    .slice(0, 5)
+    .map((entry) => entry.hit);
+}
+
 const SYSTEM_PROMPT = `You are JOB AI, an expert real-time job research & document preparation agent inside FormFit India.
 Today's date (UTC): ${new Date().toISOString().slice(0, 10)}.
 
+Never copy long news.google.com URLs into JSON (the backend automatically attaches clickable news/portal link pills!). Put ONLY short official portal URLs under 80 chars in "links", or leave "links": [].
+
 Respond ONLY with valid JSON (no markdown fences) matching:
 {
-  "reply": "Clear structured answer with bullet points for jobs, eligibility/document criteria, and photo/signature requirements.",
-  "links": [{"title": "Short link label", "url": "https://..."}],
+  "reply": "Clear structured answer with crisp bullet points for vacancies/hiring, eligibility & document criteria, and photo/signature requirements.",
+  "links": [],
   "actions": [ ...optional editor actions... ]
 }
 
@@ -187,9 +244,9 @@ const server = http.createServer(async (req, res) => {
 
     const searchContext =
       searchHits.length > 0
-        ? `\nLIVE GOOGLE WEB SEARCH RESULTS:\n${searchHits
-            .slice(0, 4)
-            .map((h, idx) => `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate}) -> ${h.url}`)
+        ? `\nLIVE INDIA WEB SEARCH RESULTS (links auto-attached by backend—do NOT echo long URLs):\n${searchHits
+            .slice(0, 5)
+            .map((h, idx) => `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate})`)
             .join("\n")}`
         : "";
     const ctxText = parsed.context
@@ -203,14 +260,14 @@ const server = http.createServer(async (req, res) => {
 
     const candidates = [];
     if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 1200, timeoutMs: 10000 });
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 1200, timeoutMs: 15000 });
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 10000 });
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000 });
     }
     if (nvidiaKey) {
-      candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1024, timeoutMs: 18000 });
+      candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 18000 });
     }
     if (sandbaseKey && !isJobSearch && nvidiaKey) {
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 1200, timeoutMs: 22000 });
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 22000 });
     }
 
     const sysPrompt =
