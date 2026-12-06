@@ -143,12 +143,19 @@ test.describe("FormFit India static app", () => {
     expect((await manifest.json()).name).toBe("FormFit India");
   });
 
-  test("Ask AI Assistant answers exam queries and controls editor live", async ({ page }) => {
+  test("Ask AI Assistant answers exam queries in Job AI tab and controls editor in Editor AI tab", async ({
+    page,
+  }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Ask AI Assistant" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
     await expect(dialog).toBeVisible();
+
+    const jobTab = dialog.getByRole("tab", { name: /Job AI Assistant/i });
+    const editorTab = dialog.getByRole("tab", { name: /Editor AI/i });
+    await expect(jobTab).toHaveAttribute("aria-selected", "true");
+    await expect(dialog).toContainText(/Powered by DeepSeek/i);
 
     const input = page.getByLabel("Ask AI Assistant prompt");
     await input.fill("Which exams are coming and what formats?");
@@ -157,6 +164,8 @@ test.describe("FormFit India static app", () => {
     await expect(dialog).toContainText(/IBPS/i);
     await expect(dialog.getByRole("link", { name: /SSC Official Portal/i })).toBeVisible();
 
+    await editorTab.click();
+    await expect(editorTab).toHaveAttribute("aria-selected", "true");
     await input.fill("Set 600x600 under 240 kb zoom 150% rotate");
     await page.getByRole("button", { name: "Send" }).click();
 
@@ -166,7 +175,7 @@ test.describe("FormFit India static app", () => {
     await expect(page.getByRole("button", { name: /Rotate 90° \(90°\)/i })).toBeVisible();
   });
 
-  test("16:9 multi-image workspace classifies photo + signature, lets JOB AI resize/arrange, and downloads", async ({
+  test("16:9 multi-image workspace classifies photo + signature, lets Editor AI resize/arrange, and downloads", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -184,10 +193,14 @@ test.describe("FormFit India static app", () => {
     await expect(page.getByRole("button", { name: /Passport Photo \(sample-photo\.png/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Signature \(sample-signature\.png/i })).toBeVisible();
 
-    // Ask JOB AI on the workspace to resize photo, set max kb, and arrange
-    await page.getByRole("button", { name: "Ask JOB AI to Edit" }).click();
+    // Ask Editor AI on the workspace to resize photo, set max kb, and arrange
+    await page.getByRole("button", { name: "Ask Editor AI" }).click();
     const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("tab", { name: /Editor AI/i })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
 
     const input = page.getByLabel("Ask AI Assistant prompt");
     await input.fill("Set photo width 300x345, signature below photo, under 120 kb");

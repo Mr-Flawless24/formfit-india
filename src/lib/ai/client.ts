@@ -50,8 +50,10 @@ export async function askFormFitAgent(params: {
   messages: ChatMessage[];
   context: AgentContextSnapshot;
   endpoint?: string;
+  mode?: "job" | "editor";
 }): Promise<AgentResponse> {
   const endpoint = params.endpoint ?? resolveAiEndpoint();
+  const mode = params.mode ?? "job";
   const latestUserText =
     [...params.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
@@ -66,6 +68,7 @@ export async function askFormFitAgent(params: {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        mode,
         messages: params.messages.slice(-8),
         context: params.context,
       }),
@@ -96,13 +99,18 @@ export async function askFormFitAgent(params: {
           links: serverLinks,
         }),
         "cloud",
-        "JOB AI",
+        mode === "job" ? "DeepSeek" : "Editor AI",
         serverLinks
       );
     }
 
     if (typeof data.raw === "string") {
-      return parseAgentJsonPayload(data.raw, "cloud", "JOB AI", serverLinks);
+      return parseAgentJsonPayload(
+        data.raw,
+        "cloud",
+        mode === "job" ? "DeepSeek" : "Editor AI",
+        serverLinks
+      );
     }
 
     return runLocalAgentFallback(latestUserText, params.context);
@@ -110,7 +118,7 @@ export async function askFormFitAgent(params: {
     const fallback = runLocalAgentFallback(latestUserText, params.context);
     return {
       ...fallback,
-      reply: `${fallback.reply}\n\n_(Live web search endpoint unreachable right now—answered using built-in JOB AI mode.)_`,
+      reply: `${fallback.reply}\n\n_(Live AI endpoint unreachable right now—answered using built-in offline mode.)_`,
     };
   }
 }

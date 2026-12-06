@@ -8,7 +8,7 @@ import {
   setCustomAiEndpoint,
   type ChatMessage,
 } from "@/lib/ai/client";
-import { useAgentBridge } from "./AgentBridgeContext";
+import { type AiTabMode, useAgentBridge } from "./AgentBridgeContext";
 
 interface UiMessage extends ChatMessage {
   id: string;
@@ -17,14 +17,19 @@ interface UiMessage extends ChatMessage {
   modelTag?: string;
 }
 
-const QUICK_PROMPTS = [
+const JOB_QUICK_PROMPTS = [
   "Latest govt & IT jobs in India + apply links",
   "Upcoming SSC, Banking & Railway jobs & photo criteria",
   "Latest software / engineering jobs & eligibility",
+  "UPSC & GATE upcoming notification + document rules",
+];
+
+const EDITOR_QUICK_PROMPTS = [
   "Open 16:9 workspace & add photo + signature below",
   "Set SSC CGL photo 200x230 px 20-50 KB",
   "Set IBPS Left Thumb Impression 240x240 px",
   "Load sample portrait, zoom 135%, rotate 90",
+  "Resize photo 300x345, signature below, download 16:9",
 ];
 
 export function AiLogoIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -39,16 +44,25 @@ export function AiLogoIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+const WELCOME_JOB: UiMessage = {
+  id: "welcome-job",
+  role: "assistant",
+  content:
+    "Hi! I'm your Job AI Assistant (Powered by DeepSeek). Ask me to search real-time latest Govt, SSC, UPSC, Banking, Railway & IT/Engineering jobs with eligibility, document criteria & official apply links.",
+};
+
+const WELCOME_EDITOR: UiMessage = {
+  id: "welcome-editor",
+  role: "assistant",
+  content:
+    "Hi! I'm Editor AI. Tell me to resize pixels, compress to Min/Max KB, crop, zoom, rotate, enhance signature ink, combine Photo + Signature on the 16:9 workspace, or download directly.",
+};
+
 export function AskAiAssistant() {
-  const { open, setOpen, getContextSnapshot, executeActions } = useAgentBridge();
-  const [messages, setMessages] = useState<UiMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content:
-        "Hi! I'm your FormFit Job & Form Assistant (Powered by JOB AI). Ask me to search real-time latest jobs in any field with eligibility, document criteria & apply links—or tell me to resize, crop, zoom, rotate, or download your photo/signature directly.",
-    },
-  ]);
+  const { open, setOpen, activeTab, setActiveTab, getContextSnapshot, executeActions } =
+    useAgentBridge();
+  const [jobMessages, setJobMessages] = useState<UiMessage[]>([WELCOME_JOB]);
+  const [editorMessages, setEditorMessages] = useState<UiMessage[]>([WELCOME_EDITOR]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -57,6 +71,9 @@ export function AskAiAssistant() {
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const activeMessages = activeTab === "job" ? jobMessages : editorMessages;
+  const activePrompts = activeTab === "job" ? JOB_QUICK_PROMPTS : EDITOR_QUICK_PROMPTS;
 
   useEffect(() => {
     const resolved = resolveAiEndpoint();
@@ -69,7 +86,7 @@ export function AskAiAssistant() {
       listEndRef.current?.scrollIntoView({ behavior: "smooth" });
       window.setTimeout(() => inputRef.current?.focus(), 60);
     }
-  }, [open, messages]);
+  }, [open, activeTab, jobMessages, editorMessages]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -79,41 +96,59 @@ export function AskAiAssistant() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
-  const sendPrompt = async (promptText: string) => {
+  const appendMessage = (tab: AiTabMode, msg: UiMessage) => {
+    if (tab === "job") {
+      setJobMessages((prev) => [...prev, msg]);
+    } else {
+      setEditorMessages((prev) => [...prev, msg]);
+    }
+  };
+
+  const sendPrompt = async (promptText: string, explicitTab?: AiTabMode) => {
     const clean = promptText.trim();
     if (!clean || loading) return;
+
+    const tab = explicitTab ?? activeTab;
+    const baseHistory = tab === "job" ? jobMessages : editorMessages;
 
     const userMsg: UiMessage = {
       id: `u-${Date.now()}`,
       role: "user",
       content: clean,
     };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const nextHistory = [...baseHistory, userMsg];
+    if (tab === "job") setJobMessages(nextHistory);
+    else setEditorMessages(nextHistory);
+
     setInput("");
     setLoading(true);
 
     try {
       const ctx = getContextSnapshot();
       const res = await askFormFitAgent({
+        mode: tab,
         messages: nextHistory
-          .filter((m) => m.id !== "welcome")
+          .filter((m) => !m.id.startsWith("welcome-"))
           .map((m) => ({ role: m.role, content: m.content })),
         context: ctx,
       });
 
       const applied = executeActions(res.actions);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: res.reply,
-          appliedActions: applied,
-          links: res.links,
-          modelTag: res.source === "cloud" ? "Powered by JOB AI" : "Powered by JOB AI (Local)",
-        },
-      ]);
+      appendMessage(tab, {
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        content: res.reply,
+        appliedActions: applied,
+        links: res.links,
+        modelTag:
+          tab === "job"
+            ? res.source === "cloud"
+              ? "Job AI Assistant • Powered by DeepSeek"
+              : "Job AI Assistant • Powered by DeepSeek (Local)"
+            : res.source === "cloud"
+            ? "Editor AI • Instant Workspace Control"
+            : "Editor AI (Local)",
+      });
     } finally {
       setLoading(false);
     }
@@ -127,7 +162,7 @@ export function AskAiAssistant() {
 
   return (
     <>
-      {/* Floating compact Ask JOB AI button */}
+      {/* Floating compact AI launcher button */}
       {!open && (
         <button
           type="button"
@@ -136,47 +171,93 @@ export function AskAiAssistant() {
           className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-indigo px-4 py-2.5 text-xs font-semibold text-white shadow-lg ring-2 ring-white/80 transition hover:bg-indigo-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo focus-visible:ring-offset-2"
         >
           <AiLogoIcon className="h-4 w-4 text-amber-300" />
-          <span>Ask JOB AI</span>
+          <span>Job &amp; Editor AI</span>
         </button>
       )}
 
-      {/* Slide-over Agentic AI Drawer */}
+      {/* Slide-over Dual-Tab AI Drawer */}
       {open && (
         <aside
           role="dialog"
           aria-label="Ask AI Assistant"
-          className="fixed bottom-4 right-4 z-50 flex h-[min(580px,84vh)] w-[min(430px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl"
+          className="fixed bottom-4 right-4 z-50 flex h-[min(600px,85vh)] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 bg-indigo px-4 py-3 text-white">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
-                <AiLogoIcon className="h-4 w-4 text-amber-300" />
-              </span>
-              <div className="leading-tight">
-                <p className="text-sm font-bold">Job &amp; Form Assistant</p>
-                <p className="text-[11px] text-indigo-100">
-                  Powered by JOB AI{activeEndpoint ? " • Live Search Connected" : ""}
-                </p>
+          <div className="bg-indigo px-4 pt-3 pb-2.5 text-white">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
+                  <AiLogoIcon className="h-4 w-4 text-amber-300" />
+                </span>
+                <div className="leading-tight">
+                  <p className="text-sm font-bold">
+                    {activeTab === "job" ? "Job AI Assistant" : "Editor AI"}
+                  </p>
+                  <p className="text-[11px] text-indigo-100">
+                    {activeTab === "job"
+                      ? `Powered by DeepSeek${activeEndpoint ? " • Live Search Connected" : ""}`
+                      : `Resize, Compress KB & 16:9 Sheet Control`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowSettings((v) => !v)}
+                  aria-label="AI endpoint settings"
+                  className="rounded-lg px-2 py-1 text-[11px] font-medium text-indigo-100 hover:bg-white/15"
+                >
+                  API
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close AI assistant"
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-white hover:bg-white/15"
+                >
+                  ×
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            {/* Separate Tabs: Job AI Assistant (DeepSeek) vs Editor AI */}
+            <div
+              role="tablist"
+              aria-label="AI Assistant Mode"
+              className="mt-2.5 grid grid-cols-2 gap-1.5 rounded-xl bg-white/10 p-1"
+            >
               <button
                 type="button"
-                onClick={() => setShowSettings((v) => !v)}
-                aria-label="AI endpoint settings"
-                className="rounded-lg px-2 py-1 text-[11px] font-medium text-indigo-100 hover:bg-white/15"
+                role="tab"
+                aria-selected={activeTab === "job"}
+                onClick={() => setActiveTab("job")}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  activeTab === "job"
+                    ? "bg-white text-indigo-deep shadow-sm"
+                    : "text-indigo-100 hover:bg-white/10 hover:text-white"
+                }`}
               >
-                API
+                Job AI Assistant
+                <span className="block text-[9px] font-normal opacity-80">
+                  Powered by DeepSeek
+                </span>
               </button>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close AI assistant"
-                className="rounded-lg px-2 py-1 text-sm font-bold text-white hover:bg-white/15"
+                role="tab"
+                aria-selected={activeTab === "editor"}
+                onClick={() => setActiveTab("editor")}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                  activeTab === "editor"
+                    ? "bg-white text-indigo-deep shadow-sm"
+                    : "text-indigo-100 hover:bg-white/10 hover:text-white"
+                }`}
               >
-                ×
+                Editor AI
+                <span className="block text-[9px] font-normal opacity-80">
+                  Resize, KB &amp; 16:9 Edits
+                </span>
               </button>
             </div>
           </div>
@@ -185,7 +266,7 @@ export function AskAiAssistant() {
           {showSettings && (
             <div className="border-b border-stone-200 bg-canvas p-3 text-xs">
               <label htmlFor="ai-endpoint-input" className="block font-semibold text-ink">
-                JOB AI Endpoint URL (optional)
+                AI Endpoint URL (optional)
               </label>
               <p className="mt-0.5 text-[11px] text-inksoft">
                 Set your AWS Lambda / API Gateway URL or local `http://127.0.0.1:3001/v1/ai`.
@@ -213,7 +294,7 @@ export function AskAiAssistant() {
 
           {/* Messages */}
           <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/50 p-3.5 text-xs">
-            {messages.map((m) => (
+            {activeMessages.map((m) => (
               <div
                 key={m.id}
                 className={`flex flex-col ${
@@ -269,15 +350,17 @@ export function AskAiAssistant() {
 
             {loading && (
               <div className="inline-block rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-inksoft">
-                Searching latest updates &amp; preparing workspace...
+                {activeTab === "job"
+                  ? "Searching live jobs with DeepSeek..."
+                  : "Applying live workspace edits..."}
               </div>
             )}
             <div ref={listEndRef} />
           </div>
 
-          {/* Quick prompts */}
+          {/* Quick prompts per tab */}
           <div className="flex gap-1.5 overflow-x-auto border-t border-stone-200 bg-white px-3 py-2">
-            {QUICK_PROMPTS.map((qp) => (
+            {activePrompts.map((qp) => (
               <button
                 key={qp}
                 type="button"
@@ -303,7 +386,11 @@ export function AskAiAssistant() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Search latest jobs, criteria, or command resize/crop..."
+              placeholder={
+                activeTab === "job"
+                  ? "Search latest govt/IT jobs, eligibility, criteria..."
+                  : "Command resize px, KB, crop, zoom, 16:9 sheet, download..."
+              }
               aria-label="Ask AI Assistant prompt"
               className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />

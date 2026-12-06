@@ -238,7 +238,9 @@ const server = http.createServer(async (req, res) => {
     const parsed = JSON.parse(body);
     const msgs = Array.isArray(parsed.messages) ? parsed.messages.slice(-8) : [];
     const latestUser = [...msgs].reverse().find((m) => m?.role === "user")?.content || "";
-    const isJobSearch = needsRealtimeSearch(latestUser);
+    const reqMode = parsed.mode === "editor" ? "editor" : parsed.mode === "job" ? "job" : "auto";
+    const isJobSearch =
+      reqMode === "job" ? true : reqMode === "editor" ? false : needsRealtimeSearch(latestUser);
     const searchHits = isJobSearch ? await searchRealtimeJobs(latestUser) : [];
     const portalLinks = isJobSearch ? getOfficialPortalLinks(latestUser) : [];
 
@@ -252,6 +254,12 @@ const server = http.createServer(async (req, res) => {
     const ctxText = parsed.context
       ? `\nLive Editor Context:${JSON.stringify(parsed.context).slice(0, 800)}`
       : "";
+    const modeHint =
+      reqMode === "job"
+        ? "\nActive Tab: Job AI Assistant (DeepSeek). Focus on real-time vacancies, eligibility, documents & apply links."
+        : reqMode === "editor"
+        ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace edits (resize, Min/Max KB, crop, zoom, rotate, download)."
+        : "";
 
     const fallbackLinks = [
       ...portalLinks,
@@ -259,19 +267,30 @@ const server = http.createServer(async (req, res) => {
     ];
 
     const candidates = [];
-    if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 10000 });
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000 });
-    }
-    if (nvidiaKey) {
-      candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 18000 });
-    }
-    if (sandbaseKey && !isJobSearch && nvidiaKey) {
-      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 22000 });
+    if (reqMode === "editor") {
+      if (nvidiaKey) {
+        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 15000 });
+      }
+      if (sandbaseKey) {
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 12000 });
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000 });
+      }
+    } else {
+      if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 10000 });
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000 });
+      }
+      if (nvidiaKey) {
+        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 18000 });
+      }
+      if (sandbaseKey && !isJobSearch && nvidiaKey) {
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 22000 });
+      }
     }
 
     const sysPrompt =
       SYSTEM_PROMPT +
+      modeHint +
       "\nKeep reply concise (max 5 crisp bullets, under 150 words)." +
       searchContext +
       ctxText;

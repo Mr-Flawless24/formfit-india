@@ -36,9 +36,13 @@ export function consumePendingSheetActions(): AgentAction[] {
   }
 }
 
+export type AiTabMode = "job" | "editor";
+
 interface AgentBridgeValue {
   open: boolean;
   setOpen: (open: boolean) => void;
+  activeTab: AiTabMode;
+  setActiveTab: (tab: AiTabMode) => void;
   registerEditor: (controller: EditorController | null) => void;
   registerSheet: (controller: SheetController | null) => void;
   getContextSnapshot: () => AgentContextSnapshot;
@@ -51,6 +55,7 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname() || "/";
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<AiTabMode>("job");
   const controllerRef = useRef<EditorController | null>(null);
   const sheetControllerRef = useRef<SheetController | null>(null);
 
@@ -160,6 +165,8 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
       value={{
         open,
         setOpen,
+        activeTab,
+        setActiveTab,
         registerEditor,
         registerSheet,
         getContextSnapshot,

@@ -301,7 +301,7 @@ export async function handler(event: HttpEvent) {
     };
   }
 
-  let bodyJson: { messages?: Array<{ role: string; content: string }>; context?: unknown };
+  let bodyJson: { mode?: string; messages?: Array<{ role: string; content: string }>; context?: unknown };
   try {
     const raw = event.isBase64Encoded
       ? Buffer.from(event.body, "base64").toString("utf8")
@@ -345,7 +345,9 @@ export async function handler(event: HttpEvent) {
   const latestUserText =
     [...userMessages].reverse().find((m) => m.role === "user")?.content || "";
 
-  const isJobSearch = needsRealtimeSearch(latestUserText);
+  const reqMode = bodyJson.mode === "editor" ? "editor" : bodyJson.mode === "job" ? "job" : "auto";
+  const isJobSearch =
+    reqMode === "job" ? true : reqMode === "editor" ? false : needsRealtimeSearch(latestUserText);
   const searchHits = isJobSearch ? await searchRealtimeJobs(latestUserText) : [];
   const portalLinks = isJobSearch ? getOfficialPortalLinks(latestUserText) : [];
 
@@ -364,11 +366,19 @@ export async function handler(event: HttpEvent) {
     ? `\nLive Editor Context:${JSON.stringify(bodyJson.context).slice(0, 800)}`
     : "";
 
+  const modeHint =
+    reqMode === "job"
+      ? "\nActive Tab: Job AI Assistant (DeepSeek). Focus on real-time vacancies, eligibility, documents & apply links. Only emit editor actions if explicitly asked."
+      : reqMode === "editor"
+      ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace actions (resize pixels, Min/Max KB, crop/fit, zoom, rotate, signature ink, arrange layers, download)."
+      : "";
+
   const fullMessages = [
     {
       role: "system",
       content:
         SYSTEM_PROMPT +
+        modeHint +
         "\nKeep reply concise (max 5 crisp bullets, under 150 words)." +
         searchContext +
         ctxSummary,
@@ -381,41 +391,69 @@ export async function handler(event: HttpEvent) {
     ...searchHits.slice(0, 4).map((h) => ({ title: h.title.slice(0, 75), url: h.url })),
   ];
 
-  // Route heavy/job queries to Sandbase DeepSeek v4.1 Flash (:free first, fast fallback if busy)
+  // Route Job AI strictly to Sandbase DeepSeek; Editor AI prefers fast action model when available
   const candidates: Array<{ url: string; key: string; model: string; maxTokens: number; timeoutMs: number }> = [];
-  if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
-    candidates.push({
-      url: SANDBASE_URL,
-      key: sandbaseKey,
-      model: SANDBASE_MODEL,
-      maxTokens: 2048,
-      timeoutMs: 10000,
-    });
-    candidates.push({
-      url: SANDBASE_URL,
-      key: sandbaseKey,
-      model: "deepseek/deepseek-v4.1-flash",
-      maxTokens: 2048,
-      timeoutMs: 15000,
-    });
-  }
-  if (nvidiaKey) {
-    candidates.push({
-      url: NVIDIA_URL,
-      key: nvidiaKey,
-      model: FAST_EDITOR_MODEL,
-      maxTokens: 1536,
-      timeoutMs: 18000,
-    });
-  }
-  if (sandbaseKey && !isJobSearch && nvidiaKey) {
-    candidates.push({
-      url: SANDBASE_URL,
-      key: sandbaseKey,
-      model: SANDBASE_MODEL,
-      maxTokens: 2048,
-      timeoutMs: 22000,
-    });
+  if (reqMode === "editor") {
+    if (nvidiaKey) {
+      candidates.push({
+        url: NVIDIA_URL,
+        key: nvidiaKey,
+        model: FAST_EDITOR_MODEL,
+        maxTokens: 1536,
+        timeoutMs: 15000,
+      });
+    }
+    if (sandbaseKey) {
+      candidates.push({
+        url: SANDBASE_URL,
+        key: sandbaseKey,
+        model: SANDBASE_MODEL,
+        maxTokens: 2048,
+        timeoutMs: 12000,
+      });
+      candidates.push({
+        url: SANDBASE_URL,
+        key: sandbaseKey,
+        model: "deepseek/deepseek-v4.1-flash",
+        maxTokens: 2048,
+        timeoutMs: 15000,
+      });
+    }
+  } else {
+    if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
+      candidates.push({
+        url: SANDBASE_URL,
+        key: sandbaseKey,
+        model: SANDBASE_MODEL,
+        maxTokens: 2048,
+        timeoutMs: 10000,
+      });
+      candidates.push({
+        url: SANDBASE_URL,
+        key: sandbaseKey,
+        model: "deepseek/deepseek-v4.1-flash",
+        maxTokens: 2048,
+        timeoutMs: 15000,
+      });
+    }
+    if (nvidiaKey) {
+      candidates.push({
+        url: NVIDIA_URL,
+        key: nvidiaKey,
+        model: FAST_EDITOR_MODEL,
+        maxTokens: 1536,
+        timeoutMs: 18000,
+      });
+    }
+    if (sandbaseKey && !isJobSearch && nvidiaKey) {
+      candidates.push({
+        url: SANDBASE_URL,
+        key: sandbaseKey,
+        model: SANDBASE_MODEL,
+        maxTokens: 2048,
+        timeoutMs: 22000,
+      });
+    }
   }
 
   let lastStatus = 504;

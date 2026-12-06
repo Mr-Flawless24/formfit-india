@@ -61,7 +61,7 @@ export function SheetWorkspaceApp() {
   const stateRef = useRef({ layers, selectedId, exportSettings, output });
   stateRef.current = { layers, selectedId, exportSettings, output };
 
-  const { registerSheet, setOpen: setAiOpen } = useAgentBridge();
+  const { registerSheet, setOpen: setAiOpen, setActiveTab } = useAgentBridge();
 
   useEffect(() => {
     return () => {
@@ -447,10 +447,13 @@ export function SheetWorkspaceApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setAiOpen(true)}
+                onClick={() => {
+                  setActiveTab("editor");
+                  setAiOpen(true);
+                }}
                 className="rounded-xl border border-indigo/30 bg-indigo-soft px-3 py-2 text-xs font-semibold text-indigo-deep hover:bg-indigo hover:text-white"
               >
-                Ask JOB AI to Edit
+                Ask Editor AI
               </button>
             </div>
 
