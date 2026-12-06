@@ -256,9 +256,9 @@ const server = http.createServer(async (req, res) => {
       : "";
     const modeHint =
       reqMode === "job"
-        ? "\nActive Tab: Job AI Assistant (DeepSeek). Focus on real-time vacancies, eligibility, documents & apply links."
+        ? "\nActive Tab: Job AI Assistant. Focus on real-time vacancies, eligibility, documents & apply links. Never mention DeepSeek or any underlying AI model name."
         : reqMode === "editor"
-        ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace edits (resize, Min/Max KB, crop, zoom, rotate, download)."
+        ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace edits (resize, Min/Max KB, crop, zoom, rotate, download). Never mention any underlying AI model name."
         : "";
 
     const fallbackLinks = [

@@ -48,7 +48,7 @@ const WELCOME_JOB: UiMessage = {
   id: "welcome-job",
   role: "assistant",
   content:
-    "Hi! I'm your Job AI Assistant (Powered by DeepSeek). Ask me to search real-time latest Govt, SSC, UPSC, Banking, Railway & IT/Engineering jobs with eligibility, document criteria & official apply links.",
+    "Hi! I'm your Job AI Assistant. Ask me to search real-time latest Govt, SSC, UPSC, Banking, Railway & IT/Engineering jobs with eligibility, document criteria & official apply links.",
 };
 
 const WELCOME_EDITOR: UiMessage = {
@@ -143,8 +143,8 @@ export function AskAiAssistant() {
         modelTag:
           tab === "job"
             ? res.source === "cloud"
-              ? "Job AI Assistant • Powered by DeepSeek"
-              : "Job AI Assistant • Powered by DeepSeek (Local)"
+              ? "Job AI Assistant • Live Search"
+              : "Job AI Assistant (Local)"
             : res.source === "cloud"
             ? "Editor AI • Instant Workspace Control"
             : "Editor AI (Local)",
@@ -195,7 +195,7 @@ export function AskAiAssistant() {
                   </p>
                   <p className="text-[11px] text-indigo-100">
                     {activeTab === "job"
-                      ? `Powered by DeepSeek${activeEndpoint ? " • Live Search Connected" : ""}`
+                      ? `Real-Time Job & Exam Search${activeEndpoint ? " • Live Connected" : ""}`
                       : `Resize, Compress KB & 16:9 Sheet Control`}
                   </p>
                 </div>
@@ -221,7 +221,7 @@ export function AskAiAssistant() {
               </div>
             </div>
 
-            {/* Separate Tabs: Job AI Assistant (DeepSeek) vs Editor AI */}
+            {/* Separate Tabs: Job AI Assistant vs Editor AI */}
             <div
               role="tablist"
               aria-label="AI Assistant Mode"
@@ -240,7 +240,7 @@ export function AskAiAssistant() {
               >
                 Job AI Assistant
                 <span className="block text-[10px] font-normal opacity-80">
-                  Powered by DeepSeek
+                  Real-Time Jobs &amp; Criteria
                 </span>
               </button>
               <button
@@ -354,7 +354,7 @@ export function AskAiAssistant() {
             {loading && (
               <div className="inline-block rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-inksoft">
                 {activeTab === "job"
-                  ? "Searching live jobs with DeepSeek..."
+                  ? "Searching live job & exam updates..."
                   : "Applying live workspace edits..."}
               </div>
             )}

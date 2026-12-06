@@ -368,9 +368,9 @@ export async function handler(event: HttpEvent) {
 
   const modeHint =
     reqMode === "job"
-      ? "\nActive Tab: Job AI Assistant (DeepSeek). Focus on real-time vacancies, eligibility, documents & apply links. Only emit editor actions if explicitly asked."
+      ? "\nActive Tab: Job AI Assistant. Focus on real-time vacancies, eligibility, documents & apply links. Only emit editor actions if explicitly asked. Never mention DeepSeek or any underlying AI model name."
       : reqMode === "editor"
-      ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace actions (resize pixels, Min/Max KB, crop/fit, zoom, rotate, signature ink, arrange layers, download)."
+      ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace actions (resize pixels, Min/Max KB, crop/fit, zoom, rotate, signature ink, arrange layers, download). Never mention any underlying AI model name."
       : "";
 
   const fullMessages = [

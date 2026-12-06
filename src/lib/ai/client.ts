@@ -99,7 +99,7 @@ export async function askFormFitAgent(params: {
           links: serverLinks,
         }),
         "cloud",
-        mode === "job" ? "DeepSeek" : "Editor AI",
+        mode === "job" ? "Job AI Assistant" : "Editor AI",
         serverLinks
       );
     }
@@ -108,7 +108,7 @@ export async function askFormFitAgent(params: {
       return parseAgentJsonPayload(
         data.raw,
         "cloud",
-        mode === "job" ? "DeepSeek" : "Editor AI",
+        mode === "job" ? "Job AI Assistant" : "Editor AI",
         serverLinks
       );
     }

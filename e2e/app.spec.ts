@@ -155,7 +155,8 @@ test.describe("FormFit India static app", () => {
     const jobTab = dialog.getByRole("tab", { name: /Job AI Assistant/i });
     const editorTab = dialog.getByRole("tab", { name: /Editor AI/i });
     await expect(jobTab).toHaveAttribute("aria-selected", "true");
-    await expect(dialog).toContainText(/Powered by DeepSeek/i);
+    await expect(dialog).toContainText(/Real-Time Job & Exam Search/i);
+    await expect(dialog).not.toContainText(/DeepSeek|MiniMax|Nemotron|Claude/i);
 
     const input = page.getByLabel("Ask AI Assistant prompt");
     await input.fill("Which exams are coming and what formats?");
