@@ -103,7 +103,7 @@ export function EditorApp({
       } finally {
         if (!cancelled) setProcessing(false);
       }
-    }, 80);
+    }, 200);
 
     return () => {
       cancelled = true;
@@ -406,8 +406,12 @@ export function EditorApp({
                   : "border-stone-300 bg-white"
               }`}
             >
-              {/* First-screen mode pills */}
-              <div className="mx-auto mb-6 inline-flex flex-wrap justify-center gap-1.5 rounded-xl bg-stone-100 p-1">
+              {/* First-screen mode tabs */}
+              <div
+                role="tablist"
+                aria-label="Quick tool mode"
+                className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1.5 rounded-xl bg-stone-100 p-1"
+              >
                 {(
                   [
                     { id: "photo", label: "Photo Resizer" },
@@ -418,12 +422,13 @@ export function EditorApp({
                   <button
                     key={m.id}
                     type="button"
+                    role="tab"
+                    aria-selected={settings.mode === m.id}
                     onClick={() => handleSelectMode(m.id)}
-                    aria-pressed={settings.mode === m.id}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
+                    className={`min-h-[38px] rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                       settings.mode === m.id
                         ? "bg-indigo text-white shadow-sm"
-                        : "text-inksoft hover:text-ink"
+                        : "text-inksoft hover:bg-white/70 hover:text-ink"
                     }`}
                   >
                     {m.label}

@@ -175,12 +175,12 @@ export function AskAiAssistant() {
         </button>
       )}
 
-      {/* Slide-over Dual-Tab AI Drawer */}
+      {/* Slide-over Dual-Tab AI Drawer (dvh + overscroll-contain eliminates mobile Chrome/Firefox jitter) */}
       {open && (
         <aside
           role="dialog"
           aria-label="Ask AI Assistant"
-          className="fixed bottom-4 right-4 z-50 flex h-[min(600px,85vh)] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl"
+          className="fixed inset-x-2 bottom-2 z-50 flex h-[min(600px,82dvh)] max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[440px]"
         >
           {/* Header */}
           <div className="bg-indigo px-4 pt-3 pb-2.5 text-white">
@@ -206,7 +206,7 @@ export function AskAiAssistant() {
                   type="button"
                   onClick={() => setShowSettings((v) => !v)}
                   aria-label="AI endpoint settings"
-                  className="rounded-lg px-2 py-1 text-[11px] font-medium text-indigo-100 hover:bg-white/15"
+                  className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg px-2.5 py-1 text-[11px] font-semibold text-indigo-100 hover:bg-white/15"
                 >
                   API
                 </button>
@@ -214,7 +214,7 @@ export function AskAiAssistant() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close AI assistant"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-white hover:bg-white/15"
+                  className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg px-2 py-1 text-base font-bold text-white hover:bg-white/15"
                 >
                   ×
                 </button>
@@ -232,14 +232,14 @@ export function AskAiAssistant() {
                 role="tab"
                 aria-selected={activeTab === "job"}
                 onClick={() => setActiveTab("job")}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-[44px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   activeTab === "job"
                     ? "bg-white text-indigo-deep shadow-sm"
                     : "text-indigo-100 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 Job AI Assistant
-                <span className="block text-[9px] font-normal opacity-80">
+                <span className="block text-[10px] font-normal opacity-80">
                   Powered by DeepSeek
                 </span>
               </button>
@@ -248,14 +248,14 @@ export function AskAiAssistant() {
                 role="tab"
                 aria-selected={activeTab === "editor"}
                 onClick={() => setActiveTab("editor")}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-[44px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   activeTab === "editor"
                     ? "bg-white text-indigo-deep shadow-sm"
                     : "text-indigo-100 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 Editor AI
-                <span className="block text-[9px] font-normal opacity-80">
+                <span className="block text-[10px] font-normal opacity-80">
                   Resize, KB &amp; 16:9 Edits
                 </span>
               </button>
@@ -293,7 +293,10 @@ export function AskAiAssistant() {
           )}
 
           {/* Messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/50 p-3.5 text-xs">
+          <div
+            className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-canvas/50 p-3.5 text-xs"
+            style={{ WebkitOverflowScrolling: "touch" }}
+          >
             {activeMessages.map((m) => (
               <div
                 key={m.id}
@@ -359,14 +362,17 @@ export function AskAiAssistant() {
           </div>
 
           {/* Quick prompts per tab */}
-          <div className="flex gap-1.5 overflow-x-auto border-t border-stone-200 bg-white px-3 py-2">
+          <div
+            className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-stone-200 bg-white px-3 py-2"
+            style={{ WebkitOverflowScrolling: "touch" }}
+          >
             {activePrompts.map((qp) => (
               <button
                 key={qp}
                 type="button"
                 disabled={loading}
                 onClick={() => void sendPrompt(qp)}
-                className="whitespace-nowrap rounded-full border border-stone-200 bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-indigo/50 hover:text-indigo disabled:opacity-50"
+                className="min-h-[34px] shrink-0 whitespace-nowrap rounded-full border border-stone-200 bg-canvas px-3 py-1 text-[11px] font-medium text-ink hover:border-indigo/50 hover:text-indigo disabled:opacity-50"
               >
                 {qp}
               </button>

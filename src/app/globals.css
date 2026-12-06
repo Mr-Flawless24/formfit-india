@@ -6,15 +6,41 @@
   --font-sans: "Plus Jakarta Sans", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+html,
 body {
+  overflow-x: clip;
   background-color: #FAF7F2;
   color: #1C1917;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+[role="tab"],
+[role="button"] {
+  touch-action: manipulation;
+}
+
+@media (max-width: 639px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="url"],
+  select {
+    font-size: 16px;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .checkerboard-bg {

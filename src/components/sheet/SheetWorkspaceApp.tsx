@@ -57,6 +57,8 @@ export function SheetWorkspaceApp() {
     origX: number;
     origY: number;
   } | null>(null);
+  const dragRafRef = useRef<number | null>(null);
+  const pendingLayerPosRef = useRef<{ id: string; x: number; y: number } | null>(null);
 
   const stateRef = useRef({ layers, selectedId, exportSettings, output });
   stateRef.current = { layers, selectedId, exportSettings, output };
@@ -66,6 +68,7 @@ export function SheetWorkspaceApp() {
   useEffect(() => {
     return () => {
       if (activeUrlRef.current) URL.revokeObjectURL(activeUrlRef.current);
+      if (dragRafRef.current !== null) cancelAnimationFrame(dragRafRef.current);
     };
   }, []);
 
@@ -107,7 +110,7 @@ export function SheetWorkspaceApp() {
       } finally {
         if (!cancelled) setExporting(false);
       }
-    }, 100);
+    }, 180);
 
     return () => {
       cancelled = true;
@@ -378,9 +381,19 @@ export function SheetWorkspaceApp() {
     const scaleY = exportSettings.canvasHeight / Math.max(1, rect.height);
     const dx = Math.round((e.clientX - dragRef.current.startClientX) * scaleX);
     const dy = Math.round((e.clientY - dragRef.current.startClientY) * scaleY);
-    updateLayer(dragRef.current.id, {
+    pendingLayerPosRef.current = {
+      id: dragRef.current.id,
       x: dragRef.current.origX + dx,
       y: dragRef.current.origY + dy,
+    };
+    if (dragRafRef.current !== null) return;
+    dragRafRef.current = window.requestAnimationFrame(() => {
+      dragRafRef.current = null;
+      const pending = pendingLayerPosRef.current;
+      pendingLayerPosRef.current = null;
+      if (pending) {
+        updateLayer(pending.id, { x: pending.x, y: pending.y });
+      }
     });
   };
 
@@ -434,14 +447,14 @@ export function SheetWorkspaceApp() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-xl bg-indigo px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
+                className="min-h-[38px] rounded-xl bg-indigo px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
               >
                 + Add Photo / Signature
               </button>
               <button
                 type="button"
                 onClick={() => void loadSampleToSheet("both", "photo_with_signature_below")}
-                className="rounded-xl border border-stone-300 bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-stone-100"
+                className="min-h-[38px] rounded-xl border border-stone-300 bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-stone-100"
               >
                 Load Photo + Signature Below
               </button>
@@ -451,7 +464,7 @@ export function SheetWorkspaceApp() {
                   setActiveTab("editor");
                   setAiOpen(true);
                 }}
-                className="rounded-xl border border-indigo/30 bg-indigo-soft px-3 py-2 text-xs font-semibold text-indigo-deep hover:bg-indigo hover:text-white"
+                className="min-h-[38px] rounded-xl border border-indigo/30 bg-indigo-soft px-3 py-2 text-xs font-semibold text-indigo-deep hover:bg-indigo hover:text-white"
               >
                 Ask Editor AI
               </button>
@@ -471,7 +484,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
                 >
                   Sig Below Photo
                 </button>
@@ -487,7 +500,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
                 >
                   Side by Side
                 </button>
@@ -780,7 +793,7 @@ export function SheetWorkspaceApp() {
                       maxKb: Math.max(0, Number(e.target.value) || 0),
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
                 />
               </div>
               <div>
@@ -796,13 +809,31 @@ export function SheetWorkspaceApp() {
                       format: e.target.value as OutputFormat,
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-ink"
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-ink"
                 >
                   <option value="image/jpeg">JPEG</option>
                   <option value="image/png">PNG</option>
                   <option value="image/webp">WebP</option>
                 </select>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-inksoft">Quick Target:</span>
+              {[100, 200, 500].map((kb) => (
+                <button
+                  key={kb}
+                  type="button"
+                  onClick={() => setExportSettings((prev) => ({ ...prev, maxKb: kb }))}
+                  className={`min-h-[30px] rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                    exportSettings.maxKb === kb
+                      ? "bg-indigo text-white"
+                      : "bg-canvas text-inksoft ring-1 ring-stone-200 hover:text-ink"
+                  }`}
+                >
+                  {kb} KB
+                </button>
+              ))}
             </div>
 
             <div aria-live="polite">
@@ -824,7 +855,7 @@ export function SheetWorkspaceApp() {
               type="button"
               disabled={layers.length === 0 || !output || exporting}
               onClick={() => void triggerDownload()}
-              className="w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-deep disabled:opacity-50"
+              className="min-h-[46px] w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-deep disabled:opacity-50"
             >
               {exporting
                 ? "Encoding 16:9 Image..."

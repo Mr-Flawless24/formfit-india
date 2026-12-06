@@ -32,9 +32,33 @@ export function StagePreview({
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
   const lastDragRef = useRef<{ x: number; y: number } | null>(null);
+  const pendingPanRef = useRef<{ panX: number; panY: number }>({
+    panX: settings.panX,
+    panY: settings.panY,
+  });
+  pendingPanRef.current = { panX: settings.panX, panY: settings.panY };
+  const rafPatchRef = useRef<Partial<EditorSettings> | null>(null);
+  const rafIdRef = useRef<number | null>(null);
 
   const [showPhotoGuide, setShowPhotoGuide] = useState(true);
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+    };
+  }, []);
+
+  const scheduleUpdate = (patch: Partial<EditorSettings>) => {
+    rafPatchRef.current = { ...(rafPatchRef.current || {}), ...patch };
+    if (rafIdRef.current !== null) return;
+    rafIdRef.current = window.requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      const toApply = rafPatchRef.current;
+      rafPatchRef.current = null;
+      if (toApply) onUpdateSettings(toApply);
+    });
+  };
 
   // Draw live preview canvas whenever source or framing/flatten settings change
   useEffect(() => {
@@ -78,7 +102,7 @@ export function StagePreview({
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       const ratio = dist / pinchStartRef.current.dist;
       const nextZoom = Math.round(clamp(pinchStartRef.current.zoom * ratio, 0.5, 4.0) * 100) / 100;
-      onUpdateSettings({ zoom: nextZoom });
+      scheduleUpdate({ zoom: nextZoom });
       return;
     }
 
@@ -89,10 +113,10 @@ export function StagePreview({
       const rect = e.currentTarget.getBoundingClientRect();
       const normX = dx / Math.max(120, rect.width * 0.6);
       const normY = dy / Math.max(120, rect.height * 0.6);
-      onUpdateSettings({
-        panX: Math.round(clamp(settings.panX + normX, -1, 1) * 1000) / 1000,
-        panY: Math.round(clamp(settings.panY + normY, -1, 1) * 1000) / 1000,
-      });
+      const nextX = Math.round(clamp(pendingPanRef.current.panX + normX, -1, 1) * 1000) / 1000;
+      const nextY = Math.round(clamp(pendingPanRef.current.panY + normY, -1, 1) * 1000) / 1000;
+      pendingPanRef.current = { panX: nextX, panY: nextY };
+      scheduleUpdate({ panX: nextX, panY: nextY });
     }
   };
 
@@ -190,7 +214,7 @@ export function StagePreview({
               type="button"
               onClick={() => setShowPhotoGuide((v) => !v)}
               aria-pressed={showPhotoGuide}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
+              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                 showPhotoGuide
                   ? "bg-indigo-soft text-indigo-deep ring-indigo/30"
                   : "bg-white text-inksoft ring-stone-300 hover:bg-stone-50"
@@ -207,7 +231,7 @@ export function StagePreview({
                 onUpdateSettings({ flattenPreview: !settings.flattenPreview })
               }
               aria-pressed={settings.flattenPreview}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
+              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                 settings.flattenPreview || settings.format === "image/jpeg"
                   ? "bg-indigo-soft text-indigo-deep ring-indigo/30"
                   : "bg-white text-inksoft ring-stone-300 hover:bg-stone-50"
@@ -225,7 +249,7 @@ export function StagePreview({
             type="button"
             onClick={onToggleInspect100}
             aria-pressed={inspect100}
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
+            className={`inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
               inspect100
                 ? "bg-indigo text-white ring-indigo"
                 : "bg-white text-ink ring-stone-300 hover:bg-stone-50"
@@ -237,7 +261,7 @@ export function StagePreview({
           <button
             type="button"
             onClick={onChangeImage}
-            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-inksoft hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-inksoft hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             Change Image
           </button>

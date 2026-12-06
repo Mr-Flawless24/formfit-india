@@ -207,11 +207,11 @@ test.describe("FormFit India static app", () => {
     await page.getByRole("button", { name: "Send" }).click();
 
     await expect(page.locator("#sheet-maxkb")).toHaveValue("120");
+    await page.getByRole("button", { name: "Close AI assistant" }).click();
     await page.getByRole("button", { name: /Passport Photo \(sample-photo\.png/i }).click();
     await expect(page.locator("#layer-w")).toHaveValue("300");
     await expect(page.locator("#layer-h")).toHaveValue("345");
 
-    await page.getByRole("button", { name: "Close AI assistant" }).click();
     await expect(page.getByText(/Ready: 1280 × 720 px/i)).toBeVisible({ timeout: 10000 });
     const dlBtn = page.getByRole("button", { name: /Download 16:9 Image/i });
     await dlBtn.scrollIntoViewIfNeeded();
