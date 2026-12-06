@@ -15,7 +15,7 @@ export default function ContactPage() {
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <h1 className="text-3xl font-bold tracking-tight text-ink">Contact</h1>
-        <div className="mt-6 space-y-4 rounded-2xl border border-stone-200 bg-white p-6 text-sm leading-relaxed text-inksoft shadow-card">
+        <div className="mt-6 space-y-4 rounded-2xl border border-line bg-surface p-6 text-sm leading-relaxed text-inksoft shadow-card">
           <p>
             Need to report a changed exam portal specification, browser compatibility issue,
             or accessibility gap?

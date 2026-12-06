@@ -434,14 +434,14 @@ export function EditorApp({
               className={`upload-zone rounded-2xl border-2 border-dashed p-6 text-center shadow-card transition sm:p-10 ${
                 dragActive
                   ? "border-indigo bg-indigo-soft/50"
-                  : "border-stone-300 bg-white"
+                  : "border-line bg-surface"
               }`}
             >
               {/* First-screen mode tabs */}
               <div
                 role="tablist"
                 aria-label="Quick tool mode"
-                className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1.5 rounded-xl bg-stone-100 p-1"
+                className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1.5 rounded-xl bg-raised p-1"
               >
                 {(
                   [
@@ -459,7 +459,7 @@ export function EditorApp({
                     className={`min-h-[38px] rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                       settings.mode === m.id
                         ? "bg-indigo text-white shadow-sm"
-                        : "text-inksoft hover:bg-white/70 hover:text-ink"
+                        : "text-inksoft hover:bg-surface/70 hover:text-ink"
                     }`}
                   >
                     {m.label}
@@ -515,7 +515,7 @@ export function EditorApp({
                       type="button"
                       disabled={decoding}
                       onClick={() => void loadSample("photo")}
-                      className="rounded-lg border border-stone-300 bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                      className="rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
                     >
                       Load Sample Portrait
                     </button>
@@ -523,7 +523,7 @@ export function EditorApp({
                       type="button"
                       disabled={decoding}
                       onClick={() => void loadSample("signature")}
-                      className="rounded-lg border border-stone-300 bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                      className="rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
                     >
                       Load Transparent Signature
                     </button>

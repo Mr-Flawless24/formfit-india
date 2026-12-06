@@ -50,7 +50,7 @@ export function SettingsPanel({
   return (
     <aside
       aria-label="Output dimensions, compression, and download settings"
-      className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-card sm:p-5"
+      className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5"
     >
       {/* 1. Organized Primary Mode Tabs */}
       <div>
@@ -60,7 +60,7 @@ export function SettingsPanel({
         <div
           role="tablist"
           aria-label="Editor mode"
-          className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-xl bg-stone-100 p-1"
+          className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-xl bg-raised p-1"
         >
           {(
             [
@@ -80,7 +80,7 @@ export function SettingsPanel({
                 className={`min-h-[40px] rounded-lg px-2 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                   active
                     ? "bg-indigo text-white shadow-sm"
-                    : "text-inksoft hover:bg-white/70 hover:text-ink"
+                    : "text-inksoft hover:bg-surface/70 hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -91,7 +91,7 @@ export function SettingsPanel({
       </div>
 
       {/* 2. Target Exam Preset & Size Card */}
-      <div className="space-y-3 rounded-xl border border-stone-200/80 bg-canvas/60 p-3">
+      <div className="space-y-3 rounded-xl border border-line/80 bg-canvas/60 p-3">
         <div>
           <label
             htmlFor="preset-select"
@@ -103,7 +103,7 @@ export function SettingsPanel({
             id="preset-select"
             value={settings.presetId}
             onChange={(e) => onSelectPreset(e.target.value)}
-            className="mt-1.5 min-h-[42px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            className="mt-1.5 min-h-[42px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             {modePresets.map((preset) => (
               <option key={preset.id} value={preset.id}>
@@ -137,7 +137,7 @@ export function SettingsPanel({
                   width: Math.max(16, Math.min(4096, Number(e.target.value) || 16)),
                 })
               }
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />
           </div>
           <div>
@@ -157,7 +157,7 @@ export function SettingsPanel({
                   height: Math.max(16, Math.min(4096, Number(e.target.value) || 16)),
                 })
               }
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />
           </div>
         </div>
@@ -179,7 +179,7 @@ export function SettingsPanel({
                   minKb: Math.max(0, Math.min(10000, Number(e.target.value) || 0)),
                 })
               }
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />
           </div>
           <div>
@@ -197,7 +197,7 @@ export function SettingsPanel({
                   maxKb: Math.max(0, Math.min(10000, Number(e.target.value) || 0)),
                 })
               }
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />
           </div>
           <div>
@@ -218,7 +218,7 @@ export function SettingsPanel({
                   flattenPreview: fmt === "image/jpeg" && settings.mode === "signature",
                 });
               }}
-              className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             >
               <option value="image/jpeg">JPEG</option>
               <option value="image/webp">WebP</option>
@@ -240,7 +240,7 @@ export function SettingsPanel({
                 className={`min-h-[30px] rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                   active
                     ? "bg-indigo text-white"
-                    : "bg-white text-inksoft ring-1 ring-stone-200 hover:text-ink"
+                    : "bg-surface text-inksoft ring-1 ring-line hover:text-ink"
                 }`}
               >
                 {kb} KB
@@ -251,13 +251,13 @@ export function SettingsPanel({
       </div>
 
       {/* 3. Framing, Rotate, Zoom & Background Card */}
-      <div className="space-y-3 rounded-xl border border-stone-200/80 bg-canvas/60 p-3">
+      <div className="space-y-3 rounded-xl border border-line/80 bg-canvas/60 p-3">
         <span className="block text-[11px] font-semibold uppercase tracking-wider text-inksoft">
           3. Framing &amp; Canvas Background
         </span>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5">
+          <div className="inline-flex rounded-lg border border-line bg-surface p-0.5">
             <button
               type="button"
               onClick={() => onUpdateSettings({ fitMode: "crop" })}
@@ -291,7 +291,7 @@ export function SettingsPanel({
                 rotation: (((settings.rotation + 90) % 360) as 0 | 90 | 180 | 270),
               })
             }
-            className="min-h-[36px] rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            className="min-h-[36px] rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             Rotate 90° ({settings.rotation}°)
           </button>
@@ -334,7 +334,7 @@ export function SettingsPanel({
                   onClick={() => onUpdateSettings({ paddingColor: sw.value })}
                   style={{ backgroundColor: sw.value }}
                   className={`h-8 w-8 rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
-                    active ? "ring-2 ring-indigo ring-offset-2 border-indigo" : "border-stone-300"
+                    active ? "ring-2 ring-indigo ring-offset-2 border-indigo" : "border-line"
                   }`}
                 />
               );
@@ -347,7 +347,7 @@ export function SettingsPanel({
                 className={`min-h-[34px] rounded-lg border px-3 py-1 text-xs font-semibold ${
                   settings.paddingColor === "transparent"
                     ? "border-indigo bg-indigo-soft text-indigo-deep"
-                    : "border-stone-300 bg-white text-inksoft hover:bg-stone-50"
+                    : "border-line bg-surface text-inksoft hover:bg-raised"
                 }`}
               >
                 Transparent
@@ -358,7 +358,7 @@ export function SettingsPanel({
 
         {/* Signature ink & photo clarity enhancement */}
         {settings.mode === "signature" ? (
-          <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">
+          <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs">
             <span className="font-medium text-ink">
               Clean paper background &amp; sharpen ink
             </span>
@@ -370,7 +370,7 @@ export function SettingsPanel({
             />
           </label>
         ) : (
-          <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">
+          <label className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs">
             <span className="font-medium text-ink">
               Auto enhance clarity &amp; contrast
             </span>
@@ -423,7 +423,7 @@ export function SettingsPanel({
         <button
           type="button"
           onClick={onCopyShareLink}
-          className="min-h-[40px] w-full rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+          className="min-h-[40px] w-full rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
         >
           {copiedShare ? "Copied Shareable Preset Link!" : "Copy Shareable Settings Link"}
         </button>

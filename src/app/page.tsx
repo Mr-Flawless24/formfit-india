@@ -48,7 +48,7 @@ export default function HomePage() {
 
         <section
           aria-labelledby="popular-presets-heading"
-          className="preset-directory mt-12 rounded-2xl border border-stone-200 bg-white p-6 shadow-card"
+          className="preset-directory mt-12 rounded-2xl border border-line bg-surface p-6 shadow-card"
         >
           <h2 id="popular-presets-heading" className="text-lg font-bold text-ink">
             Popular Exam &amp; Global Visa Presets
@@ -59,61 +59,61 @@ export default function HomePage() {
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             <Link
               href="/ssc-photo-signature-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               SSC CGL / CHSL (200×230 • 20–50 KB)
             </Link>
             <Link
               href="/upsc-photo-signature-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               UPSC OTR Photo &amp; Signature
             </Link>
             <Link
               href="/nta-neet-jee-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               NTA NEET / JEE (10–200 KB)
             </Link>
             <Link
               href="/ibps-gate-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               IBPS Banking &amp; GATE / JAM
             </Link>
             <Link
               href="/us-visa-passport-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               US Visa DS-160 (2×2 in / 600×600)
             </Link>
             <Link
               href="/uk-schengen-visa-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               UK / Schengen / Global (35×45 mm)
             </Link>
             <Link
               href="/compress-image-under-20kb-50kb/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               Compress Under 20 KB / 50 KB
             </Link>
             <Link
               href="/banking-ibps-sbi-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               Banking (IBPS / SBI 4-in-1)
             </Link>
             <Link
               href="/hsc-ssc-board-exam-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               HSC / 10th-12th Board &amp; CET
             </Link>
             <Link
               href="/rrb-railway-defence-photo-resizer/"
-              className="rounded-xl border border-stone-200 bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
+              className="rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo/50 hover:text-indigo"
             >
               Railway RRB &amp; Defence Exams
             </Link>
@@ -141,7 +141,7 @@ export default function HomePage() {
           </h2>
           <Link
             href="/guides/passport-photo-requirements"
-            className="rounded-2xl border border-stone-200 bg-white p-5 shadow-card transition hover:border-indigo/40"
+            className="rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-indigo/40"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
               Guide 1
@@ -157,7 +157,7 @@ export default function HomePage() {
 
           <Link
             href="/guides/signature-scan-guide"
-            className="rounded-2xl border border-stone-200 bg-white p-5 shadow-card transition hover:border-indigo/40"
+            className="rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-indigo/40"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
               Guide 2
@@ -173,7 +173,7 @@ export default function HomePage() {
 
           <Link
             href="/guides/compress-without-blur"
-            className="rounded-2xl border border-stone-200 bg-white p-5 shadow-card transition hover:border-indigo/40"
+            className="rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-indigo/40"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
               Guide 3

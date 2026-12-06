@@ -60,7 +60,7 @@ export default function SscResizerPage() {
           routePath="/ssc-photo-signature-resizer/"
         />
 
-        <section className="mt-10 grid gap-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-card md:grid-cols-2">
+        <section className="mt-10 grid gap-6 rounded-2xl border border-line bg-surface p-6 shadow-card md:grid-cols-2">
           <div>
             <h2 className="text-lg font-bold text-ink">SSC Photo Checklist</h2>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-inksoft sm:text-sm">

@@ -285,7 +285,7 @@ export function AskAiAssistant() {
               void handleAttachFile(e.dataTransfer.files);
             }
           }}
-          className="fixed inset-x-2 bottom-2 z-50 flex h-[min(600px,82dvh)] max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[440px]"
+          className="fixed inset-x-2 bottom-2 z-50 flex h-[min(600px,82dvh)] max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[440px]"
         >
           {/* Header */}
           <div className="bg-indigo px-4 pt-3 pb-2.5 text-white">
@@ -339,7 +339,7 @@ export function AskAiAssistant() {
                 onClick={() => setActiveTab("job")}
                 className={`min-h-[44px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   activeTab === "job"
-                    ? "bg-white text-indigo-deep shadow-sm"
+                    ? "bg-surface text-indigo-deep shadow-sm"
                     : "text-indigo-100 hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -355,7 +355,7 @@ export function AskAiAssistant() {
                 onClick={() => setActiveTab("editor")}
                 className={`min-h-[44px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   activeTab === "editor"
-                    ? "bg-white text-indigo-deep shadow-sm"
+                    ? "bg-surface text-indigo-deep shadow-sm"
                     : "text-indigo-100 hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -369,7 +369,7 @@ export function AskAiAssistant() {
 
           {/* Optional Proxy Endpoint Config */}
           {showSettings && (
-            <div className="border-b border-stone-200 bg-canvas p-3 text-xs">
+            <div className="border-b border-line bg-canvas p-3 text-xs">
               <label htmlFor="ai-endpoint-input" className="block font-semibold text-ink">
                 AI Endpoint URL (optional)
               </label>
@@ -384,7 +384,7 @@ export function AskAiAssistant() {
                   placeholder="https://.../v1/ai"
                   value={endpointDraft}
                   onChange={(e) => setEndpointDraft(e.target.value)}
-                  className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs text-ink"
+                  className="flex-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink"
                 />
                 <button
                   type="button"
@@ -413,7 +413,7 @@ export function AskAiAssistant() {
                   className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                     m.role === "user"
                       ? "bg-indigo text-white"
-                      : "border border-stone-200 bg-white text-ink shadow-sm"
+                      : "border border-line bg-surface text-ink shadow-sm"
                   }`}
                 >
                   {m.attachmentNames && m.attachmentNames.length > 0 && (
@@ -473,7 +473,7 @@ export function AskAiAssistant() {
             ))}
 
             {loading && (
-              <div className="inline-block rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-inksoft">
+              <div className="inline-block rounded-xl border border-line bg-surface px-3 py-2 text-xs text-inksoft">
                 {activeTab === "job"
                   ? "Searching live job & exam updates..."
                   : "Applying live workspace edits..."}
@@ -484,7 +484,7 @@ export function AskAiAssistant() {
 
           {/* Quick prompts per tab */}
           <div
-            className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-stone-200 bg-white px-3 py-2"
+            className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-line bg-surface px-3 py-2"
             style={{ WebkitOverflowScrolling: "touch" }}
           >
             {activePrompts.map((qp) => (
@@ -493,7 +493,7 @@ export function AskAiAssistant() {
                 type="button"
                 disabled={loading}
                 onClick={() => void sendPrompt(qp)}
-                className="min-h-[34px] shrink-0 whitespace-nowrap rounded-full border border-stone-200 bg-canvas px-3 py-1 text-[11px] font-medium text-ink hover:border-indigo/50 hover:text-indigo disabled:opacity-50"
+                className="min-h-[34px] shrink-0 whitespace-nowrap rounded-full border border-line bg-canvas px-3 py-1 text-[11px] font-medium text-ink hover:border-indigo/50 hover:text-indigo disabled:opacity-50"
               >
                 {qp}
               </button>
@@ -511,7 +511,7 @@ export function AskAiAssistant() {
                   {attachments.map((att) => (
                     <div
                       key={att.id}
-                      className="flex max-w-[200px] items-center gap-1.5 rounded-lg border border-indigo/30 bg-white px-2 py-1"
+                      className="flex max-w-[200px] items-center gap-1.5 rounded-lg border border-indigo/30 bg-surface px-2 py-1"
                     >
                       {att.dataUrl ? (
                         <img
@@ -533,7 +533,7 @@ export function AskAiAssistant() {
                         onClick={() =>
                           setAttachments((prev) => prev.filter((item) => item.id !== att.id))
                         }
-                        className="shrink-0 rounded px-1 text-xs font-bold text-inksoft hover:bg-stone-100 hover:text-ink"
+                        className="shrink-0 rounded px-1 text-xs font-bold text-inksoft hover:bg-raised hover:text-ink"
                       >
                         ×
                       </button>
@@ -550,7 +550,7 @@ export function AskAiAssistant() {
               e.preventDefault();
               void sendPrompt(input);
             }}
-            className="flex items-center gap-2 border-t border-stone-200 bg-white p-3"
+            className="flex items-center gap-2 border-t border-line bg-surface p-3"
           >
             <input
               ref={fileUploadRef}
@@ -570,7 +570,7 @@ export function AskAiAssistant() {
               onClick={() => fileUploadRef.current?.click()}
               aria-label="Upload images, screenshots, or PDFs"
               title="Upload one or more images / screenshots / PDFs (or paste Ctrl+V)"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-canvas text-base font-bold text-indigo-deep hover:border-indigo hover:bg-indigo-soft disabled:opacity-50"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-base font-bold text-indigo-deep hover:border-indigo hover:bg-indigo-soft disabled:opacity-50"
             >
               +
             </button>
@@ -587,7 +587,7 @@ export function AskAiAssistant() {
                   : "Command resize px, KB, vertical/16:9, below photo, download..."
               }
               aria-label="Ask AI Assistant prompt"
-              className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="flex-1 rounded-xl border border-line px-3 py-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />
             <button
               type="submit"

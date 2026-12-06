@@ -52,7 +52,7 @@ export default function GuidesIndexPage() {
             <Link
               key={g.href}
               href={g.href}
-              className="block rounded-2xl border border-stone-200 bg-white p-6 shadow-card transition hover:border-indigo/40"
+              className="block rounded-2xl border border-line bg-surface p-6 shadow-card transition hover:border-indigo/40"
             >
               <span className="text-xs font-semibold uppercase tracking-wider text-indigo">
                 {g.tag}

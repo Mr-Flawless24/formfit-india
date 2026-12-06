@@ -60,7 +60,7 @@ export default function NtaResizerPage() {
           routePath="/nta-neet-jee-photo-resizer/"
         />
 
-        <section className="mt-10 rounded-2xl border border-stone-200 bg-white p-6 shadow-card">
+        <section className="mt-10 rounded-2xl border border-line bg-surface p-6 shadow-card">
           <h2 className="text-lg font-bold text-ink">
             NTA Passport vs Postcard Photo Tips
           </h2>

@@ -27,7 +27,7 @@ export default function PassportPhotoGuidePage() {
         </p>
 
         {/* Custom SVG Diagram */}
-        <figure className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-card">
+        <figure className="mt-6 rounded-2xl border border-line bg-surface p-5 shadow-card">
           <svg
             viewBox="0 0 640 280"
             role="img"

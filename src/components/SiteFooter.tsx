@@ -20,7 +20,7 @@ export function SiteFooter() {
   };
 
   return (
-    <footer className="mt-16 border-t border-stone-200 bg-white/70">
+    <footer className="mt-16 border-t border-line bg-surface/70">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -154,7 +154,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-stone-200 pt-6 text-xs text-inksoft sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-line pt-6 text-xs text-inksoft sm:flex-row sm:items-center">
           <p>
             Preset dimensions are helpful starting points — always verify against your
             active official notification before uploading.
@@ -162,7 +162,7 @@ export function SiteFooter() {
           <button
             type="button"
             onClick={toggleConsent}
-            className="rounded-md border border-stone-300 bg-white px-2.5 py-1 font-medium text-ink hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            className="rounded-md border border-line bg-surface px-2.5 py-1 font-medium text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             Anonymous Analytics:{" "}
             {consent === "granted" ? "On (Click to disable)" : "Off (Click to enable)"}

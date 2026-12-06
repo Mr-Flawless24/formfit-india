@@ -25,13 +25,13 @@ export default function NotFoundPage() {
           </Link>
           <Link
             href="/signature-resizer"
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-stone-50"
+            className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised"
           >
             Signature Resizer
           </Link>
           <Link
             href="/compress-image"
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:bg-stone-50"
+            className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised"
           >
             Compress Image
           </Link>

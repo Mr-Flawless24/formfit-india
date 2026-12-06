@@ -529,7 +529,7 @@ export function SheetWorkspaceApp() {
         {/* Left: 16:9 Editable Canvas Workspace */}
         <section
           aria-label="16:9 multi-image editable workspace"
-          className="rounded-2xl border border-stone-200 bg-white p-4 shadow-card sm:p-5"
+          className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -543,7 +543,7 @@ export function SheetWorkspaceApp() {
               <button
                 type="button"
                 onClick={() => void loadSampleToSheet("both", "photo_with_signature_below")}
-                className="min-h-[38px] rounded-xl border border-stone-300 bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-stone-100"
+                className="min-h-[38px] rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-raised"
               >
                 Load Photo + Signature Below
               </button>
@@ -577,7 +577,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Maximize
                 </button>
@@ -597,7 +597,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Fill Canvas
                 </button>
@@ -617,7 +617,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Minimize
                 </button>
@@ -633,7 +633,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Sig Below Photo
                 </button>
@@ -651,7 +651,7 @@ export function SheetWorkspaceApp() {
                       arrangeSheetLayers(prev, "vertical_stack", nextW, nextH)
                     );
                   }}
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Vertical 9:16
                 </button>
@@ -667,7 +667,7 @@ export function SheetWorkspaceApp() {
                       )
                     )
                   }
-                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                  className="min-h-[34px] rounded-lg border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-raised"
                 >
                   Side by Side
                 </button>
@@ -696,7 +696,7 @@ export function SheetWorkspaceApp() {
                   ? "min(520px, 75vw)"
                   : "auto",
             }}
-            className="checkerboard-bg relative mx-auto max-h-[540px] max-w-full overflow-hidden rounded-xl border-2 border-dashed border-stone-300 shadow-inner"
+            className="checkerboard-bg relative mx-auto max-h-[540px] max-w-full overflow-hidden rounded-xl border-2 border-dashed border-line shadow-inner"
           >
             <canvas
               ref={previewCanvasRef}
@@ -726,7 +726,7 @@ export function SheetWorkspaceApp() {
                       : "ring-1 ring-stone-400/50 hover:ring-indigo/70"
                   }`}
                 >
-                  <span className="pointer-events-none absolute -top-5 left-0 whitespace-nowrap rounded bg-ink/85 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                  <span className="pointer-events-none absolute -top-5 left-0 whitespace-nowrap rounded bg-canvas/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     {ROLE_LABELS[layer.role]} ({layer.width}×{layer.height})
                   </span>
                 </div>
@@ -762,7 +762,7 @@ export function SheetWorkspaceApp() {
                     className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${
                       selectedLayer?.id === l.id
                         ? "border-indigo bg-indigo-soft text-indigo-deep"
-                        : "border-stone-200 bg-canvas text-ink hover:border-stone-300"
+                        : "border-line bg-canvas text-ink hover:border-line"
                     }`}
                   >
                     <span className="font-bold">{ROLE_LABELS[l.role]}</span>{" "}
@@ -777,7 +777,7 @@ export function SheetWorkspaceApp() {
         </section>
 
         {/* Right: Layer Properties + 16:9 Export Controls */}
-        <aside className="rounded-2xl border border-stone-200 bg-white p-4 shadow-card sm:p-5 space-y-5">
+        <aside className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5 space-y-5">
           {selectedLayer ? (
             <div>
               <div className="flex items-center justify-between">
@@ -810,7 +810,7 @@ export function SheetWorkspaceApp() {
                     const role = e.target.value as SheetImageRole;
                     updateLayer(selectedLayer.id, { role, label: ROLE_LABELS[role] });
                   }}
-                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink"
+                  className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink"
                 >
                   <option value="passport_photo">Passport Photo</option>
                   <option value="signature">Signature</option>
@@ -848,7 +848,7 @@ export function SheetWorkspaceApp() {
                         lockAspect ? { width: w, height: Math.round(w * ratio) } : { width: w }
                       );
                     }}
-                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                    className="mt-1 w-full rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink"
                   />
                 </div>
                 <div>
@@ -869,7 +869,7 @@ export function SheetWorkspaceApp() {
                         lockAspect ? { height: h, width: Math.round(h * ratio) } : { height: h }
                       );
                     }}
-                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                    className="mt-1 w-full rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink"
                   />
                 </div>
                 <div>
@@ -883,7 +883,7 @@ export function SheetWorkspaceApp() {
                     onChange={(e) =>
                       updateLayer(selectedLayer.id, { x: Number(e.target.value) || 0 })
                     }
-                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                    className="mt-1 w-full rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink"
                   />
                 </div>
                 <div>
@@ -897,7 +897,7 @@ export function SheetWorkspaceApp() {
                     onChange={(e) =>
                       updateLayer(selectedLayer.id, { y: Number(e.target.value) || 0 })
                     }
-                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                    className="mt-1 w-full rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink"
                   />
                 </div>
               </div>
@@ -910,7 +910,7 @@ export function SheetWorkspaceApp() {
                       rotation: (((selectedLayer.rotation + 90) % 360) as 0 | 90 | 180 | 270),
                     })
                   }
-                  className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50"
+                  className="flex-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-raised"
                 >
                   Rotate 90° ({selectedLayer.rotation}°)
                 </button>
@@ -925,7 +925,7 @@ export function SheetWorkspaceApp() {
                   className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                     selectedLayer.enhance
                       ? "border-indigo bg-indigo-soft text-indigo-deep"
-                      : "border-stone-300 bg-white text-ink hover:bg-stone-50"
+                      : "border-line bg-surface text-ink hover:bg-raised"
                   }`}
                 >
                   {selectedLayer.enhance ? "Enhanced ✓" : "Enhance Clarity"}
@@ -940,7 +940,7 @@ export function SheetWorkspaceApp() {
           )}
 
           {/* Workspace Export & Canvas Size */}
-          <div className="border-t border-stone-200 pt-4 space-y-3">
+          <div className="border-t border-line pt-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-inksoft">
                 Workspace Size &amp; Export
@@ -954,7 +954,7 @@ export function SheetWorkspaceApp() {
                       { type: "sheet_export_settings", patch: { scale: "decrease" } },
                     ])
                   }
-                  className="rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-stone-50"
+                  className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-raised"
                 >
                   − Size
                 </button>
@@ -966,7 +966,7 @@ export function SheetWorkspaceApp() {
                       { type: "sheet_export_settings", patch: { scale: "increase" } },
                     ])
                   }
-                  className="rounded-md border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-stone-50"
+                  className="rounded-md border border-line bg-surface px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-raised"
                 >
                   + Size
                 </button>
@@ -988,7 +988,7 @@ export function SheetWorkspaceApp() {
                     canvasHeight: clamp(h, 320, 2560),
                   }));
                 }}
-                className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink"
+                className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink"
               >
                 {!CANVAS_PRESETS.some(
                   (p) =>
@@ -1023,7 +1023,7 @@ export function SheetWorkspaceApp() {
                       maxKb: Math.max(0, Number(e.target.value) || 0),
                     }))
                   }
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink"
                 />
               </div>
               <div>
@@ -1039,7 +1039,7 @@ export function SheetWorkspaceApp() {
                       format: e.target.value as OutputFormat,
                     }))
                   }
-                  className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-ink"
+                  className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm text-ink"
                 >
                   <option value="image/jpeg">JPEG</option>
                   <option value="image/png">PNG</option>
@@ -1058,7 +1058,7 @@ export function SheetWorkspaceApp() {
                   className={`min-h-[30px] rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                     exportSettings.maxKb === kb
                       ? "bg-indigo text-white"
-                      : "bg-canvas text-inksoft ring-1 ring-stone-200 hover:text-ink"
+                      : "bg-canvas text-inksoft ring-1 ring-line hover:text-ink"
                   }`}
                 >
                   {kb} KB

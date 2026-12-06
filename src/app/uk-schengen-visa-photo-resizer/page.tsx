@@ -60,13 +60,13 @@ export default function UkSchengenVisaPage() {
           routePath="/uk-schengen-visa-photo-resizer/"
         />
 
-        <section className="mt-10 rounded-2xl border border-stone-200 bg-white p-6 shadow-card">
+        <section className="mt-10 rounded-2xl border border-line bg-surface p-6 shadow-card">
           <h2 className="text-lg font-bold text-ink">
             International Visa Pixel Reference (300 DPI Equivalents)
           </h2>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="border-b border-stone-200 text-inksoft">
+              <thead className="border-b border-line text-inksoft">
                 <tr>
                   <th className="py-2 pr-4 font-semibold">Country / Region</th>
                   <th className="py-2 pr-4 font-semibold">Physical Ratio</th>

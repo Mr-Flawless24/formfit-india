@@ -59,7 +59,7 @@ export function ConsentBanner() {
   return (
     <aside
       aria-label="Analytics consent"
-      className="fixed bottom-20 left-4 right-4 z-30 max-w-xl rounded-xl border border-stone-300 bg-white p-4 shadow-card sm:bottom-4 sm:left-6 sm:right-auto"
+      className="fixed bottom-20 left-4 right-4 z-30 max-w-xl rounded-xl border border-line bg-surface p-4 shadow-card sm:bottom-4 sm:left-6 sm:right-auto"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-xs leading-relaxed text-inksoft">
@@ -73,7 +73,7 @@ export function ConsentBanner() {
           <button
             type="button"
             onClick={handleDecline}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             Decline
           </button>

@@ -23,7 +23,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
   };
 
   return (
-    <header className="site-header sticky top-0 z-30 border-b border-stone-200 bg-canvas xl:bg-canvas/95 xl:backdrop-blur-sm">
+    <header className="site-header sticky top-0 z-30 border-b border-line bg-canvas xl:bg-canvas/95 xl:backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link
           href="/"
@@ -44,7 +44,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
         <div className="hidden items-center gap-2.5 xl:flex">
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-1 rounded-xl border border-stone-200/90 bg-white p-1 shadow-sm"
+            className="flex items-center gap-1 rounded-xl border border-line/90 bg-surface p-1 shadow-sm"
           >
             {NAV_LINKS.map((item) => {
               const active = activePath === item.href;
@@ -55,7 +55,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
                   className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo lg:px-3 lg:text-[13px] ${
                     active
                       ? "bg-indigo text-white shadow-sm"
-                      : "text-inksoft hover:bg-stone-100 hover:text-ink"
+                      : "text-inksoft hover:bg-raised hover:text-ink"
                   }`}
                 >
                   {item.label}
@@ -76,7 +76,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
             <button
               type="button"
               onClick={() => openAssistantTab("editor")}
-              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold text-indigo-deep transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold text-indigo-deep transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             >
               Editor AI
             </button>
@@ -106,7 +106,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
       {/* Organized Mobile Navigation Tabs (zero blur lag, fast touch targets) */}
       <nav
         aria-label="Tool shortcuts"
-        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-stone-200/80 bg-white/95 px-4 py-2 xl:hidden"
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-line/80 bg-surface/95 px-4 py-2 xl:hidden"
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         {NAV_LINKS.map((item) => {
@@ -118,7 +118,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
               className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-indigo text-white shadow-sm"
-                  : "bg-canvas text-ink ring-1 ring-stone-200 active:bg-stone-200"
+                  : "bg-canvas text-ink ring-1 ring-line active:bg-raised"
               }`}
             >
               {item.mobileLabel}

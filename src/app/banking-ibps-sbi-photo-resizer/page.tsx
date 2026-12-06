@@ -61,13 +61,13 @@ export default function BankingExamsResizerPage() {
           routePath="/banking-ibps-sbi-photo-resizer/"
         />
 
-        <section className="mt-10 rounded-2xl border border-stone-200 bg-white p-6 shadow-card">
+        <section className="mt-10 rounded-2xl border border-line bg-surface p-6 shadow-card">
           <h2 className="text-lg font-bold text-ink">
             Official IBPS / SBI 4-Upload Specification Summary
           </h2>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="border-b border-stone-200 text-inksoft">
+              <thead className="border-b border-line text-inksoft">
                 <tr>
                   <th className="py-2 pr-4 font-semibold">Document</th>
                   <th className="py-2 pr-4 font-semibold">Pixels</th>

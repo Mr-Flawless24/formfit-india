@@ -8,8 +8,8 @@ export function BrandLogo({ className = "h-10 w-10" }: { className?: string }) {
     >
       <defs>
         <linearGradient id="ff-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3730A3" />
-          <stop offset="100%" stopColor="#312E81" />
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="100%" stopColor="#1D4ED8" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="15" fill="url(#ff-bg)" />
@@ -30,7 +30,7 @@ export function BrandLogo({ className = "h-10 w-10" }: { className?: string }) {
         strokeLinecap="round"
       />
       {/* Verified KB badge dot */}
-      <circle cx="49" cy="15" r="6.5" fill="#C2410C" stroke="#FAF7F2" strokeWidth="2" />
+      <circle cx="49" cy="15" r="6.5" fill="#7DD3FC" stroke="#FAF7F2" strokeWidth="2" />
     </svg>
   );
 }

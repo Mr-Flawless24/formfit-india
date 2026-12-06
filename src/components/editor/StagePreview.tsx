@@ -185,7 +185,7 @@ export function StagePreview({
   return (
     <section
       aria-label="Image crop and preview workspace"
-      className="rounded-2xl border border-stone-200 bg-white p-4 shadow-card sm:p-5"
+      className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5"
     >
       {/* Workspace top bar */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -217,7 +217,7 @@ export function StagePreview({
               className={`inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                 showPhotoGuide
                   ? "bg-indigo-soft text-indigo-deep ring-indigo/30"
-                  : "bg-white text-inksoft ring-stone-300 hover:bg-stone-50"
+                  : "bg-surface text-inksoft ring-line hover:bg-raised"
               }`}
             >
               Face Guide
@@ -234,7 +234,7 @@ export function StagePreview({
               className={`inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
                 settings.flattenPreview || settings.format === "image/jpeg"
                   ? "bg-indigo-soft text-indigo-deep ring-indigo/30"
-                  : "bg-white text-inksoft ring-stone-300 hover:bg-stone-50"
+                  : "bg-surface text-inksoft ring-line hover:bg-raised"
               }`}
             >
               {settings.format === "image/jpeg"
@@ -252,7 +252,7 @@ export function StagePreview({
             className={`inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
               inspect100
                 ? "bg-indigo text-white ring-indigo"
-                : "bg-white text-ink ring-stone-300 hover:bg-stone-50"
+                : "bg-surface text-ink ring-line hover:bg-raised"
             }`}
           >
             {inspect100 ? "Exit 100% Inspect" : "100% Pixel Inspect"}
@@ -261,7 +261,7 @@ export function StagePreview({
           <button
             type="button"
             onClick={onChangeImage}
-            className="inline-flex min-h-[36px] items-center rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-inksoft hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            className="inline-flex min-h-[36px] items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-inksoft hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             Change Image
           </button>
@@ -270,7 +270,7 @@ export function StagePreview({
 
       {/* Stage area */}
       {inspect100 ? (
-        <div className="rounded-xl border border-stone-200 bg-stone-100 p-4">
+        <div className="rounded-xl border border-line bg-raised p-4">
           <div className="mb-2 flex items-center justify-between text-xs text-inksoft">
             <span>
               Exact 1:1 native pixel output ({output?.width ?? settings.width} ×{" "}
@@ -281,7 +281,7 @@ export function StagePreview({
               <span>Quality: {Math.round(output.qualityUsed * 100)}%</span>
             )}
           </div>
-          <div className="checkerboard-bg flex max-h-[420px] min-h-[240px] items-center justify-center overflow-auto rounded-lg border border-stone-300 p-6">
+          <div className="checkerboard-bg flex max-h-[420px] min-h-[240px] items-center justify-center overflow-auto rounded-lg border border-line p-6">
             {output ? (
               <img
                 src={output.url}
@@ -307,7 +307,7 @@ export function StagePreview({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           style={{ touchAction: "none" }}
-          className={`relative flex min-h-[290px] select-none items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-stone-300 bg-stone-100 p-4 transition focus-visible:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo sm:min-h-[380px] ${
+          className={`relative flex min-h-[290px] select-none items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line bg-raised p-4 transition focus-visible:border-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo sm:min-h-[380px] ${
             dragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
@@ -351,7 +351,7 @@ export function StagePreview({
           </div>
 
           {processing && (
-            <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-medium text-white">
+            <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-canvas/90 px-2.5 py-1 text-[11px] font-medium text-white">
               Optimizing KB...
             </div>
           )}
@@ -361,11 +361,11 @@ export function StagePreview({
       {/* Keyboard & gesture hint bar */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-inksoft">
         <span>
-          Drag or use <kbd className="rounded border border-stone-300 bg-stone-50 px-1">Arrow keys</kbd> to pan •{" "}
-          Pinch or <kbd className="rounded border border-stone-300 bg-stone-50 px-1">+</kbd>/
-          <kbd className="rounded border border-stone-300 bg-stone-50 px-1">-</kbd> to zoom •{" "}
-          <kbd className="rounded border border-stone-300 bg-stone-50 px-1">R</kbd> rotate •{" "}
-          <kbd className="rounded border border-stone-300 bg-stone-50 px-1">0</kbd> reset
+          Drag or use <kbd className="rounded border border-line bg-raised px-1">Arrow keys</kbd> to pan •{" "}
+          Pinch or <kbd className="rounded border border-line bg-raised px-1">+</kbd>/
+          <kbd className="rounded border border-line bg-raised px-1">-</kbd> to zoom •{" "}
+          <kbd className="rounded border border-line bg-raised px-1">R</kbd> rotate •{" "}
+          <kbd className="rounded border border-line bg-raised px-1">0</kbd> reset
         </span>
         <button
           type="button"

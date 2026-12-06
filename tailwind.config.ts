@@ -5,14 +5,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Warm off-white canvas, dark ink text, deep indigo controls.
-        canvas: "#F7F8FC",
-        ink: "#171B35",
-        inksoft: "#5D6478",
+        // Midnight surfaces, cool typography, and electric blue actions.
+        canvas: "#080D15",
+        surface: "#101925",
+        raised: "#172333",
+        line: "#29384C",
+        ink: "#F1F5FC",
+        inksoft: "#A5B3C7",
         indigo: {
-          DEFAULT: "#5145CD",
-          deep: "#3D32A8",
-          soft: "#EEF2FF",
+          DEFAULT: "#2563EB",
+          deep: "#1D4ED8",
+          soft: "#142947",
         },
         accent: "#C2410C",
       },
@@ -20,7 +23,7 @@ const config: Config = {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        card: "0 2px 5px rgba(30,35,70,0.02), 0 12px 32px rgba(30,35,70,0.04)",
+        card: "0 1px 0 rgba(148,190,255,0.04), 0 16px 40px rgba(0,0,0,0.2)",
       },
     },
   },

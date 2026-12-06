@@ -105,7 +105,7 @@ export default function AllExamsDirectoryPage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="rounded-2xl border border-stone-200 bg-white p-4 shadow-card transition hover:border-indigo/50"
+                    className="rounded-2xl border border-line bg-surface p-4 shadow-card transition hover:border-indigo/50"
                   >
                     <p className="text-sm font-bold text-ink">{item.title}</p>
                     <p className="mt-1 text-xs text-inksoft">{item.meta}</p>

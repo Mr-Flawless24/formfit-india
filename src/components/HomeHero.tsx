@@ -13,7 +13,7 @@ export function HomeHero() {
         <div className="art-label">SMALL DETAILS. BIG POSSIBILITIES.</div>
         <div className="photo-proof">
           <div className="proof-heading"><span>YOUR PERFECT FIT</span><span aria-hidden="true">↗</span></div>
-          <div className="portrait-illustration"><svg viewBox="0 0 200 230" aria-hidden="true"><rect width="200" height="230" fill="#e4e7fa"/><circle cx="100" cy="85" r="39" fill="#b7a9ec"/><path d="M29 230v-30a71 71 0 0 1 142 0v30" fill="#6355b6"/><path d="M63 76c0-48 76-52 76 5-15-3-31-14-39-27-7 13-19 20-37 22" fill="#30245e"/><path d="M12 42V12h30M158 12h30v30M188 188v30h-30M42 218H12v-30" fill="none" stroke="#fff" strokeWidth="2"/><path d="M100 0v230M0 115h200" stroke="#fff" strokeOpacity=".45" strokeDasharray="4 5"/></svg><span className="scan-line" /></div>
+          <div className="portrait-illustration"><svg viewBox="0 0 200 230" aria-hidden="true"><rect width="200" height="230" fill="#183958"/><circle cx="100" cy="85" r="39" fill="#78aff0"/><path d="M29 230v-30a71 71 0 0 1 142 0v30" fill="#367de0"/><path d="M63 76c0-48 76-52 76 5-15-3-31-14-39-27-7 13-19 20-37 22" fill="#10243d"/><path d="M12 42V12h30M158 12h30v30M188 188v30h-30M42 218H12v-30" fill="none" stroke="#fff" strokeWidth="2"/><path d="M100 0v230M0 115h200" stroke="#fff" strokeOpacity=".45" strokeDasharray="4 5"/></svg><span className="scan-line" /></div>
           <div className="proof-footer"><span>200 × 230 px</span><span>JPEG</span></div>
         </div>
         <div className="floating-chip size-chip"><span className="chip-icon">↘</span><div><small>RIGHT SIZE. EVERY TIME.</small><strong>Precisely compressed.</strong></div></div>
