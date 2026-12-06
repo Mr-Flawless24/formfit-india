@@ -9,26 +9,103 @@ import {
 export function runLocalAgentFallback(
   query: string,
   ctx: AgentContextSnapshot,
-  attachment?: NotificationAttachment | null
+  attachmentOrList?: NotificationAttachment | NotificationAttachment[] | null
 ): AgentResponse {
   const q = query.trim().toLowerCase();
   const actions: AgentAction[] = [];
   const notes: string[] = [];
 
-  if (attachment) {
+  const attachments: NotificationAttachment[] = Array.isArray(attachmentOrList)
+    ? attachmentOrList
+    : attachmentOrList
+    ? [attachmentOrList]
+    : [];
+
+  if (attachments.length > 0) {
     const isSheet = !!ctx.sheetWorkspace || ctx.route.includes("sheet-workspace");
-    const textToParse = `${attachment.extractedText || ""}\n${query}`.trim();
-    const parsed = analyzeNotificationRulesText({
-      text: textToParse,
-      fileName: attachment.fileName,
-      hasSourceImage: ctx.hasSourceImage,
-      isSheetContext: isSheet,
-      sheetLayerCount: ctx.sheetWorkspace?.layers.length,
-    });
+    const combinedExtracted = attachments
+      .map((a) => a.extractedText || "")
+      .filter(Boolean)
+      .join("\n");
+    const imageAttachments = attachments.filter((a) => a.kind === "image");
+
+    const wantsLayoutOrCanvas =
+      imageAttachments.length >= 2 ||
+      /\b(vertical|portrait|9:16|landscape|16:9|below|under|beneath|side by side|stack|combine|merge|candidate|face|signature|arrange|sheet|workspace)\b/.test(
+        q
+      );
+
+    if (wantsLayoutOrCanvas && imageAttachments.length > 0) {
+      const wantsVertical = /\b(vertical|portrait|9:16|tall)\b/.test(q);
+      const wantsSideBySide = /\b(side by side|horizontal row)\b/.test(q);
+
+      if (!isSheet) {
+        actions.push({ type: "navigate", path: "/sheet-workspace/" });
+      }
+      if (wantsVertical) {
+        actions.push({
+          type: "sheet_export_settings",
+          patch: { canvasWidth: 720, canvasHeight: 1280 },
+        });
+      }
+      actions.push({
+        type: "sheet_add_uploaded",
+        layout: wantsSideBySide
+          ? "side_by_side"
+          : wantsVertical
+          ? "vertical_stack"
+          : "photo_with_signature_below",
+      });
+      if (q.includes("download")) {
+        actions.push({ type: "sheet_download" });
+      }
+      return {
+        reply: `Loaded your ${imageAttachments.length} uploaded image(s) onto the ${
+          wantsVertical ? "vertical (720 × 1280 px)" : "16:9 (1280 × 720 px)"
+        } canvas and auto-classified candidate photo/face vs signature (${
+          wantsSideBySide ? "side by side" : "signature placed neatly below"
+        }).`,
+        actions,
+        source: "local",
+        model: "formfit-local-agent",
+      };
+    }
+
+    const hasExplicitRules =
+      combinedExtracted.length > 20 ||
+      /\b(\d{2,4}\s*[x×*]\s*\d{2,4}|kb|ssc|upsc|ibps|rrb|notice|notification|rules|criteria|admit card)\b/.test(
+        q
+      );
+
+    if (hasExplicitRules) {
+      const parsed = analyzeNotificationRulesText({
+        text: `${combinedExtracted}\n${query}`.trim(),
+        fileName: attachments.map((a) => a.fileName).join(", "),
+        hasSourceImage: ctx.hasSourceImage,
+        isSheetContext: isSheet,
+        sheetLayerCount: ctx.sheetWorkspace?.layers.length,
+      });
+      return {
+        reply: parsed.reply,
+        actions: parsed.actions,
+        links: parsed.links,
+        source: "local",
+        model: "formfit-local-agent",
+      };
+    }
+
+    // General non-notification image query offline ("What is this image?" etc.)
+    const summaryList = attachments
+      .map(
+        (a) =>
+          `• ${a.fileName} (${a.kind.toUpperCase()}${
+            a.width && a.height ? `, ${a.width} × ${a.height} px` : ""
+          })`
+      )
+      .join("\n");
     return {
-      reply: parsed.reply,
-      actions: parsed.actions,
-      links: parsed.links,
+      reply: `Received your uploaded file(s):\n${summaryList}\n\nNote: Live visual object/scene recognition requires the cloud AI endpoint; offline mode inspected file dimensions cleanly. You can also tell me to edit or combine uploaded images (e.g. "Make vertical 9:16 and put signature below photo").`,
+      actions: [],
       source: "local",
       model: "formfit-local-agent",
     };

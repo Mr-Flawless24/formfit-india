@@ -8,6 +8,9 @@ export interface NotificationAttachment {
   kind: "image" | "pdf";
   dataUrl?: string;
   extractedText?: string;
+  width?: number;
+  height?: number;
+  rawFile?: File;
 }
 
 function unescapePdfLiteral(str: string): string {
@@ -123,7 +126,10 @@ function extractFirstEmbeddedJpeg(bytes: Uint8Array): Uint8Array | null {
   return null;
 }
 
-async function resizeBlobToJpegDataUrl(blob: Blob, maxSide = 1280): Promise<string> {
+async function resizeBlobToJpegDataUrl(
+  blob: Blob,
+  maxSide = 960
+): Promise<{ dataUrl: string; width: number; height: number }> {
   const url = URL.createObjectURL(blob);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -143,7 +149,11 @@ async function resizeBlobToJpegDataUrl(blob: Blob, maxSide = 1280): Promise<stri
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    return canvas.toDataURL("image/jpeg", 0.85);
+    return {
+      dataUrl: canvas.toDataURL("image/jpeg", 0.84),
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+    };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -165,9 +175,10 @@ export async function prepareNotificationAttachment(file: File): Promise<Notific
       const jpegBytes = extractFirstEmbeddedJpeg(bytes);
       if (jpegBytes) {
         try {
-          dataUrl = await resizeBlobToJpegDataUrl(
+          const rendered = await resizeBlobToJpegDataUrl(
             new Blob([new Uint8Array(jpegBytes)], { type: "image/jpeg" })
           );
+          dataUrl = rendered.dataUrl;
         } catch {
           // Optional preview extraction best-effort
         }
@@ -180,15 +191,19 @@ export async function prepareNotificationAttachment(file: File): Promise<Notific
       kind: "pdf",
       dataUrl,
       extractedText,
+      rawFile: file,
     };
   }
 
-  const dataUrl = await resizeBlobToJpegDataUrl(file);
+  const rendered = await resizeBlobToJpegDataUrl(file);
   return {
     id,
-    fileName: file.name || "notification-screenshot.png",
+    fileName: file.name || "uploaded-image.png",
     kind: "image",
-    dataUrl,
+    dataUrl: rendered.dataUrl,
+    width: rendered.width,
+    height: rendered.height,
+    rawFile: file,
   };
 }
 

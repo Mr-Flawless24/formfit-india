@@ -191,12 +191,13 @@ Allowed action objects:
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
 - {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"}
-- 16:9 Multi-Image Sheet Workspace actions (inspect sheetWorkspace.layers[].role: passport_photo|signature|document|other to decide placement):
-  {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"}
+- Multi-Image & Flexible Sheet Workspace actions (supports horizontal 16:9 AND vertical 9:16 portrait canvases!):
+  {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
+  {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
   {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other"}}
-  {"type":"sheet_arrange","layout":"photo_with_signature_below"|"side_by_side"|"center_all"}
+  {"type":"sheet_arrange","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"|"center_all"}
   {"type":"sheet_remove_layer","target":"passport_photo"|"signature"|"selected"|"<layerId>"}
-  {"type":"sheet_export_settings","patch":{"canvasWidth":1280,"canvasHeight":720,"backgroundColor":"#FFFFFF","format":"image/jpeg"|"image/png"|"image/webp","maxKb":200}}
+  {"type":"sheet_export_settings","patch":{"canvasWidth":720|1280|1920,"canvasHeight":1280|720|1080,"backgroundColor":"#FFFFFF","format":"image/jpeg"|"image/png"|"image/webp","maxKb":200}}
   {"type":"sheet_download"}`;
 
 const server = http.createServer(async (req, res) => {
@@ -227,7 +228,7 @@ const server = http.createServer(async (req, res) => {
   let body = "";
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 1_500_000) {
+    if (body.length > 2_000_000) {
       res.writeHead(413);
       res.end();
       return;
@@ -238,19 +239,33 @@ const server = http.createServer(async (req, res) => {
     const parsed = JSON.parse(body);
     const msgs = Array.isArray(parsed.messages) ? parsed.messages.slice(-8) : [];
     const latestUser = [...msgs].reverse().find((m) => m?.role === "user")?.content || "";
-    const att = parsed.attachment;
-    const safeImageUrl =
-      att &&
-      typeof att.dataUrl === "string" &&
-      /^data:image\/(jpeg|png|webp);base64,/i.test(att.dataUrl) &&
-      att.dataUrl.length <= 700000
-        ? att.dataUrl
-        : "";
-    const safePdfText =
-      att && typeof att.extractedText === "string"
-        ? att.extractedText.trim().slice(0, 5000)
-        : "";
-    const hasAttachment = Boolean(safeImageUrl || safePdfText);
+    const attList = Array.isArray(parsed.attachments)
+      ? parsed.attachments.slice(0, 4)
+      : parsed.attachment
+      ? [parsed.attachment]
+      : [];
+    const safeImages = attList
+      .map((a) => ({
+        fileName: a?.fileName || "image",
+        dataUrl:
+          typeof a?.dataUrl === "string" &&
+          /^data:image\/(jpeg|png|webp);base64,/i.test(a.dataUrl) &&
+          a.dataUrl.length <= 700000
+            ? a.dataUrl
+            : "",
+      }))
+      .filter((a) => Boolean(a.dataUrl));
+    const safePdfText = attList
+      .map((a) =>
+        typeof a?.extractedText === "string" && a.extractedText.trim()
+          ? `[${a.fileName || "file"}]: ${a.extractedText.trim()}`
+          : ""
+      )
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 5000);
+    const hasAttachment = safeImages.length > 0 || Boolean(safePdfText);
+    const fileNamesText = attList.map((a) => a?.fileName || "file").join(", ");
 
     const reqMode = parsed.mode === "editor" ? "editor" : parsed.mode === "job" ? "job" : "auto";
     const isJobSearch =
@@ -263,7 +278,7 @@ const server = http.createServer(async (req, res) => {
         : needsRealtimeSearch(latestUser);
     const searchHits = isJobSearch ? await searchRealtimeJobs(latestUser) : [];
     const portalLinks = isJobSearch
-      ? getOfficialPortalLinks(`${latestUser} ${att?.fileName || ""} ${safePdfText.slice(0, 400)}`)
+      ? getOfficialPortalLinks(`${latestUser} ${fileNamesText} ${safePdfText.slice(0, 400)}`)
       : [];
 
     const searchContext =
@@ -277,16 +292,17 @@ const server = http.createServer(async (req, res) => {
       ? `\nLive Editor Context:${JSON.stringify(parsed.context).slice(0, 800)}`
       : "";
     const attachmentPrompt = hasAttachment
-      ? `\nNOTIFICATION SCREENSHOT / PDF OCR TASK (file: ${att?.fileName || "notice"}):
-Read ALL photo, signature, thumb & document rules from the attached image/PDF text. Summarize rules in "reply" and emit exact FormFit actions in "actions". If Live Editor Context has hasSourceImage:true or sheetWorkspace.layers has items, ALSO append trigger_download (or sheet_download).${
+      ? `\nATTACHED FILE(S) (${safeImages.length} image(s), files: ${fileNamesText}):
+Do NOT assume an uploaded image is an exam notification unless it actually contains exam/job specs!
+If user asks "What is this image?", describe directly what you see. If it IS a job notice/PDF with rules, extract rules and configure canvas. If user uploads 1+ images asking to edit/combine/make vertical (canvasWidth:720, canvasHeight:1280)/put signature below candidate face/download, emit navigate(/sheet-workspace/) if needed + sheet_export_settings + sheet_add_uploaded(layout:"vertical_stack") + sheet_download if requested.${
           safePdfText ? `\nEXTRACTED PDF TEXT:\n${safePdfText}` : ""
         }`
       : "";
     const modeHint =
       reqMode === "job"
-        ? "\nActive Tab: Job AI Assistant. Focus on real-time vacancies, eligibility, documents & apply links. Never mention DeepSeek or any underlying AI model name."
+        ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Never mention DeepSeek or any underlying AI model name."
         : reqMode === "editor"
-        ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace edits (resize, Min/Max KB, crop, zoom, rotate, download). Never mention any underlying AI model name."
+        ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single/multi-image workspace edits (vertical/horizontal, resize, Min/Max KB, crop, zoom, rotate, download). Never mention any underlying AI model name."
         : "";
 
     const fallbackLinks = [
@@ -303,19 +319,28 @@ Read ALL photo, signature, thumb & document rules from the attached image/PDF te
       ctxText;
 
     const textOnlyMsgs = [{ role: "system", content: sysPrompt }, ...msgs];
-    const visionMsgs = safeImageUrl
-      ? [
-          { role: "system", content: sysPrompt },
-          ...msgs.slice(0, -1),
-          {
-            role: "user",
-            content: [
-              { type: "text", text: latestUser || "Analyze this job notification and apply all rules." },
-              { type: "image_url", image_url: { url: safeImageUrl } },
-            ],
-          },
-        ]
-      : textOnlyMsgs;
+    const visionMsgs =
+      safeImages.length > 0
+        ? [
+            { role: "system", content: sysPrompt },
+            ...msgs.slice(0, -1),
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text:
+                    latestUser ||
+                    "Describe these attached image(s) clearly and perform any requested workspace action.",
+                },
+                ...safeImages.map((img) => ({
+                  type: "image_url",
+                  image_url: { url: img.dataUrl },
+                })),
+              ],
+            },
+          ]
+        : textOnlyMsgs;
 
     const candidates = [];
     if (hasAttachment && sandbaseKey) {

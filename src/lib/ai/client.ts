@@ -53,20 +53,32 @@ export async function askFormFitAgent(params: {
   endpoint?: string;
   mode?: "job" | "editor";
   attachment?: NotificationAttachment | null;
+  attachments?: NotificationAttachment[];
 }): Promise<AgentResponse> {
   const endpoint = params.endpoint ?? resolveAiEndpoint();
   const mode = params.mode ?? "job";
-  const attachment = params.attachment ?? null;
+  const attachmentList =
+    params.attachments && params.attachments.length > 0
+      ? params.attachments
+      : params.attachment
+      ? [params.attachment]
+      : [];
   const latestUserText =
     [...params.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
   if (!endpoint) {
-    return runLocalAgentFallback(latestUserText, params.context, attachment);
+    return runLocalAgentFallback(latestUserText, params.context, attachmentList);
   }
 
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 55000);
+    const serializedAttachments = attachmentList.slice(0, 4).map((a) => ({
+      kind: a.kind,
+      fileName: a.fileName,
+      dataUrl: a.dataUrl,
+      extractedText: a.extractedText,
+    }));
     const resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -74,14 +86,8 @@ export async function askFormFitAgent(params: {
         mode,
         messages: params.messages.slice(-8),
         context: params.context,
-        attachment: attachment
-          ? {
-              kind: attachment.kind,
-              fileName: attachment.fileName,
-              dataUrl: attachment.dataUrl,
-              extractedText: attachment.extractedText,
-            }
-          : undefined,
+        attachments: serializedAttachments.length > 0 ? serializedAttachments : undefined,
+        attachment: serializedAttachments[0],
       }),
       signal: controller.signal,
     });
@@ -124,9 +130,9 @@ export async function askFormFitAgent(params: {
       );
     }
 
-    return runLocalAgentFallback(latestUserText, params.context, attachment);
+    return runLocalAgentFallback(latestUserText, params.context, attachmentList);
   } catch {
-    const fallback = runLocalAgentFallback(latestUserText, params.context, attachment);
+    const fallback = runLocalAgentFallback(latestUserText, params.context, attachmentList);
     return {
       ...fallback,
       reply: `${fallback.reply}\n\n_(Live AI endpoint unreachable right now—answered using built-in offline mode.)_`,

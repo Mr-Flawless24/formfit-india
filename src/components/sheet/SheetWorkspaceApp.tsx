@@ -29,8 +29,11 @@ const ROLE_LABELS: Record<SheetImageRole, string> = {
 };
 
 const CANVAS_PRESETS = [
-  { label: "1280 × 720 (HD 16:9)", w: 1280, h: 720 },
+  { label: "1280 × 720 (HD 16:9 Landscape)", w: 1280, h: 720 },
   { label: "1920 × 1080 (Full HD 16:9)", w: 1920, h: 1080 },
+  { label: "720 × 1280 (Vertical 9:16)", w: 720, h: 1280 },
+  { label: "1080 × 1920 (Full HD Vertical 9:16)", w: 1080, h: 1920 },
+  { label: "800 × 1000 (Portrait 4:5)", w: 800, h: 1000 },
   { label: "960 × 540 (Compact 16:9)", w: 960, h: 540 },
 ];
 
@@ -63,7 +66,8 @@ export function SheetWorkspaceApp() {
   const stateRef = useRef({ layers, selectedId, exportSettings, output });
   stateRef.current = { layers, selectedId, exportSettings, output };
 
-  const { registerSheet, setOpen: setAiOpen, setActiveTab } = useAgentBridge();
+  const { registerSheet, consumeUploadedFiles, setOpen: setAiOpen, setActiveTab } =
+    useAgentBridge();
 
   useEffect(() => {
     return () => {
@@ -258,7 +262,29 @@ export function SheetWorkspaceApp() {
     async (actions: AgentAction[]) => {
       for (const action of actions) {
         if (action.type === "sheet_add_sample") {
-          await loadSampleToSheet(action.kind, action.layout);
+          await loadSampleToSheet(
+            action.kind,
+            action.layout === "vertical_stack" ? "photo_with_signature_below" : action.layout
+          );
+        } else if (action.type === "sheet_add_uploaded") {
+          const uploaded = consumeUploadedFiles();
+          for (const file of uploaded) {
+            if (file.type.startsWith("image/")) {
+              await addBlobToSheet(file, file.name);
+            }
+          }
+          if (uploaded.length > 0 && action.layout) {
+            setLayers((prev) => {
+              const arranged = arrangeSheetLayers(
+                prev,
+                action.layout!,
+                stateRef.current.exportSettings.canvasWidth,
+                stateRef.current.exportSettings.canvasHeight
+              );
+              stateRef.current.layers = arranged;
+              return arranged;
+            });
+          }
         } else if (action.type === "sheet_update_layer") {
           setLayers((prev) => {
             const cw = stateRef.current.exportSettings.canvasWidth;
@@ -301,7 +327,7 @@ export function SheetWorkspaceApp() {
         }
       }
     },
-    [loadSampleToSheet, triggerDownload]
+    [addBlobToSheet, consumeUploadedFiles, loadSampleToSheet, triggerDownload]
   );
 
   // Register live 16:9 sheet controller with AgentBridge + run any cross-page queued actions
@@ -494,6 +520,24 @@ export function SheetWorkspaceApp() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    const nextW = 720;
+                    const nextH = 1280;
+                    setExportSettings((prev) => ({
+                      ...prev,
+                      canvasWidth: nextW,
+                      canvasHeight: nextH,
+                    }));
+                    setLayers((prev) =>
+                      arrangeSheetLayers(prev, "vertical_stack", nextW, nextH)
+                    );
+                  }}
+                  className="min-h-[34px] rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                >
+                  Vertical 9:16
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     setLayers((prev) =>
                       arrangeSheetLayers(
@@ -512,7 +556,7 @@ export function SheetWorkspaceApp() {
             )}
           </div>
 
-          {/* 16:9 Stage */}
+          {/* Dynamic Aspect Stage (16:9 Horizontal or 9:16 Vertical) */}
           <div
             ref={stageContainerRef}
             onDragOver={(e) => e.preventDefault()}
@@ -523,8 +567,11 @@ export function SheetWorkspaceApp() {
             onPointerMove={(e) => handleStagePointerMove(e, stageContainerRef.current)}
             onPointerUp={handleStagePointerUp}
             onPointerCancel={handleStagePointerUp}
-            style={{ touchAction: "none" }}
-            className="checkerboard-bg relative aspect-video w-full overflow-hidden rounded-xl border-2 border-dashed border-stone-300 shadow-inner"
+            style={{
+              touchAction: "none",
+              aspectRatio: `${exportSettings.canvasWidth} / ${exportSettings.canvasHeight}`,
+            }}
+            className="checkerboard-bg relative mx-auto max-h-[540px] w-full overflow-hidden rounded-xl border-2 border-dashed border-stone-300 shadow-inner"
           >
             <canvas
               ref={previewCanvasRef}

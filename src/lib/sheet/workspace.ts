@@ -195,38 +195,80 @@ export function computeInitialLayerPlacement(params: {
 
 export function arrangeSheetLayers(
   layers: SheetLayer[],
-  layout: "photo_with_signature_below" | "side_by_side" | "center_all",
+  layout: "photo_with_signature_below" | "side_by_side" | "center_all" | "vertical_stack",
   canvasWidth: number,
   canvasHeight: number
 ): SheetLayer[] {
   if (layers.length === 0) return layers;
 
-  if (layout === "photo_with_signature_below") {
-    const photo = layers.find((l) => l.role === "passport_photo") ?? layers[0];
-    const sig = layers.find((l) => l.role === "signature" && l.id !== photo.id);
+  if (layout === "vertical_stack" || layout === "photo_with_signature_below") {
+    const primary =
+      layers.find((l) => l.role === "passport_photo") ??
+      layers.find((l) => l.role !== "signature") ??
+      layers[0];
+    const secondary =
+      layers.find((l) => l.role === "signature" && l.id !== primary.id) ??
+      layers.find((l) => l.id !== primary.id);
 
-    if (photo && sig) {
+    if (primary && secondary && layers.length <= 2) {
       const gap = 24;
-      const totalH = photo.height + gap + sig.height;
-      const topY = Math.max(20, Math.round((canvasHeight - totalH) / 2));
+      const totalH = primary.height + gap + secondary.height;
+      // Scale down proportionally if the pair is taller than vertical/horizontal canvas bounds
+      const maxUsableH = Math.max(120, canvasHeight - 40);
+      const scale = totalH > maxUsableH ? maxUsableH / totalH : 1;
+      const pW = Math.max(48, Math.round(primary.width * scale));
+      const pH = Math.max(48, Math.round(primary.height * scale));
+      const sW = Math.max(48, Math.round(secondary.width * scale));
+      const sH = Math.max(32, Math.round(secondary.height * scale));
+      const topY = Math.max(16, Math.round((canvasHeight - (pH + gap + sH)) / 2));
+
       return layers.map((l) => {
-        if (l.id === photo.id) {
-          return {
-            ...l,
-            x: Math.round((canvasWidth - l.width) / 2),
-            y: topY,
-          };
+        if (l.id === primary.id) {
+          return clampLayerToCanvas(
+            { ...l, width: pW, height: pH, x: Math.round((canvasWidth - pW) / 2), y: topY },
+            canvasWidth,
+            canvasHeight
+          );
         }
-        if (l.id === sig.id) {
-          return {
-            ...l,
-            x: Math.round((canvasWidth - l.width) / 2),
-            y: Math.min(canvasHeight - l.height - 16, topY + photo.height + gap),
-          };
+        if (l.id === secondary.id) {
+          return clampLayerToCanvas(
+            {
+              ...l,
+              width: sW,
+              height: sH,
+              x: Math.round((canvasWidth - sW) / 2),
+              y: topY + pH + gap,
+            },
+            canvasWidth,
+            canvasHeight
+          );
         }
         return l;
       });
     }
+
+    // General multi-layer vertical stack (N layers ordered primary first)
+    const ordered = [primary, ...layers.filter((l) => l.id !== primary.id)];
+    const gap = 20;
+    const rawTotalH =
+      ordered.reduce((sum, l) => sum + l.height, 0) + gap * Math.max(0, ordered.length - 1);
+    const scale = rawTotalH > canvasHeight - 36 ? (canvasHeight - 36) / Math.max(1, rawTotalH) : 1;
+    let cursorY = Math.max(18, Math.round((canvasHeight - rawTotalH * scale) / 2));
+    const mapById = new Map<string, SheetLayer>();
+    for (const l of ordered) {
+      const w = Math.max(48, Math.round(l.width * scale));
+      const h = Math.max(32, Math.round(l.height * scale));
+      mapById.set(
+        l.id,
+        clampLayerToCanvas(
+          { ...l, width: w, height: h, x: Math.round((canvasWidth - w) / 2), y: cursorY },
+          canvasWidth,
+          canvasHeight
+        )
+      );
+      cursorY += h + gap;
+    }
+    return layers.map((l) => mapById.get(l.id) ?? l);
   }
 
   if (layout === "side_by_side") {

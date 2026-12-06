@@ -230,12 +230,13 @@ Allowed action objects:
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
 - {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"}
-- 16:9 Multi-Image Sheet Workspace actions (inspect Live Editor Context sheetWorkspace.layers[].role: passport_photo|signature|document|other to decide placement):
-  {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"}
+- Multi-Image & Flexible Sheet Workspace actions (supports BOTH horizontal 16:9 AND vertical 9:16 portrait canvases! Use sheet_add_uploaded when the user attached images in chat):
+  {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
+  {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
   {"type":"sheet_update_layer","target":"passport_photo"|"signature"|"selected"|"all"|"<layerId>","patch":{"x":100,"y":100,"width":240,"height":276,"rotation":0|90|180|270,"role":"passport_photo"|"signature"|"document"|"other"}}
-  {"type":"sheet_arrange","layout":"photo_with_signature_below"|"side_by_side"|"center_all"}
+  {"type":"sheet_arrange","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"|"center_all"}
   {"type":"sheet_remove_layer","target":"passport_photo"|"signature"|"selected"|"<layerId>"}
-  {"type":"sheet_export_settings","patch":{"canvasWidth":1280,"canvasHeight":720,"backgroundColor":"#FFFFFF","format":"image/jpeg"|"image/png"|"image/webp","maxKb":200}}
+  {"type":"sheet_export_settings","patch":{"canvasWidth":720|1280|1920,"canvasHeight":1280|720|1080,"backgroundColor":"#FFFFFF","format":"image/jpeg"|"image/png"|"image/webp","maxKb":200}}
   {"type":"sheet_download"}`;
 
 interface HttpEvent {
@@ -313,12 +314,13 @@ export async function handler(event: HttpEvent) {
     messages?: Array<{ role: string; content: string }>;
     context?: unknown;
     attachment?: AttachmentInput;
+    attachments?: AttachmentInput[];
   };
   try {
     const raw = event.isBase64Encoded
       ? Buffer.from(event.body, "base64").toString("utf8")
       : event.body;
-    if (raw.length > 900000) {
+    if (raw.length > 1_800_000) {
       return {
         statusCode: 413,
         headers: { "Content-Type": "application/json" },
@@ -357,19 +359,36 @@ export async function handler(event: HttpEvent) {
   const latestUserText =
     [...userMessages].reverse().find((m) => m.role === "user")?.content || "";
 
-  const att = bodyJson.attachment;
-  const safeImageUrl =
-    att &&
-    typeof att.dataUrl === "string" &&
-    /^data:image\/(jpeg|png|webp);base64,/i.test(att.dataUrl) &&
-    att.dataUrl.length <= 700000
-      ? att.dataUrl
-      : "";
-  const safePdfText =
-    att && typeof att.extractedText === "string"
-      ? att.extractedText.trim().slice(0, 5000)
-      : "";
-  const hasAttachment = Boolean(safeImageUrl || safePdfText);
+  const attList: AttachmentInput[] = Array.isArray(bodyJson.attachments)
+    ? bodyJson.attachments.slice(0, 4)
+    : bodyJson.attachment
+    ? [bodyJson.attachment]
+    : [];
+
+  const safeImages = attList
+    .map((a) => ({
+      fileName: a.fileName || "image",
+      dataUrl:
+        typeof a.dataUrl === "string" &&
+        /^data:image\/(jpeg|png|webp);base64,/i.test(a.dataUrl) &&
+        a.dataUrl.length <= 700000
+          ? a.dataUrl
+          : "",
+    }))
+    .filter((a) => Boolean(a.dataUrl));
+
+  const safePdfText = attList
+    .map((a) =>
+      typeof a.extractedText === "string" && a.extractedText.trim()
+        ? `[${a.fileName || "file"}]: ${a.extractedText.trim()}`
+        : ""
+    )
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 5000);
+
+  const hasAttachment = safeImages.length > 0 || Boolean(safePdfText);
+  const fileNamesText = attList.map((a) => a.fileName || "file").join(", ");
 
   const reqMode = bodyJson.mode === "editor" ? "editor" : bodyJson.mode === "job" ? "job" : "auto";
   const isJobSearch =
@@ -382,7 +401,7 @@ export async function handler(event: HttpEvent) {
       : needsRealtimeSearch(latestUserText);
   const searchHits = isJobSearch ? await searchRealtimeJobs(latestUserText) : [];
   const portalLinks = isJobSearch
-    ? getOfficialPortalLinks(`${latestUserText} ${att?.fileName || ""} ${safePdfText.slice(0, 400)}`)
+    ? getOfficialPortalLinks(`${latestUserText} ${fileNamesText} ${safePdfText.slice(0, 400)}`)
     : [];
 
   const searchContext =
@@ -401,19 +420,24 @@ export async function handler(event: HttpEvent) {
     : "";
 
   const attachmentPrompt = hasAttachment
-    ? `\nNOTIFICATION SCREENSHOT / PDF OCR TASK (file: ${att?.fileName || "notice"}):
-Read ALL photo, signature, thumb, declaration & document rules and regulations from the attached image/PDF text.
-In "reply": summarize exact portal/exam name, dimensions (px/cm), Min-Max KB, allowed format (JPEG/PNG), background color, and key regulations (e.g. white background, date stamp, no glasses glare).
-In "actions": ALWAYS emit the matching FormFit actions (set_mode/apply_preset/update_settings, OR sheet_update_layer/sheet_export_settings if on /sheet-workspace/). If Live Editor Context shows hasSourceImage:true or sheetWorkspace.layers has items, ALSO append trigger_download (or sheet_download) so the canvas image updates and downloads automatically.${
+    ? `\nATTACHED FILE(S) (${safeImages.length} image(s), files: ${fileNamesText}):
+IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it genuinely contains exam/job rules!
+1) Answer ANY question directly: if the user asks "What is this image?", "Describe this", or asks about any object, scene, person, receipt, UI, or general document, describe accurately what you see in the image(s).
+2) ONLY if the image/PDF actually shows an exam/job notification or application rules, extract dimensions (px/cm), Min-Max KB, format, and apply matching actions.
+3) Multi-image & canvas edits: If the user asks to edit, combine, arrange vertically/horizontally, make portrait/vertical (canvasWidth:720, canvasHeight:1280) or landscape 16:9 (1280x720), put signature below candidate's face, resize, compress, or download using their uploaded images, emit:
+   - {"type":"navigate","path":"/sheet-workspace/"} (if route is not already /sheet-workspace/)
+   - {"type":"sheet_export_settings","patch":{...}} (e.g. canvasWidth:720, canvasHeight:1280 for vertical)
+   - {"type":"sheet_add_uploaded","layout":"vertical_stack"} (or "photo_with_signature_below" / "side_by_side")
+   - any requested sheet_update_layer / sheet_download.${
         safePdfText ? `\nEXTRACTED PDF TEXT:\n${safePdfText}` : ""
       }`
     : "";
 
   const modeHint =
     reqMode === "job"
-      ? "\nActive Tab: Job AI Assistant. Focus on real-time vacancies, eligibility, notification rules & apply links. Emit editor/sheet actions whenever applying notification rules or requested. Never mention DeepSeek or any underlying AI model name."
+      ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Emit editor/sheet actions whenever requested. Never mention DeepSeek or any underlying AI model name."
       : reqMode === "editor"
-      ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace actions (resize pixels, Min/Max KB, crop/fit, zoom, rotate, signature ink, arrange layers, download). Never mention any underlying AI model name."
+      ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single-image or multi-image canvas edits (vertical/horizontal, resize px, Min/Max KB, crop, zoom, rotate, signature placement, download). Never mention any underlying AI model name."
       : "";
 
   const systemContent =
@@ -429,19 +453,28 @@ In "actions": ALWAYS emit the matching FormFit actions (set_mode/apply_preset/up
     ...userMessages,
   ];
 
-  const visionMessages: Array<{ role: string; content: unknown }> = safeImageUrl
-    ? [
-        { role: "system", content: systemContent },
-        ...userMessages.slice(0, -1),
-        {
-          role: "user",
-          content: [
-            { type: "text", text: latestUserText || "Analyze this job notification and apply all rules." },
-            { type: "image_url", image_url: { url: safeImageUrl } },
-          ],
-        },
-      ]
-    : textOnlyMessages;
+  const visionMessages: Array<{ role: string; content: unknown }> =
+    safeImages.length > 0
+      ? [
+          { role: "system", content: systemContent },
+          ...userMessages.slice(0, -1),
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text:
+                  latestUserText ||
+                  "Describe these attached image(s) clearly and perform any requested workspace action.",
+              },
+              ...safeImages.map((img) => ({
+                type: "image_url",
+                image_url: { url: img.dataUrl },
+              })),
+            ],
+          },
+        ]
+      : textOnlyMessages;
 
   const fallbackLinks = [
     ...portalLinks,

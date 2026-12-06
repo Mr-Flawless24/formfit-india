@@ -263,4 +263,43 @@ test.describe("FormFit India static app", () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test("AI assistant accepts two uploaded images, arranges vertical portrait + signature below, and auto-downloads", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Ask AI Assistant" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
+    await expect(dialog).toBeVisible();
+
+    await dialog
+      .getByLabel("Notification file upload input")
+      .setInputFiles([
+        "public/samples/sample-photo.png",
+        "public/samples/sample-signature.png",
+      ]);
+
+    await expect(dialog.getByText("sample-photo.png")).toBeVisible();
+    await expect(dialog.getByText("sample-signature.png")).toBeVisible();
+
+    const input = page.getByLabel("Ask AI Assistant prompt");
+    await input.fill(
+      "Make it vertical, add the signature below to the candidate's face, and download"
+    );
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Send" }).click(),
+    ]);
+
+    await expect(page).toHaveURL(/\/sheet-workspace\/?/);
+    expect(download.suggestedFilename()).toBe("formfit-16x9-720x1280.jpg");
+    await expect(page.getByRole("button", { name: /Passport Photo \(sample-photo\.png/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Signature \(sample-signature\.png/i })).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+  });
 });

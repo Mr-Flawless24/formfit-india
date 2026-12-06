@@ -37,7 +37,11 @@ export type AgentAction =
   | {
       type: "sheet_add_sample";
       kind: "photo" | "signature" | "both";
-      layout?: "photo_with_signature_below" | "side_by_side";
+      layout?: "photo_with_signature_below" | "side_by_side" | "vertical_stack";
+    }
+  | {
+      type: "sheet_add_uploaded";
+      layout?: "photo_with_signature_below" | "side_by_side" | "vertical_stack";
     }
   | {
       type: "sheet_update_layer";
@@ -54,7 +58,7 @@ export type AgentAction =
     }
   | {
       type: "sheet_arrange";
-      layout: "photo_with_signature_below" | "side_by_side" | "center_all";
+      layout: "photo_with_signature_below" | "side_by_side" | "center_all" | "vertical_stack";
     }
   | { type: "sheet_remove_layer"; target: string }
   | {
@@ -285,10 +289,23 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       (obj.kind === "photo" || obj.kind === "signature" || obj.kind === "both")
     ) {
       const layout =
-        obj.layout === "photo_with_signature_below" || obj.layout === "side_by_side"
+        obj.layout === "photo_with_signature_below" ||
+        obj.layout === "side_by_side" ||
+        obj.layout === "vertical_stack"
           ? obj.layout
           : undefined;
       safe.push({ type: "sheet_add_sample", kind: obj.kind, layout });
+      continue;
+    }
+
+    if (type === "sheet_add_uploaded") {
+      const layout =
+        obj.layout === "photo_with_signature_below" ||
+        obj.layout === "side_by_side" ||
+        obj.layout === "vertical_stack"
+          ? obj.layout
+          : "photo_with_signature_below";
+      safe.push({ type: "sheet_add_uploaded", layout });
       continue;
     }
 
@@ -335,7 +352,8 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
       type === "sheet_arrange" &&
       (obj.layout === "photo_with_signature_below" ||
         obj.layout === "side_by_side" ||
-        obj.layout === "center_all")
+        obj.layout === "center_all" ||
+        obj.layout === "vertical_stack")
     ) {
       safe.push({ type: "sheet_arrange", layout: obj.layout });
       continue;
@@ -493,11 +511,13 @@ export function describeAction(action: AgentAction): string {
     case "navigate":
       return `Navigated → ${action.path}`;
     case "sheet_add_sample":
-      return `Added ${action.kind} to 16:9 workspace`;
+      return `Added ${action.kind} to workspace`;
+    case "sheet_add_uploaded":
+      return "Added uploaded images to canvas";
     case "sheet_update_layer":
       return `Updated ${action.target} (${Object.keys(action.patch).join(", ")})`;
     case "sheet_arrange":
-      return `Arranged 16:9 layout (${action.layout})`;
+      return `Arranged canvas (${action.layout})`;
     case "sheet_remove_layer":
       return `Removed ${action.target}`;
     case "sheet_export_settings":

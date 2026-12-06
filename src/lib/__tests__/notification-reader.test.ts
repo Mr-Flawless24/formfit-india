@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { runLocalAgentFallback } from "../ai/local-fallback";
 import {
   analyzeNotificationRulesText,
   extractTextFromPdfBytes,
+  type NotificationAttachment,
 } from "../ai/notification-reader";
+import { getDefaultSettingsForMode } from "../presets";
 
 describe("notification reader & rule extractor", () => {
   it("extracts text cleanly from uncompressed PDF content streams", async () => {
@@ -72,6 +75,46 @@ describe("notification reader & rule extractor", () => {
     expect(res.actions).toContainEqual({
       type: "sheet_export_settings",
       patch: { maxKb: 150, format: "image/jpeg" },
+    });
+    expect(res.actions).toContainEqual({ type: "sheet_download" });
+  });
+
+  it("answers general non-exam image queries without forcing exam-notification assumptions", () => {
+    const imgAtt: NotificationAttachment = {
+      id: "att-1",
+      fileName: "random-desk.jpg",
+      kind: "image",
+      width: 1024,
+      height: 768,
+    };
+    const res = runLocalAgentFallback(
+      "What is this image?",
+      { route: "/", hasSourceImage: false, settings: getDefaultSettingsForMode("photo") },
+      [imgAtt]
+    );
+    expect(res.reply).toContain("random-desk.jpg");
+    expect(res.reply).toContain("1024 × 768 px");
+    expect(res.reply).not.toContain("Extracted Notification Rules");
+  });
+
+  it("arranges two uploaded images vertically with signature below candidate photo on request", () => {
+    const atts: NotificationAttachment[] = [
+      { id: "a1", fileName: "face.jpg", kind: "image", width: 400, height: 500 },
+      { id: "a2", fileName: "sign.png", kind: "image", width: 300, height: 100 },
+    ];
+    const res = runLocalAgentFallback(
+      "Make it vertical, add the signature below to the candidate's face, and download",
+      { route: "/", hasSourceImage: false, settings: getDefaultSettingsForMode("photo") },
+      atts
+    );
+    expect(res.actions).toContainEqual({ type: "navigate", path: "/sheet-workspace/" });
+    expect(res.actions).toContainEqual({
+      type: "sheet_export_settings",
+      patch: { canvasWidth: 720, canvasHeight: 1280 },
+    });
+    expect(res.actions).toContainEqual({
+      type: "sheet_add_uploaded",
+      layout: "vertical_stack",
     });
     expect(res.actions).toContainEqual({ type: "sheet_download" });
   });

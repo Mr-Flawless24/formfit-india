@@ -19,7 +19,7 @@ interface UiMessage extends ChatMessage {
   appliedActions?: string[];
   links?: AgentLink[];
   modelTag?: string;
-  attachmentName?: string;
+  attachmentNames?: string[];
 }
 
 const JOB_QUICK_PROMPTS = [
@@ -64,8 +64,15 @@ const WELCOME_EDITOR: UiMessage = {
 };
 
 export function AskAiAssistant() {
-  const { open, setOpen, activeTab, setActiveTab, getContextSnapshot, executeActions } =
-    useAgentBridge();
+  const {
+    open,
+    setOpen,
+    activeTab,
+    setActiveTab,
+    stageUploadedFiles,
+    getContextSnapshot,
+    executeActions,
+  } = useAgentBridge();
   const [jobMessages, setJobMessages] = useState<UiMessage[]>([WELCOME_JOB]);
   const [editorMessages, setEditorMessages] = useState<UiMessage[]>([WELCOME_EDITOR]);
   const [input, setInput] = useState("");
@@ -73,7 +80,7 @@ export function AskAiAssistant() {
   const [showSettings, setShowSettings] = useState(false);
   const [endpointDraft, setEndpointDraft] = useState("");
   const [activeEndpoint, setActiveEndpoint] = useState("");
-  const [attachment, setAttachment] = useState<NotificationAttachment | null>(null);
+  const [attachments, setAttachments] = useState<NotificationAttachment[]>([]);
   const [attaching, setAttaching] = useState(false);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
@@ -114,16 +121,20 @@ export function AskAiAssistant() {
 
   const handleAttachFile = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const file = files[0];
     setAttaching(true);
     try {
-      const prepared = await prepareNotificationAttachment(file);
-      setAttachment(prepared);
+      const incoming = Array.from(files).slice(0, 4);
+      const prepared: NotificationAttachment[] = [];
+      for (const file of incoming) {
+        prepared.push(await prepareNotificationAttachment(file));
+      }
+      setAttachments((prev) => [...prev, ...prepared].slice(0, 4));
     } catch {
       appendMessage(activeTab, {
         id: `a-err-${Date.now()}`,
         role: "assistant",
-        content: `Could not read ${file.name}. Please upload a valid PNG/JPEG/WebP screenshot or PDF notice.`,
+        content:
+          "Could not read one of the uploaded files. Please attach valid PNG/JPEG/WebP images or PDFs.",
       });
     } finally {
       setAttaching(false);
@@ -133,29 +144,35 @@ export function AskAiAssistant() {
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData?.items;
     if (!items) return;
+    const dt = new DataTransfer();
+    let count = 0;
     for (const item of Array.from(items)) {
       if (item.type.startsWith("image/")) {
         const blob = item.getAsFile();
         if (blob) {
-          e.preventDefault();
-          const f = new File([blob], "pasted-notification.png", { type: blob.type });
-          const dt = new DataTransfer();
-          dt.items.add(f);
-          void handleAttachFile(dt.files);
-          break;
+          dt.items.add(
+            new File([blob], `pasted-image-${count + 1}.png`, { type: blob.type })
+          );
+          count++;
         }
       }
+    }
+    if (count > 0) {
+      e.preventDefault();
+      void handleAttachFile(dt.files);
     }
   };
 
   const sendPrompt = async (promptText: string, explicitTab?: AiTabMode) => {
     const rawText = promptText.trim();
-    const attached = attachment;
-    if ((!rawText && !attached) || loading || attaching) return;
+    const attached = attachments;
+    if ((!rawText && attached.length === 0) || loading || attaching) return;
 
     const clean =
       rawText ||
-      `Analyze ${attached?.fileName ?? "this notification"}: extract exact photo/signature rules & regulations, configure canvas, and download.`;
+      (attached.length > 1
+        ? `Analyze these ${attached.length} uploaded images and apply the requested layout or edits.`
+        : `Analyze ${attached[0]?.fileName ?? "this file"} and answer or apply edits.`);
 
     const tab = explicitTab ?? activeTab;
     const baseHistory = tab === "job" ? jobMessages : editorMessages;
@@ -164,14 +181,14 @@ export function AskAiAssistant() {
       id: `u-${Date.now()}`,
       role: "user",
       content: clean,
-      attachmentName: attached?.fileName,
+      attachmentNames: attached.length > 0 ? attached.map((a) => a.fileName) : undefined,
     };
     const nextHistory = [...baseHistory, userMsg];
     if (tab === "job") setJobMessages(nextHistory);
     else setEditorMessages(nextHistory);
 
     setInput("");
-    setAttachment(null);
+    setAttachments([]);
     setLoading(true);
 
     try {
@@ -182,10 +199,35 @@ export function AskAiAssistant() {
           .filter((m) => !m.id.startsWith("welcome-"))
           .map((m) => ({ role: m.role, content: m.content })),
         context: ctx,
-        attachment: attached,
+        attachments: attached,
       });
 
-      const applied = executeActions(res.actions);
+      const uploadedImages = attached
+        .map((a) => a.rawFile)
+        .filter((f): f is File => Boolean(f && f.type.startsWith("image/")));
+
+      let actionsToRun = [...res.actions];
+      const hasSheetAct = actionsToRun.some((a) => a.type.startsWith("sheet_"));
+      const hasAddUploaded = actionsToRun.some((a) => a.type === "sheet_add_uploaded");
+      const hasAddSample = actionsToRun.some((a) => a.type === "sheet_add_sample");
+
+      if (uploadedImages.length > 0) {
+        stageUploadedFiles(uploadedImages);
+        // Ensure uploaded images get placed when AI emits canvas layout actions directly
+        if (hasSheetAct && !hasAddUploaded && !hasAddSample && !(ctx.sheetWorkspace?.layers.length)) {
+          actionsToRun = [
+            ...actionsToRun.filter((a) => a.type === "navigate" || a.type === "sheet_export_settings"),
+            { type: "sheet_add_uploaded", layout: "vertical_stack" },
+            ...actionsToRun.filter(
+              (a) =>
+                a.type !== "navigate" &&
+                a.type !== "sheet_export_settings"
+            ),
+          ];
+        }
+      }
+
+      const applied = executeActions(actionsToRun);
       appendMessage(tab, {
         id: `a-${Date.now()}`,
         role: "assistant",
@@ -371,15 +413,20 @@ export function AskAiAssistant() {
                       : "border border-stone-200 bg-white text-ink shadow-sm"
                   }`}
                 >
-                  {m.attachmentName && (
-                    <div
-                      className={`mb-1.5 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                        m.role === "user"
-                          ? "bg-white/20 text-white"
-                          : "bg-indigo-soft text-indigo-deep"
-                      }`}
-                    >
-                      <span>📄 {m.attachmentName}</span>
+                  {m.attachmentNames && m.attachmentNames.length > 0 && (
+                    <div className="mb-1.5 flex flex-wrap gap-1">
+                      {m.attachmentNames.map((name, idx) => (
+                        <span
+                          key={idx}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                            m.role === "user"
+                              ? "bg-white/20 text-white"
+                              : "bg-indigo-soft text-indigo-deep"
+                          }`}
+                        >
+                          <span>📎 {name}</span>
+                        </span>
+                      ))}
                     </div>
                   )}
                   <div>{m.content}</div>
@@ -450,52 +497,51 @@ export function AskAiAssistant() {
             ))}
           </div>
 
-          {/* Attached Screenshot / PDF Pill */}
-          {(attachment || attaching) && (
-            <div className="flex items-center justify-between gap-2 border-t border-indigo/20 bg-indigo-soft/70 px-3 py-2 text-xs">
-              {attaching ? (
-                <span className="font-medium text-indigo-deep">
-                  Reading notification file...
-                </span>
-              ) : attachment ? (
-                <>
-                  <div className="flex min-w-0 items-center gap-2">
-                    {attachment.dataUrl ? (
-                      <img
-                        src={attachment.dataUrl}
-                        alt="Notification preview"
-                        className="h-8 w-8 shrink-0 rounded border border-indigo/30 object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-indigo text-[10px] font-bold text-white">
-                        PDF
+          {/* Attached Images / PDFs Strip (supports multi-file upload) */}
+          {(attachments.length > 0 || attaching) && (
+            <div className="space-y-1.5 border-t border-indigo/20 bg-indigo-soft/70 px-3 py-2 text-xs">
+              {attaching && (
+                <p className="font-medium text-indigo-deep">Reading uploaded file(s)...</p>
+              )}
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {attachments.map((att) => (
+                    <div
+                      key={att.id}
+                      className="flex max-w-[200px] items-center gap-1.5 rounded-lg border border-indigo/30 bg-white px-2 py-1"
+                    >
+                      {att.dataUrl ? (
+                        <img
+                          src={att.dataUrl}
+                          alt={att.fileName}
+                          className="h-6 w-6 shrink-0 rounded object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-indigo text-[9px] font-bold text-white">
+                          PDF
+                        </span>
+                      )}
+                      <span className="truncate text-[11px] font-semibold text-indigo-deep">
+                        {att.fileName}
                       </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-indigo-deep">
-                        {attachment.fileName}
-                      </p>
-                      <p className="text-[10px] text-inksoft">
-                        {attachment.extractedText
-                          ? `${attachment.extractedText.length} chars extracted • Ready to apply rules`
-                          : "Screenshot attached • Ready to analyze & configure"}
-                      </p>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${att.fileName}`}
+                        onClick={() =>
+                          setAttachments((prev) => prev.filter((item) => item.id !== att.id))
+                        }
+                        className="shrink-0 rounded px-1 text-xs font-bold text-inksoft hover:bg-stone-100 hover:text-ink"
+                      >
+                        ×
+                      </button>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Remove attachment"
-                    onClick={() => setAttachment(null)}
-                    className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-indigo-deep hover:bg-white/70"
-                  >
-                    ×
-                  </button>
-                </>
-              ) : null}
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {/* Input with + Upload Button */}
+          {/* Input with multi-file + Upload Button */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -506,6 +552,7 @@ export function AskAiAssistant() {
             <input
               ref={fileUploadRef}
               type="file"
+              multiple
               accept="image/*,application/pdf,.pdf"
               aria-label="Notification file upload input"
               className="sr-only"
@@ -518,8 +565,8 @@ export function AskAiAssistant() {
               type="button"
               disabled={loading || attaching}
               onClick={() => fileUploadRef.current?.click()}
-              aria-label="Upload job notification screenshot or PDF"
-              title="Upload job notice screenshot or PDF (or paste Ctrl+V)"
+              aria-label="Upload images, screenshots, or PDFs"
+              title="Upload one or more images / screenshots / PDFs (or paste Ctrl+V)"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-canvas text-base font-bold text-indigo-deep hover:border-indigo hover:bg-indigo-soft disabled:opacity-50"
             >
               +
@@ -530,18 +577,18 @@ export function AskAiAssistant() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={
-                attachment
-                  ? "Optional note (or press Send to analyze & apply rules)..."
+                attachments.length > 0
+                  ? "Ask anything about image(s), or command vertical/resize/download..."
                   : activeTab === "job"
-                  ? "Ask jobs, or click + to upload notice PDF/screenshot..."
-                  : "Command resize px, KB, crop, zoom, 16:9 sheet, download..."
+                  ? "Ask jobs, or click + to upload any image / PDF..."
+                  : "Command resize px, KB, vertical/16:9, below photo, download..."
               }
               aria-label="Ask AI Assistant prompt"
               className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             />
             <button
               type="submit"
-              disabled={loading || attaching || (!input.trim() && !attachment)}
+              disabled={loading || attaching || (!input.trim() && attachments.length === 0)}
               className="min-h-[36px] shrink-0 rounded-xl bg-indigo px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-deep disabled:opacity-50"
             >
               Send

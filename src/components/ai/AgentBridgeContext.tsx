@@ -45,6 +45,8 @@ interface AgentBridgeValue {
   setActiveTab: (tab: AiTabMode) => void;
   registerEditor: (controller: EditorController | null) => void;
   registerSheet: (controller: SheetController | null) => void;
+  stageUploadedFiles: (files: File[]) => void;
+  consumeUploadedFiles: () => File[];
   getContextSnapshot: () => AgentContextSnapshot;
   executeActions: (actions: AgentAction[]) => string[];
 }
@@ -58,6 +60,17 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
   const [activeTab, setActiveTab] = useState<AiTabMode>("job");
   const controllerRef = useRef<EditorController | null>(null);
   const sheetControllerRef = useRef<SheetController | null>(null);
+  const uploadedFilesRef = useRef<File[]>([]);
+
+  const stageUploadedFiles = useCallback((files: File[]) => {
+    uploadedFilesRef.current = files;
+  }, []);
+
+  const consumeUploadedFiles = useCallback(() => {
+    const items = uploadedFilesRef.current;
+    uploadedFilesRef.current = [];
+    return items;
+  }, []);
 
   const registerEditor = useCallback((controller: EditorController | null) => {
     controllerRef.current = controller;
@@ -169,6 +182,8 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
         setActiveTab,
         registerEditor,
         registerSheet,
+        stageUploadedFiles,
+        consumeUploadedFiles,
         getContextSnapshot,
         executeActions,
       }}
