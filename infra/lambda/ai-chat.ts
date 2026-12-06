@@ -243,11 +243,18 @@ interface HttpEvent {
   isBase64Encoded?: boolean;
 }
 
+interface AttachmentInput {
+  kind?: string;
+  fileName?: string;
+  dataUrl?: string;
+  extractedText?: string;
+}
+
 async function callChatApi(params: {
   url: string;
   apiKey: string;
   model: string;
-  messages: Array<{ role: string; content: string }>;
+  messages: Array<{ role: string; content: unknown }>;
   maxTokens: number;
   timeoutMs: number;
 }): Promise<{ ok: boolean; status: number; content: string }> {
@@ -301,12 +308,17 @@ export async function handler(event: HttpEvent) {
     };
   }
 
-  let bodyJson: { mode?: string; messages?: Array<{ role: string; content: string }>; context?: unknown };
+  let bodyJson: {
+    mode?: string;
+    messages?: Array<{ role: string; content: string }>;
+    context?: unknown;
+    attachment?: AttachmentInput;
+  };
   try {
     const raw = event.isBase64Encoded
       ? Buffer.from(event.body, "base64").toString("utf8")
       : event.body;
-    if (raw.length > 16384) {
+    if (raw.length > 900000) {
       return {
         statusCode: 413,
         headers: { "Content-Type": "application/json" },
@@ -345,11 +357,33 @@ export async function handler(event: HttpEvent) {
   const latestUserText =
     [...userMessages].reverse().find((m) => m.role === "user")?.content || "";
 
+  const att = bodyJson.attachment;
+  const safeImageUrl =
+    att &&
+    typeof att.dataUrl === "string" &&
+    /^data:image\/(jpeg|png|webp);base64,/i.test(att.dataUrl) &&
+    att.dataUrl.length <= 700000
+      ? att.dataUrl
+      : "";
+  const safePdfText =
+    att && typeof att.extractedText === "string"
+      ? att.extractedText.trim().slice(0, 5000)
+      : "";
+  const hasAttachment = Boolean(safeImageUrl || safePdfText);
+
   const reqMode = bodyJson.mode === "editor" ? "editor" : bodyJson.mode === "job" ? "job" : "auto";
   const isJobSearch =
-    reqMode === "job" ? true : reqMode === "editor" ? false : needsRealtimeSearch(latestUserText);
+    hasAttachment
+      ? false
+      : reqMode === "job"
+      ? true
+      : reqMode === "editor"
+      ? false
+      : needsRealtimeSearch(latestUserText);
   const searchHits = isJobSearch ? await searchRealtimeJobs(latestUserText) : [];
-  const portalLinks = isJobSearch ? getOfficialPortalLinks(latestUserText) : [];
+  const portalLinks = isJobSearch
+    ? getOfficialPortalLinks(`${latestUserText} ${att?.fileName || ""} ${safePdfText.slice(0, 400)}`)
+    : [];
 
   const searchContext =
     searchHits.length > 0
@@ -366,34 +400,81 @@ export async function handler(event: HttpEvent) {
     ? `\nLive Editor Context:${JSON.stringify(bodyJson.context).slice(0, 800)}`
     : "";
 
+  const attachmentPrompt = hasAttachment
+    ? `\nNOTIFICATION SCREENSHOT / PDF OCR TASK (file: ${att?.fileName || "notice"}):
+Read ALL photo, signature, thumb, declaration & document rules and regulations from the attached image/PDF text.
+In "reply": summarize exact portal/exam name, dimensions (px/cm), Min-Max KB, allowed format (JPEG/PNG), background color, and key regulations (e.g. white background, date stamp, no glasses glare).
+In "actions": ALWAYS emit the matching FormFit actions (set_mode/apply_preset/update_settings, OR sheet_update_layer/sheet_export_settings if on /sheet-workspace/). If Live Editor Context shows hasSourceImage:true or sheetWorkspace.layers has items, ALSO append trigger_download (or sheet_download) so the canvas image updates and downloads automatically.${
+        safePdfText ? `\nEXTRACTED PDF TEXT:\n${safePdfText}` : ""
+      }`
+    : "";
+
   const modeHint =
     reqMode === "job"
-      ? "\nActive Tab: Job AI Assistant. Focus on real-time vacancies, eligibility, documents & apply links. Only emit editor actions if explicitly asked. Never mention DeepSeek or any underlying AI model name."
+      ? "\nActive Tab: Job AI Assistant. Focus on real-time vacancies, eligibility, notification rules & apply links. Emit editor/sheet actions whenever applying notification rules or requested. Never mention DeepSeek or any underlying AI model name."
       : reqMode === "editor"
       ? "\nActive Tab: Editor AI. Focus on instant image/16:9 workspace actions (resize pixels, Min/Max KB, crop/fit, zoom, rotate, signature ink, arrange layers, download). Never mention any underlying AI model name."
       : "";
 
-  const fullMessages = [
-    {
-      role: "system",
-      content:
-        SYSTEM_PROMPT +
-        modeHint +
-        "\nKeep reply concise (max 5 crisp bullets, under 150 words)." +
-        searchContext +
-        ctxSummary,
-    },
+  const systemContent =
+    SYSTEM_PROMPT +
+    modeHint +
+    attachmentPrompt +
+    "\nKeep reply concise (max 6 crisp bullets, under 180 words)." +
+    searchContext +
+    ctxSummary;
+
+  const textOnlyMessages: Array<{ role: string; content: unknown }> = [
+    { role: "system", content: systemContent },
     ...userMessages,
   ];
+
+  const visionMessages: Array<{ role: string; content: unknown }> = safeImageUrl
+    ? [
+        { role: "system", content: systemContent },
+        ...userMessages.slice(0, -1),
+        {
+          role: "user",
+          content: [
+            { type: "text", text: latestUserText || "Analyze this job notification and apply all rules." },
+            { type: "image_url", image_url: { url: safeImageUrl } },
+          ],
+        },
+      ]
+    : textOnlyMessages;
 
   const fallbackLinks = [
     ...portalLinks,
     ...searchHits.slice(0, 4).map((h) => ({ title: h.title.slice(0, 75), url: h.url })),
   ];
 
-  // Route Job AI strictly to Sandbase DeepSeek; Editor AI prefers fast action model when available
-  const candidates: Array<{ url: string; key: string; model: string; maxTokens: number; timeoutMs: number }> = [];
-  if (reqMode === "editor") {
+  // Route Job AI & Vision OCR to Sandbase; Editor AI prefers fast action model when no image is attached
+  const candidates: Array<{
+    url: string;
+    key: string;
+    model: string;
+    maxTokens: number;
+    timeoutMs: number;
+    messages: Array<{ role: string; content: unknown }>;
+  }> = [];
+  if (hasAttachment && sandbaseKey) {
+    candidates.push({
+      url: SANDBASE_URL,
+      key: sandbaseKey,
+      model: SANDBASE_MODEL,
+      maxTokens: 2048,
+      timeoutMs: 14000,
+      messages: visionMessages,
+    });
+    candidates.push({
+      url: SANDBASE_URL,
+      key: sandbaseKey,
+      model: "deepseek/deepseek-v4.1-flash",
+      maxTokens: 2048,
+      timeoutMs: 18000,
+      messages: visionMessages,
+    });
+  } else if (reqMode === "editor") {
     if (nvidiaKey) {
       candidates.push({
         url: NVIDIA_URL,
@@ -401,6 +482,7 @@ export async function handler(event: HttpEvent) {
         model: FAST_EDITOR_MODEL,
         maxTokens: 1536,
         timeoutMs: 15000,
+        messages: textOnlyMessages,
       });
     }
     if (sandbaseKey) {
@@ -410,6 +492,7 @@ export async function handler(event: HttpEvent) {
         model: SANDBASE_MODEL,
         maxTokens: 2048,
         timeoutMs: 12000,
+        messages: textOnlyMessages,
       });
       candidates.push({
         url: SANDBASE_URL,
@@ -417,6 +500,7 @@ export async function handler(event: HttpEvent) {
         model: "deepseek/deepseek-v4.1-flash",
         maxTokens: 2048,
         timeoutMs: 15000,
+        messages: textOnlyMessages,
       });
     }
   } else {
@@ -427,6 +511,7 @@ export async function handler(event: HttpEvent) {
         model: SANDBASE_MODEL,
         maxTokens: 2048,
         timeoutMs: 10000,
+        messages: textOnlyMessages,
       });
       candidates.push({
         url: SANDBASE_URL,
@@ -434,6 +519,7 @@ export async function handler(event: HttpEvent) {
         model: "deepseek/deepseek-v4.1-flash",
         maxTokens: 2048,
         timeoutMs: 15000,
+        messages: textOnlyMessages,
       });
     }
     if (nvidiaKey) {
@@ -443,6 +529,7 @@ export async function handler(event: HttpEvent) {
         model: FAST_EDITOR_MODEL,
         maxTokens: 1536,
         timeoutMs: 18000,
+        messages: textOnlyMessages,
       });
     }
     if (sandbaseKey && !isJobSearch && nvidiaKey) {
@@ -452,6 +539,7 @@ export async function handler(event: HttpEvent) {
         model: SANDBASE_MODEL,
         maxTokens: 2048,
         timeoutMs: 22000,
+        messages: textOnlyMessages,
       });
     }
   }
@@ -463,7 +551,7 @@ export async function handler(event: HttpEvent) {
         url: cand.url,
         apiKey: cand.key,
         model: cand.model,
-        messages: fullMessages,
+        messages: cand.messages,
         maxTokens: cand.maxTokens,
         timeoutMs: cand.timeoutMs,
       });

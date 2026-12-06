@@ -218,12 +218,13 @@ export function SheetWorkspaceApp() {
     }
   };
 
-  const triggerDownload = useCallback(async () => {
+  const triggerDownload = useCallback(async (forceReencode = false) => {
     const cur = stateRef.current;
     if (cur.layers.length === 0) return;
     const finalOut =
-      cur.output ??
-      (await exportSheetOutput(cur.layers, sourceCanvasesRef.current, cur.exportSettings));
+      forceReencode || !cur.output
+        ? await exportSheetOutput(cur.layers, sourceCanvasesRef.current, cur.exportSettings)
+        : cur.output;
     const ext =
       finalOut.format === "image/png"
         ? "png"
@@ -237,6 +238,9 @@ export function SheetWorkspaceApp() {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    if (forceReencode && finalOut !== cur.output) {
+      window.setTimeout(() => URL.revokeObjectURL(finalOut.url), 3000);
+    }
     setNotice(`Downloaded ${fileName} (${finalOut.kb} KB).`);
   }, []);
 
@@ -293,7 +297,7 @@ export function SheetWorkspaceApp() {
             return next;
           });
         } else if (action.type === "sheet_download") {
-          await triggerDownload();
+          await triggerDownload(true);
         }
       }
     },

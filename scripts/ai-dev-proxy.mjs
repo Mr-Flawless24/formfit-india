@@ -227,7 +227,7 @@ const server = http.createServer(async (req, res) => {
   let body = "";
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 32768) {
+    if (body.length > 1_500_000) {
       res.writeHead(413);
       res.end();
       return;
@@ -238,11 +238,33 @@ const server = http.createServer(async (req, res) => {
     const parsed = JSON.parse(body);
     const msgs = Array.isArray(parsed.messages) ? parsed.messages.slice(-8) : [];
     const latestUser = [...msgs].reverse().find((m) => m?.role === "user")?.content || "";
+    const att = parsed.attachment;
+    const safeImageUrl =
+      att &&
+      typeof att.dataUrl === "string" &&
+      /^data:image\/(jpeg|png|webp);base64,/i.test(att.dataUrl) &&
+      att.dataUrl.length <= 700000
+        ? att.dataUrl
+        : "";
+    const safePdfText =
+      att && typeof att.extractedText === "string"
+        ? att.extractedText.trim().slice(0, 5000)
+        : "";
+    const hasAttachment = Boolean(safeImageUrl || safePdfText);
+
     const reqMode = parsed.mode === "editor" ? "editor" : parsed.mode === "job" ? "job" : "auto";
     const isJobSearch =
-      reqMode === "job" ? true : reqMode === "editor" ? false : needsRealtimeSearch(latestUser);
+      hasAttachment
+        ? false
+        : reqMode === "job"
+        ? true
+        : reqMode === "editor"
+        ? false
+        : needsRealtimeSearch(latestUser);
     const searchHits = isJobSearch ? await searchRealtimeJobs(latestUser) : [];
-    const portalLinks = isJobSearch ? getOfficialPortalLinks(latestUser) : [];
+    const portalLinks = isJobSearch
+      ? getOfficialPortalLinks(`${latestUser} ${att?.fileName || ""} ${safePdfText.slice(0, 400)}`)
+      : [];
 
     const searchContext =
       searchHits.length > 0
@@ -253,6 +275,12 @@ const server = http.createServer(async (req, res) => {
         : "";
     const ctxText = parsed.context
       ? `\nLive Editor Context:${JSON.stringify(parsed.context).slice(0, 800)}`
+      : "";
+    const attachmentPrompt = hasAttachment
+      ? `\nNOTIFICATION SCREENSHOT / PDF OCR TASK (file: ${att?.fileName || "notice"}):
+Read ALL photo, signature, thumb & document rules from the attached image/PDF text. Summarize rules in "reply" and emit exact FormFit actions in "actions". If Live Editor Context has hasSourceImage:true or sheetWorkspace.layers has items, ALSO append trigger_download (or sheet_download).${
+          safePdfText ? `\nEXTRACTED PDF TEXT:\n${safePdfText}` : ""
+        }`
       : "";
     const modeHint =
       reqMode === "job"
@@ -266,34 +294,53 @@ const server = http.createServer(async (req, res) => {
       ...searchHits.slice(0, 4).map((h) => ({ title: h.title.slice(0, 75), url: h.url })),
     ];
 
-    const candidates = [];
-    if (reqMode === "editor") {
-      if (nvidiaKey) {
-        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 15000 });
-      }
-      if (sandbaseKey) {
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 12000 });
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000 });
-      }
-    } else {
-      if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 10000 });
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000 });
-      }
-      if (nvidiaKey) {
-        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 18000 });
-      }
-      if (sandbaseKey && !isJobSearch && nvidiaKey) {
-        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 22000 });
-      }
-    }
-
     const sysPrompt =
       SYSTEM_PROMPT +
       modeHint +
-      "\nKeep reply concise (max 5 crisp bullets, under 150 words)." +
+      attachmentPrompt +
+      "\nKeep reply concise (max 6 crisp bullets, under 180 words)." +
       searchContext +
       ctxText;
+
+    const textOnlyMsgs = [{ role: "system", content: sysPrompt }, ...msgs];
+    const visionMsgs = safeImageUrl
+      ? [
+          { role: "system", content: sysPrompt },
+          ...msgs.slice(0, -1),
+          {
+            role: "user",
+            content: [
+              { type: "text", text: latestUser || "Analyze this job notification and apply all rules." },
+              { type: "image_url", image_url: { url: safeImageUrl } },
+            ],
+          },
+        ]
+      : textOnlyMsgs;
+
+    const candidates = [];
+    if (hasAttachment && sandbaseKey) {
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 14000, messages: visionMsgs });
+      candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 18000, messages: visionMsgs });
+    } else if (reqMode === "editor") {
+      if (nvidiaKey) {
+        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 15000, messages: textOnlyMsgs });
+      }
+      if (sandbaseKey) {
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 12000, messages: textOnlyMsgs });
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000, messages: textOnlyMsgs });
+      }
+    } else {
+      if (sandbaseKey && (isJobSearch || !nvidiaKey)) {
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 10000, messages: textOnlyMsgs });
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: "deepseek/deepseek-v4.1-flash", maxTokens: 2048, timeoutMs: 15000, messages: textOnlyMsgs });
+      }
+      if (nvidiaKey) {
+        candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 18000, messages: textOnlyMsgs });
+      }
+      if (sandbaseKey && !isJobSearch && nvidiaKey) {
+        candidates.push({ url: SANDBASE_URL, key: sandbaseKey, model: SANDBASE_MODEL, maxTokens: 2048, timeoutMs: 22000, messages: textOnlyMsgs });
+      }
+    }
 
     for (const cand of candidates) {
       try {
@@ -309,7 +356,7 @@ const server = http.createServer(async (req, res) => {
             model: cand.model,
             max_tokens: cand.maxTokens,
             temperature: 0.2,
-            messages: [{ role: "system", content: sysPrompt }, ...msgs],
+            messages: cand.messages,
           }),
         });
         if (upstream.ok) {

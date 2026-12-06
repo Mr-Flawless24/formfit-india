@@ -1,14 +1,38 @@
 import { clamp } from "../image/render";
 import type { AgentAction, AgentContextSnapshot, AgentResponse } from "./actions";
 import { EXAM_CATALOG } from "./knowledge";
+import {
+  analyzeNotificationRulesText,
+  type NotificationAttachment,
+} from "./notification-reader";
 
 export function runLocalAgentFallback(
   query: string,
-  ctx: AgentContextSnapshot
+  ctx: AgentContextSnapshot,
+  attachment?: NotificationAttachment | null
 ): AgentResponse {
   const q = query.trim().toLowerCase();
   const actions: AgentAction[] = [];
   const notes: string[] = [];
+
+  if (attachment) {
+    const isSheet = !!ctx.sheetWorkspace || ctx.route.includes("sheet-workspace");
+    const textToParse = `${attachment.extractedText || ""}\n${query}`.trim();
+    const parsed = analyzeNotificationRulesText({
+      text: textToParse,
+      fileName: attachment.fileName,
+      hasSourceImage: ctx.hasSourceImage,
+      isSheetContext: isSheet,
+      sheetLayerCount: ctx.sheetWorkspace?.layers.length,
+    });
+    return {
+      reply: parsed.reply,
+      actions: parsed.actions,
+      links: parsed.links,
+      source: "local",
+      model: "formfit-local-agent",
+    };
+  }
 
   // 0. 16:9 Sheet Workspace agentic commands
   const isSheetContext = !!ctx.sheetWorkspace || ctx.route.includes("sheet-workspace");

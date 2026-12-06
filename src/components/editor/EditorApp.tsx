@@ -38,6 +38,7 @@ export function EditorApp({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeUrlRef = useRef<string | null>(null);
+  const pendingDownloadRef = useRef(false);
   const { registerEditor } = useAgentBridge();
   const stateRef = useRef({
     settings,
@@ -84,6 +85,11 @@ export function EditorApp({
         }
         activeUrlRef.current = nextOut.url;
         setOutput(nextOut);
+
+        if (pendingDownloadRef.current) {
+          pendingDownloadRef.current = false;
+          triggerDownloadWithOutputRef.current(nextOut);
+        }
 
         trackAnalyticsEvent({
           event: nextOut.feasibility.feasible ? "process_success" : "feasibility_warning",
@@ -218,32 +224,40 @@ export function EditorApp({
     setSettings((prev) => ({ ...prev, zoom: 1, panX: 0, panY: 0, rotation: 0 }));
   };
 
-  const handleDownload = () => {
-    if (!output) return;
+  const triggerDownloadWithOutput = (targetOut: ProcessedOutput) => {
+    const cur = stateRef.current;
     const ext =
-      output.format === "image/png"
+      targetOut.format === "image/png"
         ? "png"
-        : output.format === "image/webp"
+        : targetOut.format === "image/webp"
         ? "webp"
         : "jpg";
-    const fileName = `formfit-${settings.mode}-${output.width}x${output.height}.${ext}`;
+    const fileName = `formfit-${cur.settings.mode}-${targetOut.width}x${targetOut.height}.${ext}`;
     const a = document.createElement("a");
-    a.href = output.url;
+    a.href = targetOut.url;
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();
 
-    setDownloadNotice(`Downloaded ${fileName} (${output.kb} KB).`);
+    setDownloadNotice(`Downloaded ${fileName} (${targetOut.kb} KB).`);
     trackAnalyticsEvent({
       event: "download",
-      dedupKey: `${settings.presetId}:${output.width}x${output.height}:${output.format}`,
-      route: routePath,
-      mode: settings.mode,
-      presetId: settings.presetId,
-      format: output.format,
-      feasible: output.feasibility.feasible,
+      dedupKey: `${cur.settings.presetId}:${targetOut.width}x${targetOut.height}:${targetOut.format}`,
+      route: cur.routePath,
+      mode: cur.settings.mode,
+      presetId: cur.settings.presetId,
+      format: targetOut.format,
+      feasible: targetOut.feasibility.feasible,
     });
+  };
+
+  const triggerDownloadWithOutputRef = useRef(triggerDownloadWithOutput);
+  triggerDownloadWithOutputRef.current = triggerDownloadWithOutput;
+
+  const handleDownload = () => {
+    if (!output) return;
+    triggerDownloadWithOutput(output);
   };
 
   const handleDownloadRef = useRef(handleDownload);
@@ -279,6 +293,14 @@ export function EditorApp({
         };
       },
       applyActions: (actions: AgentAction[]) => {
+        const hasMutation = actions.some(
+          (a) =>
+            a.type === "set_mode" ||
+            a.type === "apply_preset" ||
+            a.type === "update_settings" ||
+            a.type === "reset_framing" ||
+            a.type === "load_sample"
+        );
         for (const action of actions) {
           switch (action.type) {
             case "set_mode":
@@ -312,7 +334,11 @@ export function EditorApp({
               setInspect100(action.enabled);
               break;
             case "trigger_download":
-              handleDownloadRef.current();
+              if (hasMutation || !stateRef.current.output) {
+                pendingDownloadRef.current = true;
+              } else {
+                handleDownloadRef.current();
+              }
               break;
           }
         }

@@ -225,4 +225,42 @@ test.describe("FormFit India static app", () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test("Job AI + upload reads PDF notification rules, applies them to loaded photo, and auto-downloads", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Load Sample Portrait" }).click();
+    await expect(page.getByText("sample-photo.png")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ask AI Assistant" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
+    await expect(dialog).toBeVisible();
+
+    const pdfBody =
+      "%PDF-1.4\n1 0 obj\n<< /Length 75 >>\nstream\nBT /F1 12 Tf 72 720 Td (SSC Notice: Passport Photograph 240x300 px 15 to 45 KB JPEG white background) Tj ET\nendstream\nendobj\n%%EOF";
+    await dialog.getByLabel("Notification file upload input").setInputFiles({
+      name: "ssc-notice.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(pdfBody, "utf8"),
+    });
+
+    await expect(dialog.getByText("ssc-notice.pdf")).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Send" }).click(),
+    ]);
+
+    expect(download.suggestedFilename()).toBe("formfit-photo-240x300.jpg");
+    await expect(dialog).toContainText(/240 × 300 px/);
+    await expect(page.locator("#width-input")).toHaveValue("240");
+    await expect(page.locator("#height-input")).toHaveValue("300");
+    await expect(page.locator("#max-kb-input")).toHaveValue("45");
+
+    expect(pageErrors).toEqual([]);
+  });
 });

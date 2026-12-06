@@ -6,6 +6,7 @@ import {
   type AgentResponse,
 } from "./actions";
 import { runLocalAgentFallback } from "./local-fallback";
+import type { NotificationAttachment } from "./notification-reader";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -51,14 +52,16 @@ export async function askFormFitAgent(params: {
   context: AgentContextSnapshot;
   endpoint?: string;
   mode?: "job" | "editor";
+  attachment?: NotificationAttachment | null;
 }): Promise<AgentResponse> {
   const endpoint = params.endpoint ?? resolveAiEndpoint();
   const mode = params.mode ?? "job";
+  const attachment = params.attachment ?? null;
   const latestUserText =
     [...params.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
   if (!endpoint) {
-    return runLocalAgentFallback(latestUserText, params.context);
+    return runLocalAgentFallback(latestUserText, params.context, attachment);
   }
 
   try {
@@ -71,6 +74,14 @@ export async function askFormFitAgent(params: {
         mode,
         messages: params.messages.slice(-8),
         context: params.context,
+        attachment: attachment
+          ? {
+              kind: attachment.kind,
+              fileName: attachment.fileName,
+              dataUrl: attachment.dataUrl,
+              extractedText: attachment.extractedText,
+            }
+          : undefined,
       }),
       signal: controller.signal,
     });
@@ -113,9 +124,9 @@ export async function askFormFitAgent(params: {
       );
     }
 
-    return runLocalAgentFallback(latestUserText, params.context);
+    return runLocalAgentFallback(latestUserText, params.context, attachment);
   } catch {
-    const fallback = runLocalAgentFallback(latestUserText, params.context);
+    const fallback = runLocalAgentFallback(latestUserText, params.context, attachment);
     return {
       ...fallback,
       reply: `${fallback.reply}\n\n_(Live AI endpoint unreachable right now—answered using built-in offline mode.)_`,
