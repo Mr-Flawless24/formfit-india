@@ -53,7 +53,15 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  verification: { google: GOOGLE_VERIFICATION, other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined },
+  verification: {
+    google: GOOGLE_VERIFICATION,
+    other: {
+      "f15ddf13f358ba742e88d1123f9dc032cde3406b": "f15ddf13f358ba742e88d1123f9dc032cde3406b",
+      ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+        ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+        : {}),
+    },
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
