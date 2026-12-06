@@ -131,6 +131,12 @@ export default function HomePage() {
               Railway RRB &amp; Defence Exams
             </Link>
             <Link
+              href="/sheet-workspace/"
+              className="rounded-xl border border-indigo/30 bg-indigo-soft px-3.5 py-2.5 text-xs font-bold text-indigo-deep transition hover:bg-indigo hover:text-white"
+            >
+              Open 16:9 Photo + Signature Sheet →
+            </Link>
+            <Link
               href="/exams/"
               className="rounded-xl border border-indigo/30 bg-indigo-soft px-3.5 py-2.5 text-xs font-bold text-indigo-deep transition hover:bg-indigo hover:text-white"
             >

@@ -87,6 +87,7 @@ test.describe("FormFit India static app", () => {
       "/photo-resizer",
       "/signature-resizer",
       "/compress-image",
+      "/sheet-workspace",
       "/exams",
       "/hsc-ssc-board-exam-photo-resizer",
       "/rrb-railway-defence-photo-resizer",
@@ -163,5 +164,51 @@ test.describe("FormFit India static app", () => {
     await expect(page.locator("#height-input")).toHaveValue("600");
     await expect(page.locator("#max-kb-input")).toHaveValue("240");
     await expect(page.getByRole("button", { name: /Rotate 90° \(90°\)/i })).toBeVisible();
+  });
+
+  test("16:9 multi-image workspace classifies photo + signature, lets JOB AI resize/arrange, and downloads", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/sheet-workspace/");
+    await expect(
+      page.getByRole("heading", { name: /16:9 Photo & Signature Combined Workspace/i })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Load Photo + Signature Below" }).click();
+    await expect(page.getByText(/Detected Images on 16:9 Canvas \(2\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByRole("button", { name: /Passport Photo \(sample-photo\.png/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Signature \(sample-signature\.png/i })).toBeVisible();
+
+    // Ask JOB AI on the workspace to resize photo, set max kb, and arrange
+    await page.getByRole("button", { name: "Ask JOB AI to Edit" }).click();
+    const dialog = page.getByRole("dialog", { name: "Ask AI Assistant" });
+    await expect(dialog).toBeVisible();
+
+    const input = page.getByLabel("Ask AI Assistant prompt");
+    await input.fill("Set photo width 300x345, signature below photo, under 120 kb");
+    await page.getByRole("button", { name: "Send" }).click();
+
+    await expect(page.locator("#sheet-maxkb")).toHaveValue("120");
+    await page.getByRole("button", { name: /Passport Photo \(sample-photo\.png/i }).click();
+    await expect(page.locator("#layer-w")).toHaveValue("300");
+    await expect(page.locator("#layer-h")).toHaveValue("345");
+
+    await page.getByRole("button", { name: "Close AI assistant" }).click();
+    await expect(page.getByText(/Ready: 1280 × 720 px/i)).toBeVisible({ timeout: 10000 });
+    const dlBtn = page.getByRole("button", { name: /Download 16:9 Image/i });
+    await dlBtn.scrollIntoViewIfNeeded();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dlBtn.click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^formfit-16x9-1280x720\.jpg$/);
+
+    expect(pageErrors).toEqual([]);
   });
 });

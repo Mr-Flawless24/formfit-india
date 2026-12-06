@@ -1,0 +1,837 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  consumePendingSheetActions,
+  useAgentBridge,
+} from "@/components/ai/AgentBridgeContext";
+import type { AgentAction } from "@/lib/ai/actions";
+import { decodeImageInput } from "@/lib/image/pipeline";
+import { clamp } from "@/lib/image/render";
+import { analyzeCanvasTone, drawSheetToCanvas, exportSheetOutput } from "@/lib/sheet/render-sheet";
+import {
+  arrangeSheetLayers,
+  clampLayerToCanvas,
+  classifySheetImage,
+  computeInitialLayerPlacement,
+  DEFAULT_SHEET_EXPORT,
+  type SheetExportSettings,
+  type SheetImageRole,
+  type SheetLayer,
+} from "@/lib/sheet/workspace";
+import type { OutputFormat, ProcessedOutput } from "@/lib/types";
+
+const ROLE_LABELS: Record<SheetImageRole, string> = {
+  passport_photo: "Passport Photo",
+  signature: "Signature",
+  document: "Document",
+  other: "Image",
+};
+
+const CANVAS_PRESETS = [
+  { label: "1280 × 720 (HD 16:9)", w: 1280, h: 720 },
+  { label: "1920 × 1080 (Full HD 16:9)", w: 1920, h: 1080 },
+  { label: "960 × 540 (Compact 16:9)", w: 960, h: 540 },
+];
+
+export function SheetWorkspaceApp() {
+  const [layers, setLayers] = useState<SheetLayer[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exportSettings, setExportSettings] =
+    useState<SheetExportSettings>(DEFAULT_SHEET_EXPORT);
+  const [output, setOutput] = useState<ProcessedOutput | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [lockAspect, setLockAspect] = useState(true);
+
+  const sourceCanvasesRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeUrlRef = useRef<string | null>(null);
+
+  const dragRef = useRef<{
+    id: string;
+    startClientX: number;
+    startClientY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+
+  const stateRef = useRef({ layers, selectedId, exportSettings, output });
+  stateRef.current = { layers, selectedId, exportSettings, output };
+
+  const { registerSheet, setOpen: setAiOpen } = useAgentBridge();
+
+  useEffect(() => {
+    return () => {
+      if (activeUrlRef.current) URL.revokeObjectURL(activeUrlRef.current);
+    };
+  }, []);
+
+  // Draw live 16:9 preview whenever layers or export settings change
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+    const rendered = drawSheetToCanvas(layers, sourceCanvasesRef.current, exportSettings);
+    canvas.width = rendered.width;
+    canvas.height = rendered.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(rendered, 0, 0);
+  }, [layers, exportSettings]);
+
+  // Re-encode verified output blob whenever layers or export settings change
+  useEffect(() => {
+    if (layers.length === 0) {
+      setOutput(null);
+      return;
+    }
+    let cancelled = false;
+    setExporting(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await exportSheetOutput(layers, sourceCanvasesRef.current, exportSettings);
+        if (cancelled) {
+          URL.revokeObjectURL(res.url);
+          return;
+        }
+        if (activeUrlRef.current) URL.revokeObjectURL(activeUrlRef.current);
+        activeUrlRef.current = res.url;
+        setOutput(res);
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : "Failed to encode 16:9 sheet.");
+        }
+      } finally {
+        if (!cancelled) setExporting(false);
+      }
+    }, 100);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [layers, exportSettings]);
+
+  const addBlobToSheet = useCallback(
+    async (
+      blob: Blob,
+      fileName: string,
+      explicitRole?: SheetImageRole
+    ): Promise<SheetLayer | null> => {
+      setErrorMsg(null);
+      const decoded = await decodeImageInput(blob, fileName);
+      if (!decoded.ok) {
+        setErrorMsg(decoded.message);
+        return null;
+      }
+
+      const srcCanvas = decoded.source.canvas;
+      const meta = decoded.source.meta;
+      const tone = analyzeCanvasTone(srcCanvas);
+      const classified = classifySheetImage({
+        width: meta.orientedWidth,
+        height: meta.orientedHeight,
+        hasTransparency: meta.hasTransparency,
+        fileName,
+        darkPixelRatio: tone.darkPixelRatio,
+        brightPixelRatio: tone.brightPixelRatio,
+      });
+
+      const role = explicitRole ?? classified.role;
+      const id = `layer-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+      sourceCanvasesRef.current.set(id, srcCanvas);
+
+      const cur = stateRef.current;
+      const placement = computeInitialLayerPlacement({
+        role,
+        sourceWidth: meta.orientedWidth,
+        sourceHeight: meta.orientedHeight,
+        canvasWidth: cur.exportSettings.canvasWidth,
+        canvasHeight: cur.exportSettings.canvasHeight,
+        existingLayers: cur.layers,
+      });
+
+      const newLayer: SheetLayer = {
+        id,
+        label: ROLE_LABELS[role],
+        fileName,
+        role,
+        detectedReason: classified.reason,
+        sourceWidth: meta.orientedWidth,
+        sourceHeight: meta.orientedHeight,
+        hasTransparency: meta.hasTransparency,
+        ...placement,
+        rotation: 0,
+      };
+
+      setLayers((prev) => {
+        const next = [...prev, newLayer];
+        stateRef.current.layers = next;
+        return next;
+      });
+      setSelectedId(id);
+      return newLayer;
+    },
+    []
+  );
+
+  const loadSampleToSheet = useCallback(
+    async (kind: "photo" | "signature" | "both", layout?: "photo_with_signature_below" | "side_by_side") => {
+      try {
+        if (kind === "photo" || kind === "both") {
+          const r = await fetch("/samples/sample-photo.png");
+          if (r.ok) await addBlobToSheet(await r.blob(), "sample-photo.png", "passport_photo");
+        }
+        if (kind === "signature" || kind === "both") {
+          const r = await fetch("/samples/sample-signature.png");
+          if (r.ok) await addBlobToSheet(await r.blob(), "sample-signature.png", "signature");
+        }
+        if (layout) {
+          setLayers((prev) => {
+            const arranged = arrangeSheetLayers(
+              prev,
+              layout,
+              stateRef.current.exportSettings.canvasWidth,
+              stateRef.current.exportSettings.canvasHeight
+            );
+            stateRef.current.layers = arranged;
+            return arranged;
+          });
+        }
+      } catch {
+        setErrorMsg("Failed to load sample into 16:9 workspace.");
+      }
+    },
+    [addBlobToSheet]
+  );
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    for (const f of Array.from(files)) {
+      await addBlobToSheet(f, f.name);
+    }
+  };
+
+  const triggerDownload = useCallback(async () => {
+    const cur = stateRef.current;
+    if (cur.layers.length === 0) return;
+    const finalOut =
+      cur.output ??
+      (await exportSheetOutput(cur.layers, sourceCanvasesRef.current, cur.exportSettings));
+    const ext =
+      finalOut.format === "image/png"
+        ? "png"
+        : finalOut.format === "image/webp"
+        ? "webp"
+        : "jpg";
+    const fileName = `formfit-16x9-${finalOut.width}x${finalOut.height}.${ext}`;
+    const a = document.createElement("a");
+    a.href = finalOut.url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setNotice(`Downloaded ${fileName} (${finalOut.kb} KB).`);
+  }, []);
+
+  const matchTargetLayers = (layer: SheetLayer, target: string, selected: string | null): boolean => {
+    const t = target.toLowerCase();
+    if (t === "all") return true;
+    if (t === "selected") return layer.id === selected;
+    if (t === "photo" || t === "passport_photo") return layer.role === "passport_photo";
+    if (t === "signature" || t === "sig") return layer.role === "signature";
+    if (t === "document") return layer.role === "document";
+    return layer.id === target;
+  };
+
+  const applySheetActions = useCallback(
+    async (actions: AgentAction[]) => {
+      for (const action of actions) {
+        if (action.type === "sheet_add_sample") {
+          await loadSampleToSheet(action.kind, action.layout);
+        } else if (action.type === "sheet_update_layer") {
+          setLayers((prev) => {
+            const cw = stateRef.current.exportSettings.canvasWidth;
+            const ch = stateRef.current.exportSettings.canvasHeight;
+            const next = prev.map((l) =>
+              matchTargetLayers(l, action.target, stateRef.current.selectedId)
+                ? clampLayerToCanvas({ ...l, ...action.patch }, cw, ch)
+                : l
+            );
+            stateRef.current.layers = next;
+            return next;
+          });
+        } else if (action.type === "sheet_arrange") {
+          setLayers((prev) => {
+            const arranged = arrangeSheetLayers(
+              prev,
+              action.layout,
+              stateRef.current.exportSettings.canvasWidth,
+              stateRef.current.exportSettings.canvasHeight
+            );
+            stateRef.current.layers = arranged;
+            return arranged;
+          });
+        } else if (action.type === "sheet_remove_layer") {
+          setLayers((prev) => {
+            const next = prev.filter(
+              (l) => !matchTargetLayers(l, action.target, stateRef.current.selectedId)
+            );
+            stateRef.current.layers = next;
+            return next;
+          });
+        } else if (action.type === "sheet_export_settings") {
+          setExportSettings((prev) => {
+            const next = { ...prev, ...action.patch };
+            stateRef.current.exportSettings = next;
+            return next;
+          });
+        } else if (action.type === "sheet_download") {
+          await triggerDownload();
+        }
+      }
+    },
+    [loadSampleToSheet, triggerDownload]
+  );
+
+  // Register live 16:9 sheet controller with AgentBridge + run any cross-page queued actions
+  useEffect(() => {
+    registerSheet({
+      getSheetContext: () => {
+        const cur = stateRef.current;
+        return {
+          canvasWidth: cur.exportSettings.canvasWidth,
+          canvasHeight: cur.exportSettings.canvasHeight,
+          backgroundColor: cur.exportSettings.backgroundColor,
+          format: cur.exportSettings.format,
+          maxKb: cur.exportSettings.maxKb,
+          selectedLayerId: cur.selectedId,
+          layers: cur.layers.map((l) => ({
+            id: l.id,
+            label: l.label,
+            fileName: l.fileName,
+            role: l.role,
+            detectedReason: l.detectedReason,
+            x: l.x,
+            y: l.y,
+            width: l.width,
+            height: l.height,
+            rotation: l.rotation,
+          })),
+        };
+      },
+      applySheetActions: (actions) => {
+        void applySheetActions(actions);
+      },
+    });
+
+    const pending = consumePendingSheetActions();
+    if (pending.length > 0) {
+      void applySheetActions(pending);
+    }
+
+    return () => registerSheet(null);
+  }, [registerSheet, applySheetActions]);
+
+  const selectedLayer = layers.find((l) => l.id === selectedId) ?? layers[0] ?? null;
+
+  const updateLayer = (id: string, patch: Partial<SheetLayer>) => {
+    setLayers((prev) =>
+      prev.map((l) =>
+        l.id === id
+          ? clampLayerToCanvas(
+              { ...l, ...patch },
+              exportSettings.canvasWidth,
+              exportSettings.canvasHeight
+            )
+          : l
+      )
+    );
+  };
+
+  const handleStagePointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    layer: SheetLayer
+  ) => {
+    e.stopPropagation();
+    setSelectedId(layer.id);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      id: layer.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: layer.x,
+      origY: layer.y,
+    };
+  };
+
+  const handleStagePointerMove = (
+    e: React.PointerEvent<HTMLDivElement>,
+    stageEl: HTMLDivElement | null
+  ) => {
+    if (!dragRef.current || !stageEl) return;
+    const rect = stageEl.getBoundingClientRect();
+    const scaleX = exportSettings.canvasWidth / Math.max(1, rect.width);
+    const scaleY = exportSettings.canvasHeight / Math.max(1, rect.height);
+    const dx = Math.round((e.clientX - dragRef.current.startClientX) * scaleX);
+    const dy = Math.round((e.clientY - dragRef.current.startClientY) * scaleY);
+    updateLayer(dragRef.current.id, {
+      x: dragRef.current.origX + dx,
+      y: dragRef.current.origY + dy,
+    });
+  };
+
+  const handleStagePointerUp = () => {
+    dragRef.current = null;
+  };
+
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+
+  return (
+    <div className="space-y-4">
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/*"
+        className="sr-only"
+        aria-label="Add one or more images to 16:9 workspace"
+        onChange={(e) => {
+          void handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          {errorMsg}
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-950"
+        >
+          {notice}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        {/* Left: 16:9 Editable Canvas Workspace */}
+        <section
+          aria-label="16:9 multi-image editable workspace"
+          className="rounded-2xl border border-stone-200 bg-white p-4 shadow-card sm:p-5"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-xl bg-indigo px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
+              >
+                + Add Photo / Signature
+              </button>
+              <button
+                type="button"
+                onClick={() => void loadSampleToSheet("both", "photo_with_signature_below")}
+                className="rounded-xl border border-stone-300 bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-stone-100"
+              >
+                Load Photo + Signature Below
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiOpen(true)}
+                className="rounded-xl border border-indigo/30 bg-indigo-soft px-3 py-2 text-xs font-semibold text-indigo-deep hover:bg-indigo hover:text-white"
+              >
+                Ask JOB AI to Edit
+              </button>
+            </div>
+
+            {layers.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLayers((prev) =>
+                      arrangeSheetLayers(
+                        prev,
+                        "photo_with_signature_below",
+                        exportSettings.canvasWidth,
+                        exportSettings.canvasHeight
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                >
+                  Sig Below Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLayers((prev) =>
+                      arrangeSheetLayers(
+                        prev,
+                        "side_by_side",
+                        exportSettings.canvasWidth,
+                        exportSettings.canvasHeight
+                      )
+                    )
+                  }
+                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-stone-50"
+                >
+                  Side by Side
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 16:9 Stage */}
+          <div
+            ref={stageContainerRef}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              void handleFiles(e.dataTransfer.files);
+            }}
+            onPointerMove={(e) => handleStagePointerMove(e, stageContainerRef.current)}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={handleStagePointerUp}
+            style={{ touchAction: "none" }}
+            className="checkerboard-bg relative aspect-video w-full overflow-hidden rounded-xl border-2 border-dashed border-stone-300 shadow-inner"
+          >
+            <canvas
+              ref={previewCanvasRef}
+              className="h-full w-full object-contain"
+            />
+
+            {/* Interactive draggable overlay boxes matching layer coordinates */}
+            {layers.map((layer) => {
+              const isSelected = selectedLayer?.id === layer.id;
+              return (
+                <div
+                  key={layer.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${layer.label} layer at x ${layer.x}, y ${layer.y}, ${layer.width} by ${layer.height} px`}
+                  onClick={() => setSelectedId(layer.id)}
+                  onPointerDown={(e) => handleStagePointerDown(e, layer)}
+                  style={{
+                    left: `${(layer.x / exportSettings.canvasWidth) * 100}%`,
+                    top: `${(layer.y / exportSettings.canvasHeight) * 100}%`,
+                    width: `${(layer.width / exportSettings.canvasWidth) * 100}%`,
+                    height: `${(layer.height / exportSettings.canvasHeight) * 100}%`,
+                  }}
+                  className={`absolute cursor-move rounded transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo ${
+                    isSelected
+                      ? "ring-2 ring-indigo shadow-sm"
+                      : "ring-1 ring-stone-400/50 hover:ring-indigo/70"
+                  }`}
+                >
+                  <span className="pointer-events-none absolute -top-5 left-0 whitespace-nowrap rounded bg-ink/85 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    {ROLE_LABELS[layer.role]} ({layer.width}×{layer.height})
+                  </span>
+                </div>
+              );
+            })}
+
+            {layers.length === 0 && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <p className="text-sm font-bold text-ink">
+                  16:9 Editable Sheet ({exportSettings.canvasWidth} × {exportSettings.canvasHeight} px)
+                </p>
+                <p className="mt-1 max-w-md text-xs text-inksoft">
+                  Drop your passport photo and signature here, or click{" "}
+                  <strong>Load Photo + Signature Below</strong>. Auto-classification detects
+                  each image type and places signatures directly beneath the photo.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Detected Image Inventory Strip */}
+          {layers.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+                Detected Images on 16:9 Canvas ({layers.length})
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {layers.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => setSelectedId(l.id)}
+                    className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${
+                      selectedLayer?.id === l.id
+                        ? "border-indigo bg-indigo-soft text-indigo-deep"
+                        : "border-stone-200 bg-canvas text-ink hover:border-stone-300"
+                    }`}
+                  >
+                    <span className="font-bold">{ROLE_LABELS[l.role]}</span>{" "}
+                    <span className="text-[11px] opacity-80">
+                      ({l.fileName} • {l.width}×{l.height})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Right: Layer Properties + 16:9 Export Controls */}
+        <aside className="rounded-2xl border border-stone-200 bg-white p-4 shadow-card sm:p-5 space-y-5">
+          {selectedLayer ? (
+            <div>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-ink">
+                  Selected: {ROLE_LABELS[selectedLayer.role]}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sourceCanvasesRef.current.delete(selectedLayer.id);
+                    setLayers((prev) => prev.filter((l) => l.id !== selectedLayer.id));
+                  }}
+                  className="text-xs font-semibold text-red-700 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-inksoft">
+                Auto-detected: {selectedLayer.detectedReason}
+              </p>
+
+              <div className="mt-3">
+                <label htmlFor="layer-role-select" className="block text-xs font-medium text-inksoft">
+                  Image Type Classification
+                </label>
+                <select
+                  id="layer-role-select"
+                  value={selectedLayer.role}
+                  onChange={(e) => {
+                    const role = e.target.value as SheetImageRole;
+                    updateLayer(selectedLayer.id, { role, label: ROLE_LABELS[role] });
+                  }}
+                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink"
+                >
+                  <option value="passport_photo">Passport Photo</option>
+                  <option value="signature">Signature</option>
+                  <option value="document">Document Scan</option>
+                  <option value="other">Other Image</option>
+                </select>
+              </div>
+
+              <label className="mt-3 flex items-center gap-2 text-xs font-medium text-ink">
+                <input
+                  type="checkbox"
+                  checked={lockAspect}
+                  onChange={(e) => setLockAspect(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-indigo"
+                />
+                Lock image aspect ratio
+              </label>
+
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor="layer-w" className="block text-xs font-medium text-inksoft">
+                    Width (px)
+                  </label>
+                  <input
+                    id="layer-w"
+                    type="number"
+                    min={24}
+                    max={exportSettings.canvasWidth}
+                    value={selectedLayer.width}
+                    onChange={(e) => {
+                      const w = Math.max(24, Number(e.target.value) || 24);
+                      const ratio = selectedLayer.sourceHeight / Math.max(1, selectedLayer.sourceWidth);
+                      updateLayer(
+                        selectedLayer.id,
+                        lockAspect ? { width: w, height: Math.round(w * ratio) } : { width: w }
+                      );
+                    }}
+                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="layer-h" className="block text-xs font-medium text-inksoft">
+                    Height (px)
+                  </label>
+                  <input
+                    id="layer-h"
+                    type="number"
+                    min={24}
+                    max={exportSettings.canvasHeight}
+                    value={selectedLayer.height}
+                    onChange={(e) => {
+                      const h = Math.max(24, Number(e.target.value) || 24);
+                      const ratio = selectedLayer.sourceWidth / Math.max(1, selectedLayer.sourceHeight);
+                      updateLayer(
+                        selectedLayer.id,
+                        lockAspect ? { height: h, width: Math.round(h * ratio) } : { height: h }
+                      );
+                    }}
+                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="layer-x" className="block text-xs font-medium text-inksoft">
+                    X Position
+                  </label>
+                  <input
+                    id="layer-x"
+                    type="number"
+                    value={selectedLayer.x}
+                    onChange={(e) =>
+                      updateLayer(selectedLayer.id, { x: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="layer-y" className="block text-xs font-medium text-inksoft">
+                    Y Position
+                  </label>
+                  <input
+                    id="layer-y"
+                    type="number"
+                    value={selectedLayer.y}
+                    onChange={(e) =>
+                      updateLayer(selectedLayer.id, { y: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  updateLayer(selectedLayer.id, {
+                    rotation: (((selectedLayer.rotation + 90) % 360) as 0 | 90 | 180 | 270),
+                  })
+                }
+                className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-stone-50"
+              >
+                Rotate Selected 90° ({selectedLayer.rotation}°)
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs text-inksoft">
+              Add a photo or signature on the left (or ask <strong>JOB AI</strong>) to inspect
+              its detected image type and edit size &amp; coordinates.
+            </p>
+          )}
+
+          {/* 16:9 Output Settings */}
+          <div className="border-t border-stone-200 pt-4 space-y-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+              16:9 Workspace Export
+            </h2>
+
+            <div>
+              <label htmlFor="sheet-res" className="block text-xs font-medium text-inksoft">
+                16:9 Resolution
+              </label>
+              <select
+                id="sheet-res"
+                value={`${exportSettings.canvasWidth}x${exportSettings.canvasHeight}`}
+                onChange={(e) => {
+                  const [w, h] = e.target.value.split("x").map(Number);
+                  setExportSettings((prev) => ({
+                    ...prev,
+                    canvasWidth: clamp(w, 640, 3840),
+                    canvasHeight: clamp(h, 360, 2160),
+                  }));
+                }}
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-ink"
+              >
+                {CANVAS_PRESETS.map((p) => (
+                  <option key={p.label} value={`${p.w}x${p.h}`}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="sheet-maxkb" className="block text-xs font-medium text-inksoft">
+                  Max KB
+                </label>
+                <input
+                  id="sheet-maxkb"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  value={exportSettings.maxKb}
+                  onChange={(e) =>
+                    setExportSettings((prev) => ({
+                      ...prev,
+                      maxKb: Math.max(0, Number(e.target.value) || 0),
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm text-ink"
+                />
+              </div>
+              <div>
+                <label htmlFor="sheet-format" className="block text-xs font-medium text-inksoft">
+                  Format
+                </label>
+                <select
+                  id="sheet-format"
+                  value={exportSettings.format}
+                  onChange={(e) =>
+                    setExportSettings((prev) => ({
+                      ...prev,
+                      format: e.target.value as OutputFormat,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-ink"
+                >
+                  <option value="image/jpeg">JPEG</option>
+                  <option value="image/png">PNG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+              </div>
+            </div>
+
+            <div aria-live="polite">
+              {output && (
+                <div
+                  className={`rounded-xl border p-2.5 text-xs ${
+                    output.feasibility.feasible
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+                      : "border-amber-300 bg-amber-50 text-amber-950"
+                  }`}
+                >
+                  <p className="font-semibold">{output.feasibility.headline}</p>
+                  <p className="mt-0.5 opacity-90">{output.feasibility.detail}</p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={layers.length === 0 || !output || exporting}
+              onClick={() => void triggerDownload()}
+              className="w-full rounded-xl bg-indigo px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-deep disabled:opacity-50"
+            >
+              {exporting
+                ? "Encoding 16:9 Image..."
+                : output
+                ? `Download 16:9 Image (${output.kb} KB)`
+                : "Download 16:9 Image"}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

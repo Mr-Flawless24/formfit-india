@@ -21,6 +21,7 @@ const QUICK_PROMPTS = [
   "Latest govt & IT jobs in India + apply links",
   "Upcoming SSC, Banking & Railway jobs & photo criteria",
   "Latest software / engineering jobs & eligibility",
+  "Open 16:9 workspace & add photo + signature below",
   "Set SSC CGL photo 200x230 px 20-50 KB",
   "Set IBPS Left Thumb Impression 240x240 px",
   "Load sample portrait, zoom 135%, rotate 90",

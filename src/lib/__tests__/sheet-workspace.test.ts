@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+import { sanitizeActions } from "../ai/actions";
+import {
+  arrangeSheetLayers,
+  clampLayerToCanvas,
+  classifySheetImage,
+  computeInitialLayerPlacement,
+  type SheetLayer,
+} from "../sheet/workspace";
+
+describe("16:9 sheet workspace classifier and layout", () => {
+  it("classifies signatures via filename, transparency+aspect, and ink strip heuristics", () => {
+    expect(
+      classifySheetImage({
+        width: 240,
+        height: 200,
+        hasTransparency: false,
+        fileName: "my-sign.png",
+      }).role
+    ).toBe("signature");
+
+    expect(
+      classifySheetImage({
+        width: 320,
+        height: 110,
+        hasTransparency: true,
+        fileName: "scan1.png",
+      }).role
+    ).toBe("signature");
+
+    expect(
+      classifySheetImage({
+        width: 360,
+        height: 120,
+        hasTransparency: false,
+        brightPixelRatio: 0.85,
+        darkPixelRatio: 0.08,
+      }).role
+    ).toBe("signature");
+  });
+
+  it("classifies passport photos and document scans accurately", () => {
+    expect(
+      classifySheetImage({
+        width: 400,
+        height: 460,
+        hasTransparency: false,
+        fileName: "candidate.jpg",
+      }).role
+    ).toBe("passport_photo");
+
+    expect(
+      classifySheetImage({
+        width: 1200,
+        height: 850,
+        hasTransparency: false,
+        fileName: "certificate.png",
+      }).role
+    ).toBe("document");
+  });
+
+  it("places signature directly below passport photo by default", () => {
+    const photoBox = computeInitialLayerPlacement({
+      role: "passport_photo",
+      sourceWidth: 400,
+      sourceHeight: 460,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      existingLayers: [],
+    });
+
+    const photoLayer: SheetLayer = {
+      id: "layer-photo",
+      label: "Passport Photo",
+      fileName: "photo.png",
+      role: "passport_photo",
+      detectedReason: "test",
+      sourceWidth: 400,
+      sourceHeight: 460,
+      hasTransparency: false,
+      rotation: 0,
+      ...photoBox,
+    };
+
+    const sigBox = computeInitialLayerPlacement({
+      role: "signature",
+      sourceWidth: 320,
+      sourceHeight: 110,
+      canvasWidth: 1280,
+      canvasHeight: 720,
+      existingLayers: [photoLayer],
+    });
+
+    expect(sigBox.y).toBeGreaterThanOrEqual(photoLayer.y + photoLayer.height + 20);
+    expect(sigBox.x + sigBox.width / 2).toBeCloseTo(photoLayer.x + photoLayer.width / 2, -1);
+  });
+
+  it("arranges layers cleanly in photo_with_signature_below and side_by_side modes", () => {
+    const base: SheetLayer[] = [
+      {
+        id: "p1",
+        label: "Passport Photo",
+        fileName: "p1.png",
+        role: "passport_photo",
+        detectedReason: "test",
+        sourceWidth: 400,
+        sourceHeight: 460,
+        hasTransparency: false,
+        x: 50,
+        y: 50,
+        width: 240,
+        height: 280,
+        rotation: 0,
+      },
+      {
+        id: "s1",
+        label: "Signature",
+        fileName: "s1.png",
+        role: "signature",
+        detectedReason: "test",
+        sourceWidth: 300,
+        sourceHeight: 100,
+        hasTransparency: true,
+        x: 900,
+        y: 50,
+        width: 300,
+        height: 100,
+        rotation: 0,
+      },
+    ];
+
+    const stacked = arrangeSheetLayers(base, "photo_with_signature_below", 1280, 720);
+    expect(stacked[1].y).toBeGreaterThan(stacked[0].y + stacked[0].height);
+    expect(stacked[0].x).toBe(Math.round((1280 - 240) / 2));
+
+    const side = arrangeSheetLayers(base, "side_by_side", 1280, 720);
+    expect(side[1].x).toBeGreaterThan(side[0].x + side[0].width);
+    expect(side[0].y).toBe(Math.round((720 - 280) / 2));
+  });
+
+  it("clamps layers safely inside 16:9 canvas bounds", () => {
+    const clamped = clampLayerToCanvas(
+      {
+        id: "x",
+        label: "Other",
+        fileName: "x.png",
+        role: "other",
+        detectedReason: "test",
+        sourceWidth: 500,
+        sourceHeight: 500,
+        hasTransparency: false,
+        x: 1250,
+        y: 700,
+        width: 200,
+        height: 200,
+        rotation: 0,
+      },
+      1280,
+      720
+    );
+    expect(clamped.x).toBe(1080);
+    expect(clamped.y).toBe(520);
+  });
+
+  it("sanitizes sheet_* AI agent actions with strict bounds", () => {
+    const actions = sanitizeActions([
+      {
+        type: "sheet_add_sample",
+        kind: "both",
+        layout: "photo_with_signature_below",
+      },
+      {
+        type: "sheet_update_layer",
+        target: "passport_photo",
+        patch: { width: 99999, height: 10, role: "passport_photo", rotation: 90 },
+      },
+      {
+        type: "sheet_arrange",
+        layout: "side_by_side",
+      },
+      {
+        type: "sheet_export_settings",
+        patch: { canvasWidth: 1920, canvasHeight: 1080, maxKb: 150, format: "jpeg" },
+      },
+      {
+        type: "sheet_download",
+      },
+    ]);
+
+    expect(actions).toHaveLength(5);
+    expect(actions[1]).toEqual({
+      type: "sheet_update_layer",
+      target: "passport_photo",
+      patch: { width: 3840, height: 24, role: "passport_photo", rotation: 90 },
+    });
+    expect(actions[3]).toEqual({
+      type: "sheet_export_settings",
+      patch: {
+        canvasWidth: 1920,
+        canvasHeight: 1080,
+        maxKb: 150,
+        format: "image/jpeg",
+      },
+    });
+  });
+});

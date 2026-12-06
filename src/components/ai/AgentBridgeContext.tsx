@@ -6,6 +6,7 @@ import {
   describeAction,
   type AgentAction,
   type AgentContextSnapshot,
+  type SheetContextSnapshot,
 } from "@/lib/ai/actions";
 import { findPresetById, getDefaultSettingsForMode } from "@/lib/presets";
 import { encodeShareParams } from "@/lib/share";
@@ -15,10 +16,31 @@ export interface EditorController {
   applyActions: (actions: AgentAction[]) => void;
 }
 
+export interface SheetController {
+  getSheetContext: () => SheetContextSnapshot;
+  applySheetActions: (actions: AgentAction[]) => void;
+}
+
+const PENDING_SHEET_ACTIONS_KEY = "formfit_pending_sheet_actions";
+
+export function consumePendingSheetActions(): AgentAction[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_SHEET_ACTIONS_KEY);
+    if (!raw) return [];
+    window.sessionStorage.removeItem(PENDING_SHEET_ACTIONS_KEY);
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AgentAction[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 interface AgentBridgeValue {
   open: boolean;
   setOpen: (open: boolean) => void;
   registerEditor: (controller: EditorController | null) => void;
+  registerSheet: (controller: SheetController | null) => void;
   getContextSnapshot: () => AgentContextSnapshot;
   executeActions: (actions: AgentAction[]) => string[];
 }
@@ -30,20 +52,33 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
   const pathname = usePathname() || "/";
   const [open, setOpen] = useState(false);
   const controllerRef = useRef<EditorController | null>(null);
+  const sheetControllerRef = useRef<SheetController | null>(null);
 
   const registerEditor = useCallback((controller: EditorController | null) => {
     controllerRef.current = controller;
   }, []);
 
+  const registerSheet = useCallback((controller: SheetController | null) => {
+    sheetControllerRef.current = controller;
+  }, []);
+
   const getContextSnapshot = useCallback((): AgentContextSnapshot => {
-    if (controllerRef.current) {
-      return controllerRef.current.getContext();
+    const base: AgentContextSnapshot = controllerRef.current
+      ? controllerRef.current.getContext()
+      : {
+          route: pathname,
+          hasSourceImage: false,
+          settings: getDefaultSettingsForMode("photo"),
+        };
+
+    if (sheetControllerRef.current) {
+      return {
+        ...base,
+        route: pathname,
+        sheetWorkspace: sheetControllerRef.current.getSheetContext(),
+      };
     }
-    return {
-      route: pathname,
-      hasSourceImage: false,
-      settings: getDefaultSettingsForMode("photo"),
-    };
+    return base;
   }, [pathname]);
 
   const executeActions = useCallback(
@@ -51,16 +86,37 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
       if (actions.length === 0) return [];
       const labels = actions.map(describeAction);
 
+      const sheetActions = actions.filter((a) => a.type.startsWith("sheet_"));
       const navAction = actions.find(
         (a): a is Extract<AgentAction, { type: "navigate" }> => a.type === "navigate"
       );
+
+      // Handle 16:9 sheet workspace actions
+      if (sheetActions.length > 0) {
+        if (sheetControllerRef.current && (!navAction || navAction.path === "/sheet-workspace/")) {
+          sheetControllerRef.current.applySheetActions(sheetActions);
+          if (!navAction || navAction.path === "/sheet-workspace/") {
+            return labels;
+          }
+        } else {
+          try {
+            window.sessionStorage.setItem(
+              PENDING_SHEET_ACTIONS_KEY,
+              JSON.stringify(sheetActions)
+            );
+          } catch {
+            // Ignore storage errors
+          }
+          router.push(navAction?.path || "/sheet-workspace/");
+          return labels;
+        }
+      }
 
       if (controllerRef.current && !navAction) {
         controllerRef.current.applyActions(actions);
         return labels;
       }
 
-      // Compute settings if user issued editor commands from a non-editor route (e.g. /exams/)
       let targetSettings = getDefaultSettingsForMode("photo");
       let hasSettingsEdit = false;
 
@@ -101,7 +157,14 @@ export function AgentBridgeProvider({ children }: { children: React.ReactNode })
 
   return (
     <AgentBridgeContext.Provider
-      value={{ open, setOpen, registerEditor, getContextSnapshot, executeActions }}
+      value={{
+        open,
+        setOpen,
+        registerEditor,
+        registerSheet,
+        getContextSnapshot,
+        executeActions,
+      }}
     >
       {children}
     </AgentBridgeContext.Provider>

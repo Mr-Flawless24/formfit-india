@@ -290,6 +290,7 @@ function writeSitemap() {
   const routes = [
     { path: "/", priority: "1.0", changefreq: "weekly" },
     { path: "/photo-resizer/", priority: "0.9", changefreq: "weekly" },
+    { path: "/sheet-workspace/", priority: "0.9", changefreq: "weekly" },
     { path: "/signature-resizer/", priority: "0.9", changefreq: "weekly" },
     { path: "/compress-image/", priority: "0.9", changefreq: "weekly" },
     { path: "/exams/", priority: "0.9", changefreq: "weekly" },

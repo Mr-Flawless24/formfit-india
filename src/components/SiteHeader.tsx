@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { href: "/photo-resizer", label: "Photo Resizer" },
   { href: "/signature-resizer", label: "Signature Resizer" },
   { href: "/compress-image", label: "Compress KB" },
+  { href: "/sheet-workspace", label: "16:9 Sheet" },
   { href: "/exams", label: "All Exams" },
   { href: "/guides", label: "Guides" },
   { href: "/privacy", label: "Privacy" },

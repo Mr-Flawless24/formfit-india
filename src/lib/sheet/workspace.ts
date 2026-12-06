@@ -1,0 +1,266 @@
+import { clamp } from "../image/render";
+import type { OutputFormat } from "../types";
+
+export type SheetImageRole = "passport_photo" | "signature" | "document" | "other";
+
+export interface SheetLayer {
+  id: string;
+  label: string;
+  fileName: string;
+  role: SheetImageRole;
+  detectedReason: string;
+  sourceWidth: number;
+  sourceHeight: number;
+  hasTransparency: boolean;
+  x: number; // px on 16:9 canvas (top-left)
+  y: number;
+  width: number;
+  height: number;
+  rotation: 0 | 90 | 180 | 270;
+}
+
+export interface SheetExportSettings {
+  canvasWidth: number; // default 1280 (16:9)
+  canvasHeight: number; // default 720 (16:9)
+  backgroundColor: string;
+  format: OutputFormat;
+  maxKb: number;
+}
+
+export const DEFAULT_SHEET_EXPORT: SheetExportSettings = {
+  canvasWidth: 1280,
+  canvasHeight: 720,
+  backgroundColor: "#FFFFFF",
+  format: "image/jpeg",
+  maxKb: 200,
+};
+
+/**
+ * Pure heuristic classifier determining whether an uploaded image is a
+ * passport photo, signature, document scan, or generic image so the workspace
+ * and AI agent know where to place it automatically.
+ */
+export function classifySheetImage(params: {
+  width: number;
+  height: number;
+  hasTransparency: boolean;
+  fileName?: string;
+  darkPixelRatio?: number;
+  brightPixelRatio?: number;
+}): { role: SheetImageRole; reason: string } {
+  const { width, height, hasTransparency, fileName = "", darkPixelRatio, brightPixelRatio } =
+    params;
+  const lowName = fileName.toLowerCase();
+  const aspect = width / Math.max(1, height);
+
+  if (
+    lowName.includes("sign") ||
+    lowName.includes("sig") ||
+    lowName.includes("autograph")
+  ) {
+    return {
+      role: "signature",
+      reason: "Filename and proportions indicate a signature strip.",
+    };
+  }
+
+  if (
+    lowName.includes("photo") ||
+    lowName.includes("passport") ||
+    lowName.includes("portrait") ||
+    lowName.includes("face")
+  ) {
+    return {
+      role: "passport_photo",
+      reason: "Filename and portrait dimensions indicate a passport photo.",
+    };
+  }
+
+  // Transparent wide strip is almost always a digital signature
+  if (hasTransparency && aspect >= 1.5) {
+    return {
+      role: "signature",
+      reason: "Wide aspect ratio with transparent alpha matches a signature.",
+    };
+  }
+
+  // High-brightness white paper with sparse dark ink strokes
+  if (
+    aspect >= 1.75 &&
+    brightPixelRatio !== undefined &&
+    darkPixelRatio !== undefined &&
+    brightPixelRatio > 0.65 &&
+    darkPixelRatio > 0.005 &&
+    darkPixelRatio < 0.35
+  ) {
+    return {
+      role: "signature",
+      reason: "Wide white-paper strip with dark ink strokes matches a signature.",
+    };
+  }
+
+  if (aspect >= 1.9 && height <= 450) {
+    return {
+      role: "signature",
+      reason: "Wide horizontal strip aspect ratio matches a signature.",
+    };
+  }
+
+  if (aspect >= 0.62 && aspect <= 1.18) {
+    return {
+      role: "passport_photo",
+      reason: "Portrait/square aspect ratio matches a passport photograph.",
+    };
+  }
+
+  if (width >= 900 && height >= 700) {
+    return {
+      role: "document",
+      reason: "Large dimensions match a full document or certificate scan.",
+    };
+  }
+
+  return {
+    role: "other",
+    reason: "General image classified by pixel aspect ratio.",
+  };
+}
+
+export function computeInitialLayerPlacement(params: {
+  role: SheetImageRole;
+  sourceWidth: number;
+  sourceHeight: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  existingLayers: SheetLayer[];
+}): { x: number; y: number; width: number; height: number } {
+  const { role, sourceWidth, sourceHeight, canvasWidth, canvasHeight, existingLayers } = params;
+  const aspect = sourceWidth / Math.max(1, sourceHeight);
+
+  if (role === "passport_photo") {
+    const h = Math.round(canvasHeight * 0.44); // ~317 px on 720p
+    const w = Math.round(clamp(h * aspect, 120, canvasWidth * 0.45));
+    return {
+      x: Math.round((canvasWidth - w) / 2),
+      y: Math.round(canvasHeight * 0.12),
+      width: w,
+      height: h,
+    };
+  }
+
+  if (role === "signature") {
+    const photoLayer = existingLayers.find((l) => l.role === "passport_photo");
+    const w = Math.round(
+      photoLayer ? Math.max(photoLayer.width * 1.15, 280) : canvasWidth * 0.28
+    );
+    const h = Math.round(clamp(w / Math.max(0.4, aspect), 48, canvasHeight * 0.22));
+    if (photoLayer) {
+      return {
+        x: Math.round(
+          clamp(
+            photoLayer.x + (photoLayer.width - w) / 2,
+            16,
+            canvasWidth - w - 16
+          )
+        ),
+        y: Math.round(
+          clamp(photoLayer.y + photoLayer.height + 24, 16, canvasHeight - h - 16)
+        ),
+        width: w,
+        height: h,
+      };
+    }
+    return {
+      x: Math.round((canvasWidth - w) / 2),
+      y: Math.round(canvasHeight * 0.64),
+      width: w,
+      height: h,
+    };
+  }
+
+  // Document or generic image
+  const maxW = canvasWidth * 0.42;
+  const maxH = canvasHeight * 0.65;
+  const scale = Math.min(maxW / Math.max(1, sourceWidth), maxH / Math.max(1, sourceHeight), 1);
+  const w = Math.max(80, Math.round(sourceWidth * scale));
+  const h = Math.max(60, Math.round(sourceHeight * scale));
+  const offset = (existingLayers.length % 4) * 28;
+  return {
+    x: Math.round(clamp(80 + offset, 16, canvasWidth - w - 16)),
+    y: Math.round(clamp(80 + offset, 16, canvasHeight - h - 16)),
+    width: w,
+    height: h,
+  };
+}
+
+export function arrangeSheetLayers(
+  layers: SheetLayer[],
+  layout: "photo_with_signature_below" | "side_by_side" | "center_all",
+  canvasWidth: number,
+  canvasHeight: number
+): SheetLayer[] {
+  if (layers.length === 0) return layers;
+
+  if (layout === "photo_with_signature_below") {
+    const photo = layers.find((l) => l.role === "passport_photo") ?? layers[0];
+    const sig = layers.find((l) => l.role === "signature" && l.id !== photo.id);
+
+    if (photo && sig) {
+      const gap = 24;
+      const totalH = photo.height + gap + sig.height;
+      const topY = Math.max(20, Math.round((canvasHeight - totalH) / 2));
+      return layers.map((l) => {
+        if (l.id === photo.id) {
+          return {
+            ...l,
+            x: Math.round((canvasWidth - l.width) / 2),
+            y: topY,
+          };
+        }
+        if (l.id === sig.id) {
+          return {
+            ...l,
+            x: Math.round((canvasWidth - l.width) / 2),
+            y: Math.min(canvasHeight - l.height - 16, topY + photo.height + gap),
+          };
+        }
+        return l;
+      });
+    }
+  }
+
+  if (layout === "side_by_side") {
+    const gap = 36;
+    const totalW =
+      layers.reduce((acc, l) => acc + l.width, 0) + gap * Math.max(0, layers.length - 1);
+    let cursorX = Math.max(20, Math.round((canvasWidth - totalW) / 2));
+    return layers.map((l) => {
+      const next = {
+        ...l,
+        x: Math.min(canvasWidth - l.width - 16, cursorX),
+        y: Math.round((canvasHeight - l.height) / 2),
+      };
+      cursorX += l.width + gap;
+      return next;
+    });
+  }
+
+  // center_all
+  return layers.map((l) => ({
+    ...l,
+    x: Math.round((canvasWidth - l.width) / 2),
+    y: Math.round((canvasHeight - l.height) / 2),
+  }));
+}
+
+export function clampLayerToCanvas(
+  layer: SheetLayer,
+  canvasWidth: number,
+  canvasHeight: number
+): SheetLayer {
+  const width = Math.round(clamp(layer.width, 24, canvasWidth));
+  const height = Math.round(clamp(layer.height, 24, canvasHeight));
+  const x = Math.round(clamp(layer.x, 0, Math.max(0, canvasWidth - width)));
+  const y = Math.round(clamp(layer.y, 0, Math.max(0, canvasHeight - height)));
+  return { ...layer, width, height, x, y };
+}

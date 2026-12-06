@@ -1,6 +1,7 @@
 import { findPresetById } from "../presets";
 import { clamp } from "../image/render";
 import { isValidHexColor } from "../share";
+import type { SheetImageRole, SheetLayer } from "../sheet/workspace";
 import type { EditorMode, EditorSettings, FitMode, OutputFormat, RotationDeg } from "../types";
 import { ALLOWED_INTERNAL_ROUTES } from "./knowledge";
 
@@ -32,11 +33,69 @@ export type AgentAction =
   | { type: "load_sample"; sample: "photo" | "signature" }
   | { type: "toggle_inspect_100"; enabled: boolean }
   | { type: "trigger_download" }
-  | { type: "navigate"; path: string };
+  | { type: "navigate"; path: string }
+  | {
+      type: "sheet_add_sample";
+      kind: "photo" | "signature" | "both";
+      layout?: "photo_with_signature_below" | "side_by_side";
+    }
+  | {
+      type: "sheet_update_layer";
+      target: string;
+      patch: {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+        rotation?: RotationDeg;
+        role?: SheetImageRole;
+        label?: string;
+      };
+    }
+  | {
+      type: "sheet_arrange";
+      layout: "photo_with_signature_below" | "side_by_side" | "center_all";
+    }
+  | { type: "sheet_remove_layer"; target: string }
+  | {
+      type: "sheet_export_settings";
+      patch: {
+        canvasWidth?: number;
+        canvasHeight?: number;
+        backgroundColor?: string;
+        format?: OutputFormat;
+        maxKb?: number;
+      };
+    }
+  | { type: "sheet_download" };
 
 export interface AgentLink {
   title: string;
   url: string;
+}
+
+export interface SheetContextSnapshot {
+  canvasWidth: number;
+  canvasHeight: number;
+  backgroundColor: string;
+  format: OutputFormat;
+  maxKb: number;
+  selectedLayerId: string | null;
+  layers: Array<
+    Pick<
+      SheetLayer,
+      | "id"
+      | "label"
+      | "fileName"
+      | "role"
+      | "detectedReason"
+      | "x"
+      | "y"
+      | "width"
+      | "height"
+      | "rotation"
+    >
+  >;
 }
 
 export interface AgentContextSnapshot {
@@ -55,6 +114,7 @@ export interface AgentContextSnapshot {
     feasible: boolean;
     headline: string;
   };
+  sheetWorkspace?: SheetContextSnapshot;
 }
 
 export interface AgentResponse {
@@ -68,6 +128,12 @@ export interface AgentResponse {
 const VALID_MODES = new Set<EditorMode>(["photo", "signature", "compress"]);
 const VALID_FITS = new Set<FitMode>(["crop", "fit"]);
 const VALID_ROTATIONS = new Set<RotationDeg>([0, 90, 180, 270]);
+const VALID_ROLES = new Set<SheetImageRole>([
+  "passport_photo",
+  "signature",
+  "document",
+  "other",
+]);
 
 function normalizeFormat(fmt: unknown): OutputFormat | undefined {
   if (typeof fmt !== "string") return undefined;
@@ -211,6 +277,105 @@ export function sanitizeActions(rawActions: unknown): AgentAction[] {
     if (type === "navigate") {
       const route = normalizeRoute(obj.path);
       if (route) safe.push({ type: "navigate", path: route });
+      continue;
+    }
+
+    if (
+      type === "sheet_add_sample" &&
+      (obj.kind === "photo" || obj.kind === "signature" || obj.kind === "both")
+    ) {
+      const layout =
+        obj.layout === "photo_with_signature_below" || obj.layout === "side_by_side"
+          ? obj.layout
+          : undefined;
+      safe.push({ type: "sheet_add_sample", kind: obj.kind, layout });
+      continue;
+    }
+
+    if (
+      type === "sheet_update_layer" &&
+      typeof obj.target === "string" &&
+      obj.patch &&
+      typeof obj.patch === "object"
+    ) {
+      const p = obj.patch as Record<string, unknown>;
+      const patch: Extract<AgentAction, { type: "sheet_update_layer" }>["patch"] = {};
+      if (typeof p.x === "number" && Number.isFinite(p.x)) {
+        patch.x = Math.round(clamp(p.x, 0, 3840));
+      }
+      if (typeof p.y === "number" && Number.isFinite(p.y)) {
+        patch.y = Math.round(clamp(p.y, 0, 2160));
+      }
+      if (typeof p.width === "number" && Number.isFinite(p.width)) {
+        patch.width = Math.round(clamp(p.width, 24, 3840));
+      }
+      if (typeof p.height === "number" && Number.isFinite(p.height)) {
+        patch.height = Math.round(clamp(p.height, 24, 2160));
+      }
+      if (typeof p.rotation === "number" && VALID_ROTATIONS.has(p.rotation as RotationDeg)) {
+        patch.rotation = p.rotation as RotationDeg;
+      }
+      if (typeof p.role === "string" && VALID_ROLES.has(p.role as SheetImageRole)) {
+        patch.role = p.role as SheetImageRole;
+      }
+      if (typeof p.label === "string" && p.label.trim()) {
+        patch.label = p.label.trim().slice(0, 60);
+      }
+      if (Object.keys(patch).length > 0) {
+        safe.push({
+          type: "sheet_update_layer",
+          target: obj.target.trim().slice(0, 60),
+          patch,
+        });
+      }
+      continue;
+    }
+
+    if (
+      type === "sheet_arrange" &&
+      (obj.layout === "photo_with_signature_below" ||
+        obj.layout === "side_by_side" ||
+        obj.layout === "center_all")
+    ) {
+      safe.push({ type: "sheet_arrange", layout: obj.layout });
+      continue;
+    }
+
+    if (type === "sheet_remove_layer" && typeof obj.target === "string") {
+      safe.push({ type: "sheet_remove_layer", target: obj.target.trim().slice(0, 60) });
+      continue;
+    }
+
+    if (type === "sheet_export_settings" && obj.patch && typeof obj.patch === "object") {
+      const p = obj.patch as Record<string, unknown>;
+      const patch: Extract<AgentAction, { type: "sheet_export_settings" }>["patch"] = {};
+      if (typeof p.canvasWidth === "number" && Number.isFinite(p.canvasWidth)) {
+        patch.canvasWidth = Math.round(clamp(p.canvasWidth, 640, 3840));
+      }
+      if (typeof p.canvasHeight === "number" && Number.isFinite(p.canvasHeight)) {
+        patch.canvasHeight = Math.round(clamp(p.canvasHeight, 360, 2160));
+      }
+      if (typeof p.maxKb === "number" && Number.isFinite(p.maxKb)) {
+        patch.maxKb = Math.round(clamp(p.maxKb, 0, 10000));
+      }
+      const fmt = normalizeFormat(p.format);
+      if (fmt) patch.format = fmt;
+      if (typeof p.backgroundColor === "string") {
+        if (p.backgroundColor === "transparent" || isValidHexColor(p.backgroundColor)) {
+          patch.backgroundColor =
+            p.backgroundColor === "transparent"
+              ? "transparent"
+              : p.backgroundColor.toUpperCase();
+        }
+      }
+      if (Object.keys(patch).length > 0) {
+        safe.push({ type: "sheet_export_settings", patch });
+      }
+      continue;
+    }
+
+    if (type === "sheet_download") {
+      safe.push({ type: "sheet_download" });
     }
   }
 
@@ -288,5 +453,17 @@ export function describeAction(action: AgentAction): string {
       return "Triggered verified download";
     case "navigate":
       return `Navigated → ${action.path}`;
+    case "sheet_add_sample":
+      return `Added ${action.kind} to 16:9 workspace`;
+    case "sheet_update_layer":
+      return `Updated ${action.target} (${Object.keys(action.patch).join(", ")})`;
+    case "sheet_arrange":
+      return `Arranged 16:9 layout (${action.layout})`;
+    case "sheet_remove_layer":
+      return `Removed ${action.target}`;
+    case "sheet_export_settings":
+      return `Updated 16:9 export (${Object.keys(action.patch).join(", ")})`;
+    case "sheet_download":
+      return "Downloaded 16:9 workspace image";
   }
 }

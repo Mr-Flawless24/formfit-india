@@ -51,6 +51,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/sheet-workspace" className="text-inksoft hover:text-indigo">
+                  16:9 Photo + Signature Workspace
+                </Link>
+              </li>
+              <li>
                 <Link href="/signature-resizer" className="text-inksoft hover:text-indigo">
                   Signature, Thumb &amp; Declaration
                 </Link>

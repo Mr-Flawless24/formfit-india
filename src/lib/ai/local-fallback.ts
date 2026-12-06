@@ -10,6 +10,131 @@ export function runLocalAgentFallback(
   const actions: AgentAction[] = [];
   const notes: string[] = [];
 
+  // 0. 16:9 Sheet Workspace agentic commands
+  const isSheetContext = !!ctx.sheetWorkspace || ctx.route.includes("sheet-workspace");
+  const wantsSheet =
+    q.includes("16:9") ||
+    q.includes("workspace") ||
+    q.includes("sheet") ||
+    q.includes("below") ||
+    q.includes("side by side") ||
+    (isSheetContext &&
+      (q.includes("photo") || q.includes("signature") || q.includes("arrange") || q.includes("download")));
+
+  if (wantsSheet) {
+    if (!isSheetContext) {
+      actions.push({ type: "navigate", path: "/sheet-workspace/" });
+      notes.push("Opening the 16:9 Multi-Image Sheet Workspace.");
+    }
+
+    if (q.includes("add") || q.includes("sample") || (!ctx.sheetWorkspace?.layers.length && (q.includes("photo") || q.includes("signature")))) {
+      if (q.includes("photo") && q.includes("sig")) {
+        actions.push({
+          type: "sheet_add_sample",
+          kind: "both",
+          layout: q.includes("side") ? "side_by_side" : "photo_with_signature_below",
+        });
+        notes.push("Added passport photo and placed signature below it on the 16:9 sheet.");
+      } else if (q.includes("sig")) {
+        actions.push({ type: "sheet_add_sample", kind: "signature" });
+        notes.push("Added signature to the 16:9 sheet.");
+      } else if (q.includes("photo")) {
+        actions.push({ type: "sheet_add_sample", kind: "photo" });
+        notes.push("Added passport photo to the 16:9 sheet.");
+      }
+    }
+
+    // Explicit photo/signature dimension overrides on sheet
+    const photoDim = q.match(/photo[^0-9]{0,25}(\d{2,4})\s*[x×*]\s*(\d{2,4})/);
+    if (photoDim) {
+      actions.push({
+        type: "sheet_update_layer",
+        target: "passport_photo",
+        patch: {
+          width: Number(photoDim[1]),
+          height: Number(photoDim[2]),
+        },
+      });
+      notes.push(`Resized passport photo layer to ${photoDim[1]} × ${photoDim[2]} px.`);
+    }
+
+    const sigDim = q.match(/(?:signature|sig)[^0-9]{0,25}(\d{2,4})\s*[x×*]\s*(\d{2,4})/);
+    if (sigDim) {
+      actions.push({
+        type: "sheet_update_layer",
+        target: "signature",
+        patch: {
+          width: Number(sigDim[1]),
+          height: Number(sigDim[2]),
+        },
+      });
+      notes.push(`Resized signature layer to ${sigDim[1]} × ${sigDim[2]} px.`);
+    }
+
+    // Generic width/height edit on selected layer
+    if (!photoDim && !sigDim) {
+      const genDim = q.match(/(\d{2,4})\s*[x×*]\s*(\d{2,4})/);
+      if (genDim && !q.includes("1920") && !q.includes("1280")) {
+        const target = q.includes("sig")
+          ? "signature"
+          : q.includes("photo")
+          ? "passport_photo"
+          : "selected";
+        actions.push({
+          type: "sheet_update_layer",
+          target,
+          patch: { width: Number(genDim[1]), height: Number(genDim[2]) },
+        });
+        notes.push(`Resized ${target} layer to ${genDim[1]} × ${genDim[2]} px.`);
+      }
+    }
+
+    if (q.includes("below") || q.includes("arrange")) {
+      actions.push({
+        type: "sheet_arrange",
+        layout: q.includes("side") ? "side_by_side" : "photo_with_signature_below",
+      });
+      notes.push("Auto-arranged passport photo with signature centered below.");
+    }
+
+    const expPatch: Extract<AgentAction, { type: "sheet_export_settings" }>["patch"] = {};
+    if (q.includes("1920")) {
+      expPatch.canvasWidth = 1920;
+      expPatch.canvasHeight = 1080;
+      notes.push("Set 16:9 canvas to 1920 × 1080 px.");
+    } else if (q.includes("1280")) {
+      expPatch.canvasWidth = 1280;
+      expPatch.canvasHeight = 720;
+      notes.push("Set 16:9 canvas to 1280 × 720 px.");
+    }
+    const maxKbMatch = q.match(/(?:under|below|max|<=?)\s*(\d{1,4})\s*kb/);
+    if (maxKbMatch) {
+      expPatch.maxKb = Number(maxKbMatch[1]);
+      notes.push(`Set 16:9 export Max KB to ${expPatch.maxKb} KB.`);
+    }
+    if (/\bpng\b/.test(q)) expPatch.format = "image/png";
+    else if (/\bwebp\b/.test(q)) expPatch.format = "image/webp";
+    else if (/\b(jpg|jpeg)\b/.test(q)) expPatch.format = "image/jpeg";
+
+    if (Object.keys(expPatch).length > 0) {
+      actions.push({ type: "sheet_export_settings", patch: expPatch });
+    }
+
+    if (q.includes("download")) {
+      actions.push({ type: "sheet_download" });
+      notes.push("Downloading your 16:9 workspace image.");
+    }
+
+    if (actions.length > 0) {
+      return {
+        reply: notes.join(" "),
+        actions,
+        source: "local",
+        model: "JOB AI",
+      };
+    }
+  }
+
   // 1. Exam / Job / Latest openings overview queries
   if (
     q.includes("which exam") ||

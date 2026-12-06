@@ -6,6 +6,7 @@ const OUT_DIR = path.join(process.cwd(), "out");
 const REQUIRED_FILES = [
   "index.html",
   "photo-resizer/index.html",
+  "sheet-workspace/index.html",
   "signature-resizer/index.html",
   "compress-image/index.html",
   "exams/index.html",

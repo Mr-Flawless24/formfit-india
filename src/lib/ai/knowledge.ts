@@ -117,6 +117,7 @@ export const EXAM_CATALOG: ExamSpecEntry[] = [
 
 export const ALLOWED_INTERNAL_ROUTES = new Set<string>([
   "/",
+  "/sheet-workspace/",
   "/photo-resizer/",
   "/signature-resizer/",
   "/compress-image/",
