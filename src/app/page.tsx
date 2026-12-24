@@ -37,7 +37,7 @@ export default function HomePage() {
           "@context": "https://schema.org",
           "@type": "WebApplication",
           name: "FormFit India",
-          url: SITE_URL,
+          url: `${SITE_URL}/`,
           applicationCategory: "UtilityApplication",
           operatingSystem: "Any",
           isAccessibleForFree: true,
@@ -52,7 +52,7 @@ export default function HomePage() {
         <HomeHero />
         <div className="compatibility-strip"><span>MADE FOR YOUR NEXT MOVE</span><div><span>UPSC</span><span>SSC</span><span>NEET / JEE</span><span>IBPS</span><span>GATE</span><span>GLOBAL VISAS</span></div></div>
         <section id="workspace" className="workspace-section" aria-labelledby="workspace-heading">
-          <div className="section-heading"><div><p className="eyebrow">THE WORKSPACE</p><h2 id="workspace-heading">Your image. A perfect fit.</h2></div><p>Choose an image. Fine-tune the details. You?re ready.</p></div>
+          <div className="section-heading"><div><p className="eyebrow">THE WORKSPACE</p><h2 id="workspace-heading">Your image. A perfect fit.</h2></div><p>Choose an image. Fine-tune the details. You&rsquo;re ready.</p></div>
           <EditorApp initialMode="photo" routePath="/" />
         </section>
         <section className="steps-strip" aria-label="How it works">
@@ -191,7 +191,7 @@ export default function HomePage() {
             Preparation guides
           </h2>
           <Link
-            href="/guides/passport-photo-requirements"
+            href="/guides/passport-photo-requirements/"
             className="rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-indigo/40"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
@@ -207,7 +207,7 @@ export default function HomePage() {
           </Link>
 
           <Link
-            href="/guides/signature-scan-guide"
+            href="/guides/signature-scan-guide/"
             className="rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-indigo/40"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo">
@@ -223,7 +223,7 @@ export default function HomePage() {
           </Link>
 
           <Link
-            href="/guides/compress-without-blur"
+            href="/guides/compress-without-blur/"
             className="rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-indigo/40"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo">

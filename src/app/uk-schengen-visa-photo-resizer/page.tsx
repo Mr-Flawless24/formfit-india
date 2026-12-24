@@ -1,18 +1,33 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "UK & Schengen Visa Photo Resizer",
-  "Prepare a visa photo with custom dimensions, crop, and compression. Confirm destination-specific requirements before selecting a size preset.", "/uk-schengen-visa-photo-resizer/");
+  "Resize UK, Schengen, Canada, Australia, and UAE visa photos to 35×45 mm (413×531 px) or 420×540 px JPEG privately in your browser.",
+  "/uk-schengen-visa-photo-resizer/"
+);
 
 export default function UkSchengenVisaPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/photo-resizer" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit UK & Schengen Visa Photo Resizer",
+          url: `${SITE_URL}/uk-schengen-visa-photo-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/photo-resizer/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="UK & Schengen Visa Photo Resizer" path="/uk-schengen-visa-photo-resizer/" />
         <div className="mb-6">

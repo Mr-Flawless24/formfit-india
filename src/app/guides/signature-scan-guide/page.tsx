@@ -1,20 +1,39 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "How to Scan and Resize a Signature",
-  "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.", "/guides/signature-scan-guide");
+  "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.",
+  "/guides/signature-scan-guide/"
+);
 
 export default function SignatureScanGuidePage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader activePath="/guides" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "TechArticle",
+          headline: "Clean Signature Scans & JPEG Flattening",
+          description:
+            "How to scan a pen signature on white paper, flatten transparent PNGs cleanly for JPEG uploads, and hit 10–20 KB targets.",
+          url: `${SITE_URL}/guides/signature-scan-guide/`,
+          mainEntityOfPage: `${SITE_URL}/guides/signature-scan-guide/`,
+          image: `${SITE_URL}/og-image.png`,
+          inLanguage: "en-IN",
+          author: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
+          publisher: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
+        }}
+      />
+      <SiteHeader activePath="/guides/" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="How to Scan and Resize a Signature" path="/guides/signature-scan-guide/" />
-        <Link href="/guides" className="text-xs font-semibold text-indigo hover:underline">
+        <Link href="/guides/" className="text-xs font-semibold text-indigo hover:underline">
           ← All Guides
         </Link>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
@@ -110,12 +129,26 @@ export default function SignatureScanGuidePage() {
           <p className="text-sm font-bold text-indigo-deep">
             Try it with your signature or our transparent sample
           </p>
-          <Link
-            href="/signature-resizer"
-            className="mt-3 inline-block rounded-xl bg-indigo px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
-          >
-            Open Signature Resizer →
-          </Link>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/signature-resizer/"
+              className="inline-block rounded-xl bg-indigo px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
+            >
+              Open Signature Resizer →
+            </Link>
+            <Link
+              href="/resize-image-to-20kb/"
+              className="inline-block rounded-xl border border-indigo/30 bg-surface px-4 py-2 text-xs font-semibold text-indigo-deep hover:border-indigo"
+            >
+              Resize to 20 KB →
+            </Link>
+            <Link
+              href="/banking-ibps-sbi-photo-resizer/"
+              className="inline-block rounded-xl border border-indigo/30 bg-surface px-4 py-2 text-xs font-semibold text-indigo-deep hover:border-indigo"
+            >
+              IBPS / SBI 4-in-1 →
+            </Link>
+          </div>
         </div>
       </main>
       <SiteFooter />

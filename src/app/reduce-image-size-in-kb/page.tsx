@@ -29,7 +29,7 @@ export default function ReduceImageSizeInKbPage() {
       appName="FormFit Reduce Image Size in KB"
       initialMode="compress"
       initialPresetId="compress-under-50kb"
-      relatedHeading="How to Reduce Image Size in KB with adjustable quality"
+      relatedHeading="How to Reduce Image Size in KB with Adjustable Quality"
       faqs={[
         {
           question: "How do I decrease image size in KB online without losing clarity?",

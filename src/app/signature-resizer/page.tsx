@@ -1,18 +1,34 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "Signature Resizer & Background Cleanup",
-  "Resize a signature, clean its paper background, and flatten transparency for JPEG forms. Set dimensions and KB limits, then preview and download.", "/signature-resizer");
+  "Resize a signature, clean its paper background, and flatten transparency for JPEG forms. Set dimensions and KB limits, then preview and download.",
+  "/signature-resizer/"
+);
 
 export default function SignatureResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/signature-resizer" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit Signature Resizer & Background Cleanup",
+          url: `${SITE_URL}/signature-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/signature-resizer/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="Signature Resizer & Background Cleanup" path="/signature-resizer/" />
         <div className="mb-6">
@@ -48,6 +64,17 @@ export default function SignatureResizerPage() {
                 a grey tint.
               </p>
             </div>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs">
+            <Link href="/resize-image-to-20kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Resize Signature to 20 KB →
+            </Link>
+            <Link href="/banking-ibps-sbi-photo-resizer/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              IBPS Thumb &amp; Declaration →
+            </Link>
+            <Link href="/guides/signature-scan-guide/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Signature Scan Guide →
+            </Link>
           </div>
         </section>
       </main>

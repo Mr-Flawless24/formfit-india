@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+
+export const metadata: Metadata = {
+  title: "Page Not Found",
+  robots: { index: false, follow: true },
+};
 
 export default function NotFoundPage() {
   return (
@@ -18,19 +24,19 @@ export default function NotFoundPage() {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/photo-resizer"
+            href="/photo-resizer/"
             className="rounded-xl bg-indigo px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-deep"
           >
             Photo Resizer
           </Link>
           <Link
-            href="/signature-resizer"
+            href="/signature-resizer/"
             className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised"
           >
             Signature Resizer
           </Link>
           <Link
-            href="/compress-image"
+            href="/compress-image/"
             className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised"
           >
             Compress Image

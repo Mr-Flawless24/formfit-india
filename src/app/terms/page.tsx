@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -5,7 +6,9 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "Terms of Use",
-  "Terms of use and disclaimer for FormFit India preset defaults and client-side image tools.", "/terms");
+  "Terms of use, independent-tool notice, and client-side processing disclaimers for FormFit India photo, signature, and KB resizing tools.",
+  "/terms/"
+);
 
 export default function TermsPage() {
   return (
@@ -33,6 +36,20 @@ export default function TermsPage() {
               requirements periodically. Built-in presets are convenience starting points—you
               are responsible for verifying your final downloaded image against the official
               notification before submission.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-bold text-ink">
+              3. Independent Tool &amp; Privacy
+            </h2>
+            <p className="mt-1">
+              FormFit India is an independent utility and is not affiliated with SSC, UPSC,
+              NTA, IBPS, SBI, RRB, or any government or visa authority. Review our{" "}
+              <Link href="/privacy/" className="text-indigo underline">
+                privacy policy
+              </Link>{" "}
+              for details on local processing and optional AI attachments.
             </p>
           </section>
         </div>

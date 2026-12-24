@@ -31,6 +31,11 @@ export default function ResizeImageTo100KbPage() {
           answer:
             "Yes. Keeping max width/height around 1000–1200 px in JPEG lets text documents fit cleanly under 100 KB with full legibility. Use 100% Pixel Inspect to verify before uploading.",
         },
+        {
+          question: "When should I pick 100 KB instead of 50 KB?",
+          answer:
+            "Always choose the highest KB limit allowed by your upload form. Marksheets, ID scans, and 800×400 px handwritten declarations stay significantly sharper at 100 KB than at 50 KB.",
+        },
       ]}
     />
   );

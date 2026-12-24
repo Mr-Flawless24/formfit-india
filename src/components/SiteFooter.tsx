@@ -41,88 +41,123 @@ export function SiteFooter() {
             </p>
             <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
-                <Link href="/exams" className="font-semibold text-indigo hover:underline">
+                <Link href="/exams/" className="font-semibold text-indigo hover:underline">
                   All Competitive Exams Directory
                 </Link>
               </li>
               <li>
-                <Link href="/photo-resizer" className="text-inksoft hover:text-indigo">
+                <Link href="/photo-resizer/" className="text-inksoft hover:text-indigo">
                   Passport &amp; Exam Photo Resizer
                 </Link>
               </li>
               <li>
-                <Link href="/sheet-workspace" className="text-inksoft hover:text-indigo">
+                <Link href="/sheet-workspace/" className="text-inksoft hover:text-indigo">
                   16:9 Photo + Signature Workspace
                 </Link>
               </li>
               <li>
-                <Link href="/signature-resizer" className="text-inksoft hover:text-indigo">
+                <Link href="/signature-resizer/" className="text-inksoft hover:text-indigo">
                   Signature, Thumb &amp; Declaration
                 </Link>
               </li>
               <li>
-                <Link href="/compress-image" className="text-inksoft hover:text-indigo">
+                <Link href="/compress-image/" className="text-inksoft hover:text-indigo">
                   Compress Image to Exact KB
                 </Link>
               </li>
               <li>
-                <Link href="/image-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                <Link href="/image-resizer-in-kb/" className="text-inksoft hover:text-indigo">
                   Image Resizer in KB (10–200 KB)
                 </Link>
               </li>
               <li>
-                <Link href="/reduce-image-size-in-kb" className="text-inksoft hover:text-indigo">
+                <Link href="/reduce-image-size-in-kb/" className="text-inksoft hover:text-indigo">
                   Reduce Image Size in KB
                 </Link>
               </li>
               <li>
-                <Link href="/resize-image-to-20kb" className="text-inksoft hover:text-indigo">
-                  Resize Image to 20 KB / 50 KB / 100 KB
+                <Link href="/resize-image-to-20kb/" className="text-inksoft hover:text-indigo">
+                  Resize Image to 20 KB
                 </Link>
               </li>
               <li>
-                <Link href="/bulk-image-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                <Link href="/resize-image-to-50kb/" className="text-inksoft hover:text-indigo">
+                  Resize Image to 50 KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/resize-image-to-100kb/" className="text-inksoft hover:text-indigo">
+                  Resize Image to 100 KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/resize-image-to-200kb/" className="text-inksoft hover:text-indigo">
+                  Resize Image to 200 KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/bulk-image-resizer-in-kb/" className="text-inksoft hover:text-indigo">
                   Bulk Image Resizer in KB
                 </Link>
               </li>
               <li>
-                <Link href="/mb-to-kb-image-converter" className="text-inksoft hover:text-indigo">
+                <Link href="/mb-to-kb-image-converter/" className="text-inksoft hover:text-indigo">
                   MB to KB Image Converter
                 </Link>
               </li>
               <li>
-                <Link href="/jpg-png-webp-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                <Link href="/jpg-png-webp-resizer-in-kb/" className="text-inksoft hover:text-indigo">
                   JPG, PNG &amp; WebP Resizer in KB
                 </Link>
               </li>
               <li>
-                <Link href="/pan-card-passport-photo-resizer-in-kb" className="text-inksoft hover:text-indigo">
+                <Link href="/pan-card-passport-photo-resizer-in-kb/" className="text-inksoft hover:text-indigo">
                   PAN Card &amp; Passport Photo in KB
                 </Link>
               </li>
               <li>
-                <Link href="/ssc-photo-signature-resizer" className="text-inksoft hover:text-indigo">
-                  SSC CGL / CHSL &amp; UPSC
+                <Link href="/ssc-photo-signature-resizer/" className="text-inksoft hover:text-indigo">
+                  SSC CGL / CHSL Photo &amp; Signature
                 </Link>
               </li>
               <li>
-                <Link href="/banking-ibps-sbi-photo-resizer" className="text-inksoft hover:text-indigo">
+                <Link href="/upsc-photo-signature-resizer/" className="text-inksoft hover:text-indigo">
+                  UPSC OTR Photo &amp; Signature
+                </Link>
+              </li>
+              <li>
+                <Link href="/nta-neet-jee-photo-resizer/" className="text-inksoft hover:text-indigo">
+                  NTA NEET / JEE Photo &amp; Signature
+                </Link>
+              </li>
+              <li>
+                <Link href="/banking-ibps-sbi-photo-resizer/" className="text-inksoft hover:text-indigo">
                   Banking (IBPS / SBI 4-in-1)
                 </Link>
               </li>
               <li>
-                <Link href="/hsc-ssc-board-exam-photo-resizer" className="text-inksoft hover:text-indigo">
+                <Link href="/ibps-gate-photo-resizer/" className="text-inksoft hover:text-indigo">
+                  IBPS &amp; GATE Photo Resizer
+                </Link>
+              </li>
+              <li>
+                <Link href="/hsc-ssc-board-exam-photo-resizer/" className="text-inksoft hover:text-indigo">
                   HSC / SSC Board &amp; CET
                 </Link>
               </li>
               <li>
-                <Link href="/rrb-railway-defence-photo-resizer" className="text-inksoft hover:text-indigo">
+                <Link href="/rrb-railway-defence-photo-resizer/" className="text-inksoft hover:text-indigo">
                   RRB Railway &amp; Defence
                 </Link>
               </li>
               <li>
-                <Link href="/us-visa-passport-photo-resizer" className="text-inksoft hover:text-indigo">
-                  US &amp; UK / Schengen Visas
+                <Link href="/us-visa-passport-photo-resizer/" className="text-inksoft hover:text-indigo">
+                  US Visa DS-160 (600×600)
+                </Link>
+              </li>
+              <li>
+                <Link href="/uk-schengen-visa-photo-resizer/" className="text-inksoft hover:text-indigo">
+                  UK &amp; Schengen Visa (35×45 mm)
                 </Link>
               </li>
             </ul>
@@ -135,7 +170,15 @@ export function SiteFooter() {
             <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
                 <Link
-                  href="/guides/passport-photo-requirements"
+                  href="/guides/"
+                  className="font-semibold text-indigo hover:underline"
+                >
+                  All Preparation Guides
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/guides/passport-photo-requirements/"
                   className="text-inksoft hover:text-indigo"
                 >
                   Passport Photo Requirements
@@ -143,7 +186,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/guides/signature-scan-guide"
+                  href="/guides/signature-scan-guide/"
                   className="text-inksoft hover:text-indigo"
                 >
                   Clean Signature Scan Guide
@@ -151,7 +194,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href="/guides/compress-without-blur"
+                  href="/guides/compress-without-blur/"
                   className="text-inksoft hover:text-indigo"
                 >
                   Compress to 20–50 KB Without Blur
@@ -166,22 +209,22 @@ export function SiteFooter() {
             </p>
             <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
-                <Link href="/about" className="text-inksoft hover:text-indigo">
+                <Link href="/about/" className="text-inksoft hover:text-indigo">
                   About FormFit India
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="text-inksoft hover:text-indigo">
+                <Link href="/privacy/" className="text-inksoft hover:text-indigo">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="text-inksoft hover:text-indigo">
+                <Link href="/terms/" className="text-inksoft hover:text-indigo">
                   Terms of Use
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="text-inksoft hover:text-indigo">
+                <Link href="/contact/" className="text-inksoft hover:text-indigo">
                   Contact
                 </Link>
               </li>

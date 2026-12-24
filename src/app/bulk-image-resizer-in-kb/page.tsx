@@ -10,14 +10,21 @@ import { SITE_URL } from "@/lib/site-url";
 export const metadata = pageMetadata(
   "Bulk Image Compressor in KB",
   "Compress multiple images with a shared KB limit in your browser. Review each file and download the results. No account or server upload required.",
-  "/bulk-image-resizer-in-kb/",
-  [
-    "bulk image resizer in kb",
-    "multiple image compressor in kb",
-    "batch resize images in kb",
-    "compress multiple photos to 50kb",
-  ]
+  "/bulk-image-resizer-in-kb/"
 );
+
+const faqs = [
+  {
+    question: "Are my batch-compressed photos uploaded anywhere?",
+    answer:
+      "No. Every image in the queue is decoded, resized, and compressed locally in browser memory, so personal documents and ID scans stay on your device.",
+  },
+  {
+    question: "What if one photo looks too blurry at a strict shared KB ceiling?",
+    answer:
+      "Review each file's reported KB and dimensions after processing. For high-detail scans or certificates, raise Max KB or open the single-image compressor to tune pixels separately.",
+  },
+];
 
 export default function BulkImageResizerInKbPage() {
   return (
@@ -31,9 +38,21 @@ export default function BulkImageResizerInKbPage() {
           applicationCategory: "UtilityApplication",
           operatingSystem: "Any",
           isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
         }}
       />
-      <SiteHeader activePath="/compress-image" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqs.map((f) => ({
+            "@type": "Question",
+            name: f.question,
+            acceptedAnswer: { "@type": "Answer", text: f.answer },
+          })),
+        }}
+      />
+      <SiteHeader activePath="/compress-image/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="Bulk Image Compressor in KB" path="/bulk-image-resizer-in-kb/" />
         <div className="mb-6">
@@ -52,11 +71,19 @@ export default function BulkImageResizerInKbPage() {
 
         <BulkBatchCompressor />
 
-        <section className="mt-10 rounded-2xl border border-line bg-surface p-6 shadow-card">
-          <h2 className="text-lg font-bold text-ink">
-            Need Combined Photo + Signature or Custom Single-Image Crop?
-          </h2>
-          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        <section className="mt-10 space-y-6 rounded-2xl border border-line bg-surface p-6 shadow-card">
+          <div>
+            <h2 className="text-lg font-bold text-ink">
+              How Batch KB Compression Works
+            </h2>
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-inksoft sm:text-sm">
+              <li>Drop or choose multiple JPG, PNG, or WebP files from your device.</li>
+              <li>Pick one shared Max KB limit and output format for the whole batch.</li>
+              <li>Check each file&rsquo;s verified byte size and download individually or all together.</li>
+            </ol>
+          </div>
+
+          <div className="flex flex-wrap gap-2 text-xs">
             <Link href="/sheet-workspace/" className="rounded-lg border border-indigo/30 bg-indigo-soft px-3 py-1.5 font-semibold text-indigo-deep">
               16:9 / 9:16 Combined Photo + Signature Sheet →
             </Link>
@@ -66,6 +93,18 @@ export default function BulkImageResizerInKbPage() {
             <Link href="/mb-to-kb-image-converter/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo">
               MB to KB Image Converter →
             </Link>
+            <Link href="/guides/compress-without-blur/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo">
+              Compress Without Blur Guide →
+            </Link>
+          </div>
+
+          <div className="divide-y divide-line pt-2">
+            {faqs.map((f) => (
+              <div key={f.question} className="py-3">
+                <h3 className="text-sm font-bold text-ink">{f.question}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-inksoft">{f.answer}</p>
+              </div>
+            ))}
           </div>
         </section>
       </main>

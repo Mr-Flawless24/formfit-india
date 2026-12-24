@@ -1,20 +1,39 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "Passport Photo Framing Guide",
-  "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.", "/guides/passport-photo-requirements");
+  "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.",
+  "/guides/passport-photo-requirements/"
+);
 
 export default function PassportPhotoGuidePage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader activePath="/guides" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "TechArticle",
+          headline: "Passport & Exam Photo Framing Requirements",
+          description:
+            "Illustrated guide to passport and Indian exam photo framing, EXIF orientation, plain backgrounds, and aspect-safe cropping.",
+          url: `${SITE_URL}/guides/passport-photo-requirements/`,
+          mainEntityOfPage: `${SITE_URL}/guides/passport-photo-requirements/`,
+          image: `${SITE_URL}/og-image.png`,
+          inLanguage: "en-IN",
+          author: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
+          publisher: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
+        }}
+      />
+      <SiteHeader activePath="/guides/" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="Passport Photo Framing Guide" path="/guides/passport-photo-requirements/" />
-        <Link href="/guides" className="text-xs font-semibold text-indigo hover:underline">
+        <Link href="/guides/" className="text-xs font-semibold text-indigo hover:underline">
           ← All Guides
         </Link>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
@@ -105,12 +124,26 @@ export default function PassportPhotoGuidePage() {
           <p className="text-sm font-bold text-indigo-deep">
             Ready to frame your photo?
           </p>
-          <Link
-            href="/photo-resizer"
-            className="mt-3 inline-block rounded-xl bg-indigo px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
-          >
-            Open Photo Resizer →
-          </Link>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/photo-resizer/"
+              className="inline-block rounded-xl bg-indigo px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
+            >
+              Open Photo Resizer →
+            </Link>
+            <Link
+              href="/ssc-photo-signature-resizer/"
+              className="inline-block rounded-xl border border-indigo/30 bg-surface px-4 py-2 text-xs font-semibold text-indigo-deep hover:border-indigo"
+            >
+              SSC Preset →
+            </Link>
+            <Link
+              href="/us-visa-passport-photo-resizer/"
+              className="inline-block rounded-xl border border-indigo/30 bg-surface px-4 py-2 text-xs font-semibold text-indigo-deep hover:border-indigo"
+            >
+              US Visa 600×600 →
+            </Link>
+          </div>
         </div>
       </main>
       <SiteFooter />

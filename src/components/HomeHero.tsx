@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function HomeHero() {
   return (
     <section className="home-hero" aria-labelledby="home-heading">
@@ -5,7 +7,7 @@ export function HomeHero() {
         <p className="eyebrow"><span className="status-dot" /> IMAGE RESIZER IN KB • EXAMS &amp; VISAS</p>
         <h1 id="home-heading">Resize Photos, Signatures.<br /><span>Exact Image Resizer in KB.</span></h1>
         <p className="hero-description">FormFit India (Form Fit) helps you resize photos and signatures for online applications. Set dimensions, choose a KB limit, and inspect the result before downloading. No account or watermark.</p>
-        <div className="hero-actions"><a className="primary-action" href="#workspace">Open the workspace <span aria-hidden="true">↗</span></a><a className="secondary-action" href="/exams">Explore exam presets <span aria-hidden="true">→</span></a></div>
+        <div className="hero-actions"><a className="primary-action" href="#workspace">Open the workspace <span aria-hidden="true">↗</span></a><Link className="secondary-action" href="/exams/">Explore exam presets <span aria-hidden="true">→</span></Link></div>
         <div className="hero-promises"><span>✓ No sign-up</span><span>✓ No watermark</span><span>✓ Local image processing</span></div>
       </div>
       <div className="hero-art" aria-label="Illustration of a photo prepared to 200 by 230 pixels">

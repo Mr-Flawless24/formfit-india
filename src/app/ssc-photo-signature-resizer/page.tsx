@@ -1,5 +1,7 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -7,13 +9,26 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "SSC Photo & Signature Resizer",
-  "Prepare SSC application images with custom dimensions and KB limits. Check your current notice and any live-photo requirement before submitting.", "/ssc-photo-signature-resizer/");
+  "Resize SSC CGL, CHSL, MTS, GD, and CPO photos (200×230 px, 20–50 KB) and signatures (140×60 px, 10–20 KB) privately in your browser.",
+  "/ssc-photo-signature-resizer/"
+);
 
 export default function SscResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/photo-resizer" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit SSC Photo & Signature Resizer",
+          url: `${SITE_URL}/ssc-photo-signature-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/photo-resizer/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="SSC Photo & Signature Resizer" path="/ssc-photo-signature-resizer/" />
         <div className="mb-6">

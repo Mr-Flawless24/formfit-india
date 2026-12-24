@@ -1,20 +1,39 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "Compress Images Without Excessive Blur",
-  "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.", "/guides/compress-without-blur");
+  "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.",
+  "/guides/compress-without-blur/"
+);
 
 export default function CompressWithoutBlurPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader activePath="/guides" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "TechArticle",
+          headline: "Hit 20–50 KB Without Blurry Text or Faces",
+          description:
+            "How binary-search JPEG and WebP compression meets strict KB ceilings while keeping faces and text legible.",
+          url: `${SITE_URL}/guides/compress-without-blur/`,
+          mainEntityOfPage: `${SITE_URL}/guides/compress-without-blur/`,
+          image: `${SITE_URL}/og-image.png`,
+          inLanguage: "en-IN",
+          author: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
+          publisher: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
+        }}
+      />
+      <SiteHeader activePath="/guides/" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="Compress Images Without Excessive Blur" path="/guides/compress-without-blur/" />
-        <Link href="/guides" className="text-xs font-semibold text-indigo hover:underline">
+        <Link href="/guides/" className="text-xs font-semibold text-indigo hover:underline">
           ← All Guides
         </Link>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
@@ -100,12 +119,26 @@ export default function CompressWithoutBlurPage() {
           <p className="text-sm font-bold text-indigo-deep">
             Compress a document or image now
           </p>
-          <Link
-            href="/compress-image"
-            className="mt-3 inline-block rounded-xl bg-indigo px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
-          >
-            Open Compress Image →
-          </Link>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/compress-image/"
+              className="inline-block rounded-xl bg-indigo px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-deep"
+            >
+              Open Compress Image →
+            </Link>
+            <Link
+              href="/resize-image-to-50kb/"
+              className="inline-block rounded-xl border border-indigo/30 bg-surface px-4 py-2 text-xs font-semibold text-indigo-deep hover:border-indigo"
+            >
+              Resize to 50 KB →
+            </Link>
+            <Link
+              href="/mb-to-kb-image-converter/"
+              className="inline-block rounded-xl border border-indigo/30 bg-surface px-4 py-2 text-xs font-semibold text-indigo-deep hover:border-indigo"
+            >
+              MB to KB Converter →
+            </Link>
+          </div>
         </div>
       </main>
       <SiteFooter />

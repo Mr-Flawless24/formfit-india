@@ -1,18 +1,33 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "US Visa Photo Resizer - 600 x 600",
-  "Crop a digital photo to 600 x 600 pixels and set a JPEG size limit. Check the current US visa or passport instructions before submitting the image.", "/us-visa-passport-photo-resizer/");
+  "Crop a digital photo to 600×600 px (2×2 inch) JPEG under 240 KB for US DS-160, visa, or passport applications privately in your browser.",
+  "/us-visa-passport-photo-resizer/"
+);
 
 export default function UsVisaPhotoPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/photo-resizer" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit US Visa & Passport Photo Resizer",
+          url: `${SITE_URL}/us-visa-passport-photo-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/photo-resizer/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="US Visa Photo Resizer - 600 x 600" path="/us-visa-passport-photo-resizer/" />
         <div className="mb-6">

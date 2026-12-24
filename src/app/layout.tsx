@@ -38,8 +38,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
-    alternateLocale: ["en_IN", "en_GB"],
+    locale: "en_IN",
+    alternateLocale: ["en_US", "en_GB"],
     siteName: "FormFit India",
     images: [
       {
@@ -65,7 +65,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en-IN">
       <body className="min-h-screen bg-canvas text-ink antialiased">
         <AgentBridgeProvider>
           {children}

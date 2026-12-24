@@ -1,18 +1,34 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "IBPS & SBI Image Preparation Tools",
-  "Use ibps & sbi image preparation tools with custom dimensions and file-size limits. Preview your image before downloading. Check your application rules.", "/banking-ibps-sbi-photo-resizer/");
+  "Resize IBPS and SBI photos (200×230 px, 20–50 KB), signatures, left thumb impressions, and handwritten declarations privately in your browser.",
+  "/banking-ibps-sbi-photo-resizer/"
+);
 
 export default function BankingExamsResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/exams" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit IBPS & SBI 4-in-1 Image Resizer",
+          url: `${SITE_URL}/banking-ibps-sbi-photo-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/exams/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="IBPS & SBI Image Preparation Tools" path="/banking-ibps-sbi-photo-resizer/" />
         <div className="mb-6">
@@ -77,6 +93,17 @@ export default function BankingExamsResizerPage() {
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs">
+            <Link href="/ibps-gate-photo-resizer/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              IBPS &amp; GATE Tool →
+            </Link>
+            <Link href="/signature-resizer/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Signature Cleanup Tool →
+            </Link>
+            <Link href="/guides/signature-scan-guide/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Signature Scan Guide →
+            </Link>
           </div>
         </section>
       </main>

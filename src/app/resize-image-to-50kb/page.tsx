@@ -33,6 +33,11 @@ export default function ResizeImageTo50KbPage() {
           answer:
             "Enter Min KB = 20 and Max KB = 50 in the settings card. FormFit searches the highest JPEG quality that satisfies ≤ 50 KB while staying above 20 KB.",
         },
+        {
+          question: "Which exams and ID portals commonly ask for 50 KB or less?",
+          answer:
+            "SSC CGL/CHSL, IBPS/SBI banking photos, Railway RRB, and PAN card photographs frequently use a 20–50 KB or ≤ 50 KB JPEG ceiling. Confirm the exact pixel dimensions in your active form notice.",
+        },
       ]}
     />
   );

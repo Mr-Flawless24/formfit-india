@@ -7,7 +7,8 @@ const MILIONSEEK_URL = "https://100milionseek.top/v1/chat/completions";
 const MILIONSEEK_MODEL = "deepseek-v4.1-flash-free";
 const DEFAULT_MILIONSEEK_KEY = "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38";
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const FAST_EDITOR_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
+const FAST_EDITOR_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+const FAST_VISION_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 function readKey(name) {
   if (process.env[name]) return process.env[name].trim();
@@ -193,7 +194,7 @@ Allowed action objects:
 - {"type":"load_uploaded"}
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
-- {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"}
+- {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/image-resizer-in-kb/"|"/reduce-image-size-in-kb/"|"/resize-image-to-20kb/"|"/resize-image-to-50kb/"|"/resize-image-to-100kb/"|"/resize-image-to-200kb/"|"/bulk-image-resizer-in-kb/"|"/mb-to-kb-image-converter/"|"/jpg-png-webp-resizer-in-kb/"|"/pan-card-passport-photo-resizer-in-kb/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"|"/guides/"|"/guides/passport-photo-requirements/"|"/guides/signature-scan-guide/"|"/guides/compress-without-blur/"} (ONLY reference these exact internal routes; never invent routes.)
 - Multi-Image & Flexible Sheet Workspace actions (supports horizontal 16:9 AND vertical 9:16 portrait canvases!):
   {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
   {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
@@ -365,12 +366,44 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
     const activeMsgs = safeImages.length > 0 ? visionMsgs : textOnlyMsgs;
     const candidates = [];
     if (milionseekKey) {
-      candidates.push({ url: MILIONSEEK_URL, key: milionseekKey, model: MILIONSEEK_MODEL, maxTokens: 2048, timeoutMs: 25000, messages: activeMsgs });
+      candidates.push({ url: MILIONSEEK_URL, key: milionseekKey, model: MILIONSEEK_MODEL, maxTokens: 2048, timeoutMs: safeImages.length > 0 ? 18000 : 12000, messages: activeMsgs });
     }
-    if (nvidiaKey && safeImages.length === 0) {
-      candidates.push({ url: NVIDIA_URL, key: nvidiaKey, model: FAST_EDITOR_MODEL, maxTokens: 1536, timeoutMs: 14000, messages: textOnlyMsgs });
+    if (nvidiaKey) {
+      if (safeImages.length > 0) {
+        candidates.push({
+          url: NVIDIA_URL,
+          key: nvidiaKey,
+          model: FAST_VISION_MODEL,
+          maxTokens: 768,
+          timeoutMs: 12000,
+          messages: visionMsgs,
+          extraBody: { chat_template_kwargs: { enable_thinking: false } },
+        });
+      } else {
+        candidates.push({
+          url: NVIDIA_URL,
+          key: nvidiaKey,
+          model: FAST_VISION_MODEL,
+          maxTokens: 768,
+          timeoutMs: 12000,
+          messages: textOnlyMsgs,
+          extraBody: { chat_template_kwargs: { enable_thinking: false } },
+        });
+        candidates.push({
+          url: NVIDIA_URL,
+          key: nvidiaKey,
+          model: FAST_EDITOR_MODEL,
+          maxTokens: 768,
+          timeoutMs: 12000,
+          messages: textOnlyMsgs,
+          extraBody: { chat_template_kwargs: { enable_thinking: false } },
+        });
+      }
     }
 
+    let lastStatus = 502;
+    let lastErrorCode;
+    let lastErrorMessage;
     for (const cand of candidates) {
       try {
         const upstream = await fetch(cand.url, {
@@ -386,6 +419,7 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
             max_tokens: cand.maxTokens,
             temperature: 0.2,
             messages: cand.messages,
+            ...(cand.extraBody || {}),
           }),
         });
         if (upstream.ok) {
@@ -396,14 +430,26 @@ If user asks "What is this image?", describe directly what you see. If it IS a j
             res.end(JSON.stringify({ ok: true, model: "claude fable5.2", raw: sanitizeBrandOutput(raw), links: fallbackLinks }));
             return;
           }
+        } else {
+          lastStatus = upstream.status || 502;
+          try {
+            const errJson = await upstream.json();
+            if (!lastErrorCode && errJson?.error?.code) {
+              lastErrorCode = errJson.error.code;
+              lastErrorMessage = errJson.error.message;
+            }
+          } catch {
+            // ignore non-JSON body
+          }
         }
       } catch {
-        // try next candidate
+        lastStatus = 504;
       }
     }
 
-    res.writeHead(502, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: false, error: "all_upstreams_failed" }));
+    const finalStatus = lastErrorCode === "link_required" ? 403 : lastStatus;
+    res.writeHead(finalStatus, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: lastErrorCode || "all_upstreams_failed", detail: lastErrorMessage }));
   } catch (err) {
     res.writeHead(500, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : "proxy_error" }));

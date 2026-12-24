@@ -68,9 +68,9 @@ export default function PanPassportPhotoInKbPage() {
             Exact Dimensions (Pixels &amp; CM) and KB Specs for Indian Forms
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-            <Link href="/pan-card-passport-photo-resizer-in-kb/" className="rounded-xl border border-line bg-canvas p-3.5">
-              <p className="font-bold text-ink">PAN Card (NSDL / UTIITSL)</p>
-              <p className="mt-1 text-inksoft">Photo: 213×213 px (3.5×2.5 cm), ≤ 50 KB JPEG</p>
+            <Link href="/photo-resizer/" className="rounded-xl border border-line bg-canvas p-3.5 hover:border-indigo">
+              <p className="font-bold text-ink">PAN Card &amp; Passport Photo</p>
+              <p className="mt-1 text-inksoft">213×213 px (3.5×2.5 cm), ≤ 50 KB JPEG or 300×300 px square</p>
             </Link>
             <Link href="/ssc-photo-signature-resizer/" className="rounded-xl border border-line bg-canvas p-3.5 hover:border-indigo">
               <p className="font-bold text-ink">SSC Photo &amp; Signature</p>

@@ -30,6 +30,11 @@ export default function ResizeImageTo200KbPage() {
           answer:
             "Click the 150 KB Quick Max chip (or type 150 in Max KB) and download immediately—zero re-uploads required.",
         },
+        {
+          question: "Which uploads typically allow up to 200 KB?",
+          answer:
+            "NTA NEET/JEE postcard and passport photos (10–200 KB), GATE/JAM portraits (10–200 KB), and full-page certificates or ID scans commonly use a 200 KB ceiling. Verify your active notice before uploading.",
+        },
       ]}
     />
   );

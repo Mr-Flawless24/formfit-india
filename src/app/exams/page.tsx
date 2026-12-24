@@ -1,12 +1,16 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "Exam Photo & Signature Preset Directory",
-  "Find photo and signature presets for Indian exams. Choose your application, then check the current official notice before resizing and downloading.", "/exams/");
+  "Browse photo and signature presets for SSC, UPSC, IBPS, SBI, GATE, NEET, JEE, RRB, and global visa portals. Resize locally with zero uploads.",
+  "/exams/"
+);
 
 const GROUPS = [
   {
@@ -82,9 +86,27 @@ const GROUPS = [
 ];
 
 export default function AllExamsDirectoryPage() {
+  const flatItems = GROUPS.flatMap((g) => g.items);
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader activePath="/exams" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "Exam Photo & Signature Preset Directory",
+          url: `${SITE_URL}/exams/`,
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: flatItems.map((item, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: item.title,
+              url: `${SITE_URL}${item.href}`,
+            })),
+          },
+        }}
+      />
+      <SiteHeader activePath="/exams/" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="Exam Photo & Signature Preset Directory" path="/exams/" />
         <h1 className="text-3xl font-bold tracking-tight text-ink">

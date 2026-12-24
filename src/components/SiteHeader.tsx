@@ -6,13 +6,18 @@ import { useAgentBridge } from "./ai/AgentBridgeContext";
 import { BrandLogo } from "./BrandLogo";
 
 const NAV_LINKS = [
-  { href: "/photo-resizer", label: "Photo Resizer", mobileLabel: "Photo" },
-  { href: "/signature-resizer", label: "Signature Resizer", mobileLabel: "Signature" },
-  { href: "/compress-image", label: "Compress KB", mobileLabel: "Compress KB" },
-  { href: "/sheet-workspace", label: "16:9 Sheet", mobileLabel: "16:9 Sheet" },
-  { href: "/exams", label: "All Exams", mobileLabel: "Exams" },
-  { href: "/guides", label: "Guides", mobileLabel: "Guides" },
+  { href: "/photo-resizer/", label: "Photo Resizer", mobileLabel: "Photo" },
+  { href: "/signature-resizer/", label: "Signature Resizer", mobileLabel: "Signature" },
+  { href: "/compress-image/", label: "Compress KB", mobileLabel: "Compress KB" },
+  { href: "/sheet-workspace/", label: "16:9 Sheet", mobileLabel: "16:9 Sheet" },
+  { href: "/exams/", label: "All Exams", mobileLabel: "Exams" },
+  { href: "/guides/", label: "Guides", mobileLabel: "Guides" },
 ];
+
+function normalizeNavPath(p?: string): string {
+  if (!p) return "";
+  return p === "/" ? "/" : `${p.replace(/\/+$/, "")}/`;
+}
 
 export function SiteHeader({ activePath }: { activePath?: string }) {
   const { setOpen, setActiveTab } = useAgentBridge();
@@ -47,7 +52,7 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
             className="flex items-center gap-1 rounded-xl border border-line/90 bg-surface p-1 shadow-sm"
           >
             {NAV_LINKS.map((item) => {
-              const active = activePath === item.href;
+              const active = normalizeNavPath(activePath) === item.href;
               return (
                 <Link
                   key={item.href}

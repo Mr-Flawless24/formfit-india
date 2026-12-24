@@ -1,19 +1,34 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-
 export const metadata = pageMetadata(
   "Photo Resizer in Pixels & CM",
-  "Resize photos in pixels or cm, adjust the crop, and choose a file-size limit. Preview and download locally in your browser, without a watermark.", "/photo-resizer");
+  "Resize photos in pixels or cm, adjust the crop, and choose a file-size limit. Preview and download locally in your browser, without a watermark.",
+  "/photo-resizer/"
+);
 
 export default function PhotoResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/photo-resizer" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit Photo Resizer in Pixels & CM",
+          url: `${SITE_URL}/photo-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/photo-resizer/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="Photo Resizer in Pixels & CM" path="/photo-resizer/" />
         <div className="mb-6">
@@ -74,6 +89,20 @@ export default function PhotoResizerPage() {
             Check your current application notice before choosing a preset. File size,
             photo framing, and live-capture requirements can differ between portals.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            <Link href="/signature-resizer/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Signature Resizer →
+            </Link>
+            <Link href="/pan-card-passport-photo-resizer-in-kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              PAN Card Photo →
+            </Link>
+            <Link href="/guides/passport-photo-requirements/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Passport Photo Guide →
+            </Link>
+            <Link href="/exams/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              All Exam Presets →
+            </Link>
+          </div>
         </section>
       </main>
       <SiteFooter />

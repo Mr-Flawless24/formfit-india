@@ -113,6 +113,9 @@ export function SeoToolPage({
           </div>
 
           <div className="flex flex-wrap gap-2 text-xs">
+            <Link href="/image-resizer-in-kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Image Resizer in KB
+            </Link>
             <Link href="/reduce-image-size-in-kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
               Reduce Image Size in KB
             </Link>
@@ -131,8 +134,14 @@ export function SeoToolPage({
             <Link href="/mb-to-kb-image-converter/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
               MB to KB Converter
             </Link>
+            <Link href="/jpg-png-webp-resizer-in-kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              JPG, PNG &amp; WebP in KB
+            </Link>
             <Link href="/bulk-image-resizer-in-kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
               Bulk Image Resizer in KB
+            </Link>
+            <Link href="/guides/compress-without-blur/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Compress Without Blur Guide
             </Link>
           </div>
 

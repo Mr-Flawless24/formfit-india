@@ -90,7 +90,21 @@ function main() {
   const pagePaths = new Set(urls.map((url) => new URL(url).pathname));
   const robots = fs.readFileSync(path.join(OUT_DIR, "robots.txt"), "utf8");
   if (!robots.includes(`Sitemap: ${origin}/sitemap.xml`)) throw new Error("SEO: robots.txt does not declare this site's sitemap");
+  const descriptions = new Set();
   const titles = new Set();
+  const appRoutes = [];
+  function walkAppRoutes(dir, prefix = "") {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) walkAppRoutes(path.join(dir, entry.name), `${prefix}/${entry.name}`);
+      else if (entry.name === "page.tsx") appRoutes.push(prefix ? `${prefix}/` : "/");
+    }
+  }
+  walkAppRoutes(path.join(process.cwd(), "src", "app"));
+  const missingFromSitemap = appRoutes.filter((route) => !pagePaths.has(route));
+  if (missingFromSitemap.length) {
+    throw new Error(`SEO: app routes missing from sitemap.xml: ${missingFromSitemap.join(", ")}`);
+  }
+
   for (const url of urls) {
     const parsedUrl = new URL(url);
     const pathname = parsedUrl.pathname;
@@ -108,23 +122,54 @@ function main() {
     if (titles.has(title)) throw new Error(`SEO: duplicate title on ${pathname}`);
     titles.add(title);
     const description = decodeHtml(requireMatch(/<meta name="description" content="([^"]+)"/, "description"));
-    if (description.length > 155) throw new Error(`SEO: description exceeds our 155-character editorial budget on ${pathname}: ${description.length}`);
+    if (description.length < 70 || description.length > 155) throw new Error(`SEO: description out of 70-155 char budget on ${pathname}: ${description.length}`);
+    if (descriptions.has(description)) throw new Error(`SEO: duplicate description on ${pathname}`);
+    descriptions.add(description);
     if (/<meta\s+name="(?:robots|googlebot)"\s+content="[^"]*\bnoindex\b/i.test(html)) throw new Error(`SEO: noindexed page in sitemap: ${pathname}`);
     const socialUrl = requireMatch(/<meta property="og:url" content="([^"]+)"/, "Open Graph URL");
     if (socialUrl !== url) throw new Error(`SEO: incorrect social URL on ${pathname}`);
+    const ogImage = requireMatch(/<meta property="og:image" content="([^"]+)"/, "Open Graph image");
+    if (!ogImage.startsWith(`${origin}/`)) throw new Error(`SEO: og:image is not absolute on ${origin}: ${ogImage}`);
+    const ogLocale = requireMatch(/<meta property="og:locale" content="([^"]+)"/, "Open Graph locale");
+    if (ogLocale !== "en_IN") throw new Error(`SEO: unexpected og:locale on ${pathname}: ${ogLocale}`);
     if ((html.match(/<h1(?:\s|>)/g) || []).length !== 1) throw new Error(`SEO: expected one H1 on ${pathname}`);
+    if (/You\?re|\uFFFD/.test(html)) throw new Error(`SEO: encoding typo/replacement character detected on ${pathname}`);
+    const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+    const visibleText = (mainMatch ? mainMatch[1] : "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const wordCount = visibleText ? visibleText.split(" ").length : 0;
+    if (wordCount < 60) throw new Error(`SEO: thin visible content (${wordCount} words) on ${pathname}`);
     for (const match of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(match[1]);
     const links = new Set();
     for (const match of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
-      const destination = new URL(decodeHtml(match[1]), url);
+      const rawHref = decodeHtml(match[1]);
+      if (rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) continue;
+      const destination = new URL(rawHref, url);
       if (destination.origin !== origin) continue;
       const target = decodeURIComponent(destination.pathname);
+      if (!path.extname(target)) {
+        if (!target.endsWith("/")) {
+          throw new Error(`SEO: non-trailing-slash internal link on ${pathname}: ${rawHref}`);
+        }
+        if (destination.search) {
+          throw new Error(`SEO: query-parameter internal link creates duplicate canonical on ${pathname}: ${rawHref}`);
+        }
+      }
       const file = path.resolve(OUT_DIR, `.${target}`, path.extname(target) ? "" : "index.html");
       if (!file.startsWith(`${OUT_DIR}${path.sep}`) || !fs.existsSync(file)) throw new Error(`SEO: broken internal link on ${pathname}: ${target}`);
       const pagePath = target.endsWith("/") ? target : `${target}/`;
       if (pagePaths.has(pagePath)) links.add(pagePath);
     }
     graph.set(pathname, links);
+  }
+  const notFoundHtml = fs.readFileSync(path.join(OUT_DIR, "404.html"), "utf8");
+  if (!/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/i.test(notFoundHtml)) {
+    throw new Error("SEO: out/404.html must include a noindex robots meta tag");
   }
   const depths = new Map([["/", 0]]);
   const queue = ["/"];
@@ -138,7 +183,7 @@ function main() {
   if (!indexHtml.includes('"@type":"WebSite"') || !indexHtml.includes('"alternateName":["Form Fit"')) {
     throw new Error("SEO: homepage site name and brand aliases are missing");
   }
-  console.log(`Verified SEO for ${urls.length} sitemap URLs: unique titles, canonical/OG agreement, descriptions, H1s, and valid JSON-LD.`);
+  console.log(`Verified SEO for ${urls.length} sitemap URLs: unique titles/descriptions, canonical/OG/locale agreement, trailing-slash links, content depth, H1s, 404 noindex, and valid JSON-LD.`);
   console.log(`Verified internal links and crawl reachability: ${depths.size} pages, maximum ${Math.max(...depths.values())} clicks from home. Title/description budgets are editorial checks, not Google ranking thresholds.`);
 }
 

@@ -76,9 +76,9 @@ export async function askFormFitAgent(params: {
     return runLocalAgentFallback(latestUserText, params.context, attachmentList);
   }
 
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 45000);
   try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 55000);
     const serializedAttachments = outboundAttachments.map((a) => ({
       kind: a.kind,
       fileName: a.fileName,
@@ -97,10 +97,18 @@ export async function askFormFitAgent(params: {
       }),
       signal: controller.signal,
     });
-    window.clearTimeout(timer);
 
     if (!resp.ok) {
-      throw new Error(`AI proxy returned HTTP ${resp.status}`);
+      let errCode = `http_${resp.status}`;
+      try {
+        const errBody = (await resp.json()) as { error?: string };
+        if (typeof errBody.error === "string" && errBody.error.trim()) {
+          errCode = errBody.error.trim();
+        }
+      } catch {
+        // ignore non-JSON error body
+      }
+      throw new Error(errCode);
     }
 
     const data = (await resp.json()) as {
@@ -137,11 +145,18 @@ export async function askFormFitAgent(params: {
     }
 
     return runLocalAgentFallback(latestUserText, params.context, attachmentList);
-  } catch {
+  } catch (err) {
+    const code = err instanceof Error ? err.message : "";
     const fallback = runLocalAgentFallback(latestUserText, params.context, attachmentList);
+    const note =
+      code === "link_required"
+        ? "_(Live AI API key needs account verification on its provider dashboard—answered using built-in offline mode.)_"
+        : "_(Live AI endpoint unreachable right now—answered using built-in offline mode.)_";
     return {
       ...fallback,
-      reply: `${fallback.reply}\n\n_(Live AI endpoint unreachable right now—answered using built-in offline mode.)_`,
+      reply: `${fallback.reply}\n\n${note}`,
     };
+  } finally {
+    window.clearTimeout(timer);
   }
 }

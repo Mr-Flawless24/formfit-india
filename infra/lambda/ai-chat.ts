@@ -3,7 +3,8 @@ const MILIONSEEK_MODEL = "deepseek-v4.1-flash-free";
 const DEFAULT_MILIONSEEK_KEY = "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38";
 
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-const FAST_EDITOR_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
+const FAST_EDITOR_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+const FAST_VISION_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 interface SearchHit {
   title: string;
@@ -234,7 +235,7 @@ Allowed action objects:
 - {"type":"load_uploaded"}
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
-- {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"}
+- {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/image-resizer-in-kb/"|"/reduce-image-size-in-kb/"|"/resize-image-to-20kb/"|"/resize-image-to-50kb/"|"/resize-image-to-100kb/"|"/resize-image-to-200kb/"|"/bulk-image-resizer-in-kb/"|"/mb-to-kb-image-converter/"|"/jpg-png-webp-resizer-in-kb/"|"/pan-card-passport-photo-resizer-in-kb/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"|"/guides/"|"/guides/passport-photo-requirements/"|"/guides/signature-scan-guide/"|"/guides/compress-without-blur/"} (ONLY reference these exact internal routes; never invent routes.)
 - Multi-Image & Flexible Sheet Workspace actions (supports BOTH horizontal 16:9 AND vertical 9:16 portrait canvases! Use sheet_add_uploaded when the user attached images in chat):
   {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
   {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
@@ -284,7 +285,8 @@ async function callChatApi(params: {
   messages: Array<{ role: string; content: unknown }>;
   maxTokens: number;
   timeoutMs: number;
-}): Promise<{ ok: boolean; status: number; content: string }> {
+  extraBody?: Record<string, unknown>;
+}): Promise<{ ok: boolean; status: number; content: string; errorCode?: string; errorMessage?: string }> {
   const resp = await fetch(params.url, {
     method: "POST",
     headers: {
@@ -298,11 +300,23 @@ async function callChatApi(params: {
       max_tokens: params.maxTokens,
       temperature: 0.2,
       messages: params.messages,
+      ...(params.extraBody || {}),
     }),
   });
 
   if (!resp.ok) {
-    return { ok: false, status: resp.status, content: "" };
+    let errorCode: string | undefined;
+    let errorMessage: string | undefined;
+    try {
+      const errJson = (await resp.json()) as {
+        error?: { code?: string; message?: string };
+      };
+      errorCode = errJson.error?.code;
+      errorMessage = errJson.error?.message;
+    } catch {
+      // ignore non-JSON error body
+    }
+    return { ok: false, status: resp.status, content: "", errorCode, errorMessage };
   }
 
   const data = (await resp.json()) as {
@@ -509,7 +523,8 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
     ...searchHits.slice(0, 4).map((h) => ({ title: h.title.slice(0, 75), url: h.url })),
   ];
 
-  // Route BOTH Job AI and Editor AI to DeepSeek Vision/Chat first; never send image payloads to text-only fallback
+  // Route to primary provider first, then fast verified NVIDIA fallbacks.
+  // Never send image_url payloads to text-only models.
   const activeMessages = safeImages.length > 0 ? visionMessages : textOnlyMessages;
   const candidates: Array<{
     url: string;
@@ -518,6 +533,7 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
     maxTokens: number;
     timeoutMs: number;
     messages: Array<{ role: string; content: unknown }>;
+    extraBody?: Record<string, unknown>;
   }> = [];
   if (milionseekKey) {
     candidates.push({
@@ -525,22 +541,47 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
       key: milionseekKey,
       model: MILIONSEEK_MODEL,
       maxTokens: 2048,
-      timeoutMs: 25000,
+      timeoutMs: safeImages.length > 0 ? 18000 : 12000,
       messages: activeMessages,
     });
   }
-  if (nvidiaKey && safeImages.length === 0) {
-    candidates.push({
-      url: NVIDIA_URL,
-      key: nvidiaKey,
-      model: FAST_EDITOR_MODEL,
-      maxTokens: 1536,
-      timeoutMs: 14000,
-      messages: textOnlyMessages,
-    });
+  if (nvidiaKey) {
+    if (safeImages.length > 0) {
+      candidates.push({
+        url: NVIDIA_URL,
+        key: nvidiaKey,
+        model: FAST_VISION_MODEL,
+        maxTokens: 768,
+        timeoutMs: 12000,
+        messages: visionMessages,
+        extraBody: { chat_template_kwargs: { enable_thinking: false } },
+      });
+    } else {
+      candidates.push({
+        url: NVIDIA_URL,
+        key: nvidiaKey,
+        model: FAST_VISION_MODEL,
+        maxTokens: 768,
+        timeoutMs: 12000,
+        messages: textOnlyMessages,
+        extraBody: { chat_template_kwargs: { enable_thinking: false } },
+      });
+      candidates.push({
+        url: NVIDIA_URL,
+        key: nvidiaKey,
+        model: FAST_EDITOR_MODEL,
+        maxTokens: 768,
+        timeoutMs: 12000,
+        messages: textOnlyMessages,
+        extraBody: { chat_template_kwargs: { enable_thinking: false } },
+      });
+    }
   }
 
   let lastStatus = 504;
+  let lastErrorCode: string | undefined;
+  let lastErrorMessage: string | undefined;
+  const errors: string[] = [];
   for (const cand of candidates) {
     try {
       const res = await callChatApi({
@@ -550,6 +591,7 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
         messages: cand.messages,
         maxTokens: cand.maxTokens,
         timeoutMs: cand.timeoutMs,
+        extraBody: cand.extraBody,
       });
       if (res.ok && res.content) {
         return {
@@ -563,15 +605,27 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
           }),
         };
       }
+      errors.push(`${res.status}${res.errorCode ? `:${res.errorCode}` : ""}`);
+      if (!lastErrorCode && res.errorCode) {
+        lastErrorCode = res.errorCode;
+        lastErrorMessage = res.errorMessage;
+      }
       lastStatus = res.status || 502;
     } catch {
+      errors.push("timeout");
       lastStatus = 504;
     }
   }
 
+  const finalStatus = lastErrorCode === "link_required" ? 403 : lastStatus;
   return {
-    statusCode: lastStatus,
+    statusCode: finalStatus,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ok: false, error: `upstream_${lastStatus}` }),
+    body: JSON.stringify({
+      ok: false,
+      error: lastErrorCode || `upstream_${finalStatus}`,
+      detail: lastErrorMessage,
+      attempts: errors,
+    }),
   };
 }

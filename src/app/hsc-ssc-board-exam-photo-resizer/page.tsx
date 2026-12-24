@@ -1,18 +1,34 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "Board Exam & CET Photo Resizer",
-  "Prepare a photo for board exam or CET registration. Enter the dimensions and file-size limits from your notice, crop the image, and download.", "/hsc-ssc-board-exam-photo-resizer/");
+  "Resize Class 10 (SSC), Class 12 (HSC), MHT-CET, and state scholarship photos (10–100 KB) and signatures locally in your browser with zero uploads.",
+  "/hsc-ssc-board-exam-photo-resizer/"
+);
 
 export default function HscBoardResizerPage() {
   return (
     <div className="flex min-h-screen flex-col">
-
-      <SiteHeader activePath="/exams" />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "FormFit HSC & SSC Board Exam Photo Resizer",
+          url: `${SITE_URL}/hsc-ssc-board-exam-photo-resizer/`,
+          applicationCategory: "UtilityApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        }}
+      />
+      <SiteHeader activePath="/exams/" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="Board Exam & CET Photo Resizer" path="/hsc-ssc-board-exam-photo-resizer/" />
         <div className="mb-6">
@@ -53,6 +69,17 @@ export default function HscBoardResizerPage() {
                 so your face and signature print cleanly on the admit card.
               </p>
             </div>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs">
+            <Link href="/resize-image-to-50kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Resize to 50 KB →
+            </Link>
+            <Link href="/resize-image-to-100kb/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Resize to 100 KB →
+            </Link>
+            <Link href="/signature-resizer/" className="rounded-lg border border-line bg-canvas px-3 py-1.5 font-semibold text-ink hover:border-indigo hover:text-indigo">
+              Signature Resizer →
+            </Link>
           </div>
         </section>
       </main>
