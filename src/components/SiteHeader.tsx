@@ -21,6 +21,7 @@ function normalizeNavPath(p?: string): string {
 
 export function SiteHeader({ activePath }: { activePath?: string }) {
   const { setOpen, setActiveTab } = useAgentBridge();
+  const normalizedActive = normalizeNavPath(activePath);
 
   const openAssistantTab = (tab: "job" | "editor") => {
     setActiveTab(tab);
@@ -29,6 +30,12 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
 
   return (
     <header className="site-header sticky top-0 z-30 border-b border-line bg-canvas xl:bg-canvas/95 xl:backdrop-blur-sm">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-indigo focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link
           href="/"
@@ -52,11 +59,12 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
             className="flex items-center gap-1 rounded-xl border border-line/90 bg-surface p-1 shadow-sm"
           >
             {NAV_LINKS.map((item) => {
-              const active = normalizeNavPath(activePath) === item.href;
+              const active = normalizedActive === item.href;
               return (
                 <Link
                   key={item.href}
-                  href={item.href} aria-current={active ? "page" : undefined}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo lg:px-3 lg:text-[13px] ${
                     active
                       ? "bg-indigo text-white shadow-sm"
@@ -115,11 +123,12 @@ export function SiteHeader({ activePath }: { activePath?: string }) {
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         {NAV_LINKS.map((item) => {
-          const active = activePath === item.href;
+          const active = normalizedActive === item.href;
           return (
             <Link
               key={item.href}
-              href={item.href} aria-current={active ? "page" : undefined}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-indigo text-white shadow-sm"

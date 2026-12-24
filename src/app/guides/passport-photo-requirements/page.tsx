@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { pageMetadata } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site-url";
+import { faqJsonLd, pageMetadata, techArticleJsonLd } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,33 +8,55 @@ import { SiteHeader } from "@/components/SiteHeader";
 export const metadata = pageMetadata(
   "Passport Photo Framing Guide",
   "Illustrated guide to passport and Indian exam photo framing: head height percentage, plain background, EXIF orientation, and exact pixel dimensions.",
-  "/guides/passport-photo-requirements/"
+  "/guides/passport-photo-requirements/",
+  [
+    "passport photo framing requirements",
+    "exam photo head height percentage",
+    "indian exam photo guidelines",
+    "exif orientation photo upload",
+    "200x230 passport photo guide",
+  ]
 );
+
+const FAQS = [
+  {
+    question: "How much of the frame should my face cover in an Indian exam or passport photo?",
+    answer:
+      "Most Indian exam and passport portals expect your head and upper shoulders to occupy roughly 60–70% of the frame height, with about 10% headroom above your hair and both ears clearly visible.",
+  },
+  {
+    question: "Why does my phone selfie upload sideways on government portals?",
+    answer:
+      "Smartphones often store landscape pixel data plus an EXIF Orientation tag (such as #6) telling galleries to rotate it 90 degrees. Older government upload scripts strip EXIF without rotating pixels. FormFit bakes upright pixels directly.",
+  },
+  {
+    question: "Should I stretch a 9:16 selfie into 200×230 pixels?",
+    answer:
+      "Never. Stretching changes facial proportions and triggers automated biometric rejection. Always use uniform Crop-to-Fill scaling to match the exact aspect ratio naturally.",
+  },
+];
 
 export default function PassportPhotoGuidePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "TechArticle",
+        data={techArticleJsonLd({
           headline: "Passport & Exam Photo Framing Requirements",
           description:
             "Illustrated guide to passport and Indian exam photo framing, EXIF orientation, plain backgrounds, and aspect-safe cropping.",
-          url: `${SITE_URL}/guides/passport-photo-requirements/`,
-          mainEntityOfPage: `${SITE_URL}/guides/passport-photo-requirements/`,
-          image: `${SITE_URL}/og-image.png`,
-          inLanguage: "en-IN",
-          author: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
-          publisher: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
-        }}
+          path: "/guides/passport-photo-requirements/",
+        })}
       />
+      <JsonLd data={faqJsonLd(FAQS)} />
       <SiteHeader activePath="/guides/" />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="Passport Photo Framing Guide" path="/guides/passport-photo-requirements/" />
-        <Link href="/guides/" className="text-xs font-semibold text-indigo hover:underline">
-          ← All Guides
-        </Link>
+        <div className="flex items-center justify-between gap-2 text-xs text-inksoft">
+          <Link href="/guides/" className="font-semibold text-indigo hover:underline">
+            ← All Guides
+          </Link>
+          <time dateTime="2026-12-24">Updated December 2026</time>
+        </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
           Passport &amp; Exam Photo Framing Requirements
         </h1>
@@ -119,6 +140,18 @@ export default function PassportPhotoGuidePage() {
             </p>
           </section>
         </article>
+
+        <section className="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-card">
+          <h2 className="text-base font-bold text-ink">Frequently Asked Questions</h2>
+          <div className="mt-2 divide-y divide-line">
+            {FAQS.map((f) => (
+              <div key={f.question} className="py-3">
+                <h3 className="text-sm font-bold text-ink">{f.question}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-inksoft sm:text-sm">{f.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-8 rounded-2xl bg-indigo-soft p-5">
           <p className="text-sm font-bold text-indigo-deep">

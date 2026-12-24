@@ -24,12 +24,16 @@ export default function PhotoResizerPage() {
           url: `${SITE_URL}/photo-resizer/`,
           applicationCategory: "UtilityApplication",
           operatingSystem: "Any",
+          inLanguage: "en-IN",
           isAccessibleForFree: true,
+          screenshot: `${SITE_URL}/og-image.png`,
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
           offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
         }}
       />
       <SiteHeader activePath="/photo-resizer/" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="Photo Resizer in Pixels & CM" path="/photo-resizer/" />
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">

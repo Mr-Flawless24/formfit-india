@@ -33,31 +33,53 @@ export function SiteFooter() {
               handwritten declaration, and exact-KB resizer for HSC/SSC boards, SSC CGL,
               UPSC, Banking (IBPS/SBI), Railway RRB, NTA NEET/JEE, and Global Visas.
             </p>
+            <nav aria-label="Guides and legal links" className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+                Trust &amp; Legal
+              </p>
+              <ul className="mt-2 space-y-1 text-xs">
+                <li>
+                  <Link href="/about/" className="text-inksoft hover:text-indigo">
+                    About FormFit India
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy/" className="text-inksoft hover:text-indigo">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms/" className="text-inksoft hover:text-indigo">
+                    Terms of Use
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact/" className="text-inksoft hover:text-indigo">
+                    Contact &amp; Spec Corrections
+                  </Link>
+                </li>
+              </ul>
+            </nav>
           </div>
 
-          <div>
+          <nav aria-label="KB and image compression tools">
             <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
-              Tools &amp; Portals
+              KB &amp; Image Tools
             </p>
             <ul className="mt-2.5 space-y-1.5 text-sm">
-              <li>
-                <Link href="/exams/" className="font-semibold text-indigo hover:underline">
-                  All Competitive Exams Directory
-                </Link>
-              </li>
               <li>
                 <Link href="/photo-resizer/" className="text-inksoft hover:text-indigo">
                   Passport &amp; Exam Photo Resizer
                 </Link>
               </li>
               <li>
-                <Link href="/sheet-workspace/" className="text-inksoft hover:text-indigo">
-                  16:9 Photo + Signature Workspace
+                <Link href="/signature-resizer/" className="text-inksoft hover:text-indigo">
+                  Signature, Thumb &amp; Declaration
                 </Link>
               </li>
               <li>
-                <Link href="/signature-resizer/" className="text-inksoft hover:text-indigo">
-                  Signature, Thumb &amp; Declaration
+                <Link href="/sheet-workspace/" className="text-inksoft hover:text-indigo">
+                  16:9 Photo + Signature Workspace
                 </Link>
               </li>
               <li>
@@ -73,6 +95,11 @@ export function SiteFooter() {
               <li>
                 <Link href="/reduce-image-size-in-kb/" className="text-inksoft hover:text-indigo">
                   Reduce Image Size in KB
+                </Link>
+              </li>
+              <li>
+                <Link href="/compress-image-under-20kb-50kb/" className="text-inksoft hover:text-indigo">
+                  Compress Under 20 KB / 50 KB
                 </Link>
               </li>
               <li>
@@ -110,9 +137,17 @@ export function SiteFooter() {
                   JPG, PNG &amp; WebP Resizer in KB
                 </Link>
               </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Indian exam and global visa presets">
+            <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
+              Exam &amp; Visa Presets
+            </p>
+            <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
-                <Link href="/pan-card-passport-photo-resizer-in-kb/" className="text-inksoft hover:text-indigo">
-                  PAN Card &amp; Passport Photo in KB
+                <Link href="/exams/" className="font-semibold text-indigo hover:underline">
+                  All Competitive Exams Directory
                 </Link>
               </li>
               <li>
@@ -151,6 +186,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/pan-card-passport-photo-resizer-in-kb/" className="text-inksoft hover:text-indigo">
+                  PAN Card &amp; Passport Photo in KB
+                </Link>
+              </li>
+              <li>
                 <Link href="/us-visa-passport-photo-resizer/" className="text-inksoft hover:text-indigo">
                   US Visa DS-160 (600×600)
                 </Link>
@@ -161,11 +201,11 @@ export function SiteFooter() {
                 </Link>
               </li>
             </ul>
-          </div>
+          </nav>
 
-          <div>
+          <nav aria-label="Preparation guides">
             <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
-              Guides
+              Preparation Guides
             </p>
             <ul className="mt-2.5 space-y-1.5 text-sm">
               <li>
@@ -181,7 +221,7 @@ export function SiteFooter() {
                   href="/guides/passport-photo-requirements/"
                   className="text-inksoft hover:text-indigo"
                 >
-                  Passport Photo Requirements
+                  Passport Photo Framing Requirements
                 </Link>
               </li>
               <li>
@@ -189,7 +229,7 @@ export function SiteFooter() {
                   href="/guides/signature-scan-guide/"
                   className="text-inksoft hover:text-indigo"
                 >
-                  Clean Signature Scan Guide
+                  Clean Signature Scan &amp; Flatten Guide
                 </Link>
               </li>
               <li>
@@ -201,35 +241,7 @@ export function SiteFooter() {
                 </Link>
               </li>
             </ul>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-inksoft">
-              Trust &amp; Legal
-            </p>
-            <ul className="mt-2.5 space-y-1.5 text-sm">
-              <li>
-                <Link href="/about/" className="text-inksoft hover:text-indigo">
-                  About FormFit India
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy/" className="text-inksoft hover:text-indigo">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms/" className="text-inksoft hover:text-indigo">
-                  Terms of Use
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact/" className="text-inksoft hover:text-indigo">
-                  Contact
-                </Link>
-              </li>
-            </ul>
-          </div>
+          </nav>
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-line pt-6 text-xs text-inksoft sm:flex-row sm:items-center">

@@ -1,23 +1,48 @@
-import type { Metadata } from "next";
-import Script from "next/script";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AgentBridgeProvider } from "@/components/ai/AgentBridgeContext";
 import { AskAiAssistant } from "@/components/ai/AskAiAssistant";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { CloudWatchRum } from "@/components/CloudWatchRum";
-
+import { JsonLd } from "@/components/JsonLd";
+import { organizationJsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
+
 const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined;
+const BING_VERIFICATION = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || undefined;
+const YANDEX_VERIFICATION = process.env.NEXT_PUBLIC_YANDEX_SITE_VERIFICATION || undefined;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#080D15",
+  colorScheme: "dark",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: "FormFit India",
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  category: "Utilities",
+  authors: [{ name: "FormFit India", url: SITE_URL }],
+  creator: "FormFit India",
+  publisher: "FormFit India",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   title: {
     default: "FormFit India - Free Photo & Signature Tools",
     template: "%s | FormFit India",
   },
-  description: "Resize photos and signatures, compress images, and prepare online application uploads with free browser tools from FormFit India.",
+  description:
+    "Resize photos and signatures, compress images to exact KB limits, and prepare Indian exam & visa uploads privately in your browser.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -29,12 +54,14 @@ export const metadata: Metadata = {
   },
   verification: {
     google: GOOGLE_VERIFICATION,
-    other: {
-      "f15ddf13f358ba742e88d1123f9dc032cde3406b": "f15ddf13f358ba742e88d1123f9dc032cde3406b",
-      ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
-        ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
-        : {}),
-    },
+    ...(YANDEX_VERIFICATION ? { yandex: YANDEX_VERIFICATION } : {}),
+    ...(BING_VERIFICATION
+      ? {
+          other: {
+            "msvalidate.01": BING_VERIFICATION,
+          },
+        }
+      : {}),
   },
   openGraph: {
     type: "website",
@@ -67,24 +94,13 @@ export default function RootLayout({
   return (
     <html lang="en-IN">
       <body className="min-h-screen bg-canvas text-ink antialiased">
+        <JsonLd data={organizationJsonLd()} />
         <AgentBridgeProvider>
           {children}
           <AskAiAssistant />
           <ConsentBanner />
           <CloudWatchRum />
         </AgentBridgeProvider>
-        <Script id="hilltopads-zone" strategy="afterInteractive">
-          {`(function(rqsol){
-var d = document,
-    s = d.createElement('script'),
-    l = d.currentScript || d.scripts[d.scripts.length - 1];
-s.settings = rqsol || {};
-s.src = "\\/\\/shameful-farm.com\\/bJXHV-sld.Gwl\\/0\\/YJWncO\\/EeRm\\/9PuUZpULlykdPJTMc\\/2pO\\/TsgI4bMXjCkitBNJzyYe5\\/OWDOg-zWM-wL";
-s.async = true;
-s.referrerPolicy = 'no-referrer-when-downgrade';
-l.parentNode.insertBefore(s, l);
-})({})`}
-        </Script>
       </body>
     </html>
   );

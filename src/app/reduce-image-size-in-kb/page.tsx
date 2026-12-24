@@ -3,19 +3,14 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata(
   "Reduce Image Size in KB",
-  "Make a large image smaller by adjusting pixel dimensions and compression. Set a KB limit and inspect the output before submitting it to a form.",
+  "Reduce photo and document size in KB online without server uploads. Set exact KB limits from 10 KB to 500 KB, inspect 1:1 pixels, and download free.",
   "/reduce-image-size-in-kb/",
   [
     "reduce image size in kb",
-    "image resizer in kb",
-    "resize image in kb",
-    "decrease image size in kb",
-    "image size reducer in kb",
-    "make image smaller in kb",
-    "photo resizer in kb",
-    "image kb converter",
-    "image resizer in kb and pixels",
-    "resize image in kb and cm",
+    "decrease photo size in kb",
+    "compress image in kb online",
+    "shrink jpg size in kb",
+    "image kb reducer free",
   ]
 );
 
@@ -23,23 +18,59 @@ export default function ReduceImageSizeInKbPage() {
   return (
     <SeoToolPage
       routePath="/reduce-image-size-in-kb/"
-      eyebrow="Exact KB Reducer • Pixels & CM @ DPI • Zero Uploads"
-      h1="Reduce Image Size in KB Online Free — Exact KB, Pixels & DPI"
-      intro="Decrease any photo or picture file size from MB to your exact KB limit (10 KB, 20 KB, 30 KB, 40 KB, 50 KB, 100 KB, 150 KB, 200 KB, or custom KB) with a quality preview and no watermarks."
+      eyebrow="Exact KB Reducer • Zero Uploads • No Watermark"
+      h1="Reduce Image Size in KB Online Free — Exact KB Photo Reducer"
+      intro="Shrink large smartphone photos, scans, and ID documents to an exact KB ceiling directly in your browser. Balance pixel dimensions and binary-search JPEG/WebP quality while checking 100% Pixel Inspect before downloading."
       appName="FormFit Reduce Image Size in KB"
       initialMode="compress"
       initialPresetId="compress-under-50kb"
-      relatedHeading="How to Reduce Image Size in KB with Adjustable Quality"
-      faqs={[
+      relatedHeading="How to Reduce an Image Size in KB Without Losing Readability"
+      howToSteps={[
+        "Drop or select your JPG, JPEG, PNG, or WebP photo from your phone or computer — processing runs locally in your browser.",
+        "Enter your target Max KB ceiling (such as 20 KB, 50 KB, 100 KB, or 200 KB) and trim excess pixel width if the source photo is multi-megapixel.",
+        "Toggle 100% Pixel Inspect to check facial clarity or text legibility, then download your verified file with zero watermarks.",
+      ]}
+      specHeading="Common KB Ceilings Across Indian Portals"
+      specRows={[
+        { useCase: "Signatures & Thumb Impressions", dimensions: "140×60 to 240×240 px", kbRange: "10–20 KB", format: "JPEG" },
+        { useCase: "SSC / IBPS / RRB Passport Photos", dimensions: "200×230 px (3.5×4.5 cm)", kbRange: "20–50 KB", format: "JPEG" },
+        { useCase: "State Boards, CET & Scholarships", dimensions: "200×230 to 400×500 px", kbRange: "20–100 KB", format: "JPEG" },
+        { useCase: "NTA NEET / JEE / GATE & ID Scans", dimensions: "480×640 to 1000×1000 px", kbRange: "50–200 KB", format: "JPEG" },
+      ]}
+      tips={[
         {
-          question: "How do I decrease image size in KB online without losing clarity?",
-          answer:
-            "Upload your JPG, PNG, or WebP picture, choose a target such as 20 KB, 50 KB, or 100 KB (or toggle cm @ DPI for exact physical dimensions), enable Auto Enhance Clarity if needed, and download directly from your browser.",
+          title: "Resize Pixels Before Crushing Quality",
+          body: "Reducing a 4000×3000 px camera photo to 600–800 px wide first cuts file weight by over 85% while keeping sharp edges at high JPEG quality.",
         },
         {
-          question: "Can I resize image in KB and cm / DPI at the same time?",
+          title: "Use JPEG for Photos, PNG Only When Required",
+          body: "Lossless PNG files resist small KB targets. Unless a portal explicitly asks for PNG transparency, JPEG delivers far cleaner faces under 50 KB.",
+        },
+        {
+          title: "Respect Minimum KB Floors",
+          body: "Portals like UPSC and SSC reject files that are too small (under 20 KB). Check the live KB badge to confirm your file sits safely inside both Min and Max bounds.",
+        },
+      ]}
+      faqs={[
+        {
+          question: "How do I reduce a 5 MB phone photo to under 50 KB cleanly?",
           answer:
-            "Yes. Toggle 'cm @ DPI' above Width/Height in the settings panel to set passport or form sizes like 3.5 × 4.5 cm or 3.5 × 2.5 cm at 200 or 300 DPI while enforcing an exact Max KB limit.",
+            "Set the output pixel dimensions to what your form actually needs (for example 200×230 px or 400×500 px), pick JPEG, and set Max KB to 50. FormFit runs binary-search quality tuning so you get the highest sharpness that stays below 50 KB.",
+        },
+        {
+          question: "Does reducing image size in KB remove EXIF metadata?",
+          answer:
+            "Yes. Re-encoding through HTML5 Canvas applies your camera's upright EXIF orientation and strips unnecessary EXIF metadata overhead, saving extra kilobytes and protecting your location privacy.",
+        },
+        {
+          question: "Why does my PNG file stay larger than my target KB?",
+          answer:
+            "PNG uses lossless compression, which does not have a continuous quality slider like JPEG or WebP. To hit strict KB caps like 20 KB or 50 KB, switch the output format to JPEG or reduce the pixel dimensions.",
+        },
+        {
+          question: "Are my personal photos or IDs uploaded to a server?",
+          answer:
+            "Never. Every resize, crop, and KB compression pass runs 100% locally inside your browser memory with zero uploads and no account required.",
         },
       ]}
     />

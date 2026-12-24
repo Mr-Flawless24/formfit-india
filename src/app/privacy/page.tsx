@@ -10,8 +10,8 @@ export const metadata = pageMetadata(
 export default function PrivacyPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader activePath="/privacy" />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <SiteHeader activePath="/privacy/" />
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="Privacy Policy" path="/privacy/" />
         <h1 className="text-3xl font-bold tracking-tight text-ink">Privacy Policy</h1>
         <div className="mt-6 space-y-5 text-sm leading-relaxed text-inksoft">

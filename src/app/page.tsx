@@ -1,6 +1,6 @@
 import { HomeSearchContent } from "@/components/HomeSearchContent";
 import { HomeHero } from "@/components/HomeHero";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, webApplicationJsonLd } from "@/lib/seo";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
 import { JsonLd } from "@/components/JsonLd";
@@ -17,15 +17,11 @@ export const metadata = pageMetadata(
     "image resizer in kb",
     "resize image in kb",
     "photo resizer in kb",
-    "image compressor in kb",
+    "signature resizer online",
     "reduce image size in kb",
-    "mb to kb image converter",
-    "resize image to 20kb",
-    "resize image to 50kb",
-    "resize image to 100kb",
-    "jpg resizer in kb",
-    "pan card photo resizer in kb",
-    "passport photo resizer in kb",
+    "ssc upsc photo resizer",
+    "passport photo resizer india",
+    "formfit india",
   ]
 );
 
@@ -33,22 +29,35 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "WebApplication",
+        data={webApplicationJsonLd({
           name: "FormFit India",
-          url: `${SITE_URL}/`,
-          applicationCategory: "UtilityApplication",
-          operatingSystem: "Any",
-          isAccessibleForFree: true,
-          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+          path: "/",
           description:
             "In-browser photo resizer, signature flattener, and KB compressor for Indian exam and government forms without server uploads.",
+          featureList: [
+            "Exact pixel and cm @ DPI photo resizing for UPSC, SSC, NTA NEET/JEE, IBPS, GATE, RRB, PAN, and global visas",
+            "Signature paper-background cleanup and automatic white-canvas JPEG flattening",
+            "10-step binary-search KB compression (10 KB to 500 KB) with 100% Pixel Inspect",
+            "100% local in-browser processing with zero server uploads and zero watermarks",
+          ],
+        })}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "@id": `${SITE_URL}/#website`,
+          url: `${SITE_URL}/`,
+          name: "FormFit India",
+          alternateName: ["Form Fit", "FormFit", "Form Fit India"],
+          description:
+            "Free in-browser photo, signature, and exact-KB image resizer for Indian competitive exams, government portals, and global visa applications.",
+          inLanguage: "en-IN",
+          publisher: { "@id": `${SITE_URL}/#organization` },
         }}
       />
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", "@id": SITE_URL + "/#website", url: SITE_URL + "/", name: "FormFit India", alternateName: ["Form Fit", "FormFit", "Form Fit India"], inLanguage: "en-IN" }} />
       <SiteHeader activePath="/" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <HomeHero />
         <div className="compatibility-strip"><span>MADE FOR YOUR NEXT MOVE</span><div><span>UPSC</span><span>SSC</span><span>NEET / JEE</span><span>IBPS</span><span>GATE</span><span>GLOBAL VISAS</span></div></div>
         <section id="workspace" className="workspace-section" aria-labelledby="workspace-heading">

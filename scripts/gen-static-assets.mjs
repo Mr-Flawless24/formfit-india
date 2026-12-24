@@ -7,6 +7,7 @@ const PUBLIC_DIR = path.join(ROOT, "public");
 const SAMPLES_DIR = path.join(PUBLIC_DIR, "samples");
 
 const SITE_URL = new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://formfit-india.amplify.app").origin;
+const SITEMAP_LASTMOD = (process.env.SITEMAP_LASTMOD?.trim() || "2026-12-24").slice(0, 10);
 
 // Precompute CRC32 table for valid PNG chunks.
 const CRC_TABLE = new Uint32Array(256);
@@ -244,16 +245,12 @@ function generateAppIconPng(size) {
   const corner = Math.max(4, Math.round(size * 0.14));
   const stroke = Math.max(2, Math.round(size * 0.05));
   // Precision crop brackets at all 4 corners
-  // Top-left
   fillRect(rgba, size, size, pad, pad, corner, stroke, 250, 247, 242);
   fillRect(rgba, size, size, pad, pad, stroke, corner, 250, 247, 242);
-  // Top-right
   fillRect(rgba, size, size, pad + span - corner, pad, corner, stroke, 250, 247, 242);
   fillRect(rgba, size, size, pad + span - stroke, pad, stroke, corner, 250, 247, 242);
-  // Bottom-left
   fillRect(rgba, size, size, pad, pad + span - stroke, corner, stroke, 250, 247, 242);
   fillRect(rgba, size, size, pad, pad + span - corner, stroke, corner, 250, 247, 242);
-  // Bottom-right
   fillRect(rgba, size, size, pad + span - corner, pad + span - stroke, corner, stroke, 250, 247, 242);
   fillRect(rgba, size, size, pad + span - stroke, pad + span - corner, stroke, corner, 250, 247, 242);
   // Portrait silhouette
@@ -269,69 +266,69 @@ function generateOgPng() {
   const w = 1200;
   const h = 630;
   const rgba = Buffer.alloc(w * h * 4);
-  fillRect(rgba, w, h, 0, 0, w, h, 250, 247, 242);
-  fillRoundedRect(rgba, w, h, 64, 64, 1072, 502, 28, 255, 255, 255);
-  fillRoundedRect(rgba, w, h, 112, 118, 180, 180, 32, 55, 48, 163);
-  fillCircle(rgba, w, h, 202, 190, 28, 250, 247, 242);
-  fillEllipse(rgba, w, h, 202, 254, 52, 26, 250, 247, 242);
-  fillRoundedRect(rgba, w, h, 112, 344, 300, 170, 18, 238, 242, 255);
-  fillRoundedRect(rgba, w, h, 450, 344, 300, 170, 18, 250, 247, 242);
-  fillRoundedRect(rgba, w, h, 788, 344, 300, 170, 18, 255, 247, 237);
-  fillRoundedRect(rgba, w, h, 328, 140, 420, 26, 10, 28, 25, 23);
-  fillRoundedRect(rgba, w, h, 328, 188, 620, 16, 8, 87, 83, 78);
-  fillRoundedRect(rgba, w, h, 328, 222, 500, 16, 8, 87, 83, 78);
-  fillRoundedRect(rgba, w, h, 140, 376, 140, 18, 9, 49, 46, 129);
-  fillRoundedRect(rgba, w, h, 478, 376, 160, 18, 9, 28, 25, 23);
-  fillRoundedRect(rgba, w, h, 816, 376, 150, 18, 9, 194, 65, 12);
+  fillRect(rgba, w, h, 0, 0, w, h, 8, 13, 21);
+  fillRoundedRect(rgba, w, h, 56, 56, 1088, 518, 28, 16, 25, 37);
+  fillRoundedRect(rgba, w, h, 112, 118, 180, 180, 32, 37, 99, 235);
+  fillCircle(rgba, w, h, 202, 190, 28, 241, 245, 252);
+  fillEllipse(rgba, w, h, 202, 254, 52, 26, 241, 245, 252);
+  fillRoundedRect(rgba, w, h, 112, 344, 300, 170, 18, 23, 53, 89);
+  fillRoundedRect(rgba, w, h, 450, 344, 300, 170, 18, 20, 40, 62);
+  fillRoundedRect(rgba, w, h, 788, 344, 300, 170, 18, 20, 58, 51);
+  fillRoundedRect(rgba, w, h, 328, 140, 460, 26, 10, 241, 245, 252);
+  fillRoundedRect(rgba, w, h, 328, 188, 620, 16, 8, 131, 186, 255);
+  fillRoundedRect(rgba, w, h, 328, 222, 500, 16, 8, 148, 167, 191);
+  fillRoundedRect(rgba, w, h, 140, 376, 150, 18, 9, 131, 186, 255);
+  fillRoundedRect(rgba, w, h, 478, 376, 170, 18, 9, 241, 245, 252);
+  fillRoundedRect(rgba, w, h, 816, 376, 150, 18, 9, 125, 224, 189);
   return encodeRgbaPng(w, h, rgba);
 }
 
+const SITEMAP_ROUTES = [
+  { path: "/", priority: "1.0", changefreq: "weekly", title: "FormFit India Home — Photo, Signature & KB Resizer" },
+  { path: "/photo-resizer/", priority: "0.9", changefreq: "weekly", title: "Photo Resizer in Pixels & CM" },
+  { path: "/sheet-workspace/", priority: "0.9", changefreq: "weekly", title: "16:9 Photo & Signature Sheet Maker" },
+  { path: "/signature-resizer/", priority: "0.9", changefreq: "weekly", title: "Signature Resizer & Background Cleanup" },
+  { path: "/compress-image/", priority: "0.9", changefreq: "weekly", title: "Compress Image to Exact KB" },
+  { path: "/image-resizer-in-kb/", priority: "0.95", changefreq: "weekly", title: "Image Resizer in KB (10–200 KB)" },
+  { path: "/reduce-image-size-in-kb/", priority: "0.95", changefreq: "weekly", title: "Reduce Image Size in KB" },
+  { path: "/resize-image-to-20kb/", priority: "0.9", changefreq: "weekly", title: "Resize Image to 20 KB" },
+  { path: "/resize-image-to-50kb/", priority: "0.9", changefreq: "weekly", title: "Resize Image to 50 KB" },
+  { path: "/resize-image-to-100kb/", priority: "0.9", changefreq: "weekly", title: "Resize Image to 100 KB" },
+  { path: "/resize-image-to-200kb/", priority: "0.9", changefreq: "weekly", title: "Resize Image to 200 KB" },
+  { path: "/bulk-image-resizer-in-kb/", priority: "0.9", changefreq: "weekly", title: "Bulk Multi-Image Resizer in KB" },
+  { path: "/mb-to-kb-image-converter/", priority: "0.9", changefreq: "weekly", title: "MB to KB Image Converter" },
+  { path: "/jpg-png-webp-resizer-in-kb/", priority: "0.9", changefreq: "weekly", title: "JPG, PNG & WebP Image Compressor" },
+  { path: "/pan-card-passport-photo-resizer-in-kb/", priority: "0.9", changefreq: "weekly", title: "PAN Card & Passport Photo Resizer" },
+  { path: "/exams/", priority: "0.9", changefreq: "weekly", title: "All Competitive Exams & Visa Preset Directory" },
+  { path: "/hsc-ssc-board-exam-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "HSC / SSC Board & CET Photo Resizer" },
+  { path: "/rrb-railway-defence-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "Railway RRB & Defence Photo Resizer" },
+  { path: "/banking-ibps-sbi-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "Banking IBPS & SBI 4-in-1 Photo Resizer" },
+  { path: "/ssc-photo-signature-resizer/", priority: "0.9", changefreq: "weekly", title: "SSC CGL / CHSL Photo & Signature Resizer" },
+  { path: "/upsc-photo-signature-resizer/", priority: "0.9", changefreq: "weekly", title: "UPSC OTR Photo & Signature Resizer" },
+  { path: "/nta-neet-jee-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "NTA NEET & JEE Photo & Signature Resizer" },
+  { path: "/ibps-gate-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "IBPS & GATE Photo Resizer" },
+  { path: "/us-visa-passport-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "US Visa DS-160 600x600 Photo Resizer" },
+  { path: "/uk-schengen-visa-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "UK & Schengen 35x45 mm Visa Photo Resizer" },
+  { path: "/compress-image-under-20kb-50kb/", priority: "0.9", changefreq: "weekly", title: "Compress Images Under 20 KB or 50 KB" },
+  { path: "/guides/", priority: "0.8", changefreq: "monthly", title: "Photo & Signature Preparation Guides" },
+  { path: "/guides/passport-photo-requirements/", priority: "0.8", changefreq: "monthly", title: "Passport & Exam Photo Framing Guide" },
+  { path: "/guides/signature-scan-guide/", priority: "0.8", changefreq: "monthly", title: "Clean Signature Scan & JPEG Flatten Guide" },
+  { path: "/guides/compress-without-blur/", priority: "0.8", changefreq: "monthly", title: "Compress Images to 20–50 KB Without Blur" },
+  { path: "/about/", priority: "0.5", changefreq: "monthly", title: "About FormFit India" },
+  { path: "/contact/", priority: "0.5", changefreq: "monthly", title: "Contact & Preset Corrections" },
+  { path: "/privacy/", priority: "0.5", changefreq: "monthly", title: "Privacy Policy" },
+  { path: "/terms/", priority: "0.5", changefreq: "monthly", title: "Terms of Use" },
+];
+
 function writeSitemap() {
-  const routes = [
-    { path: "/", priority: "1.0", changefreq: "weekly" },
-    { path: "/photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/sheet-workspace/", priority: "0.9", changefreq: "weekly" },
-    { path: "/signature-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/compress-image/", priority: "0.9", changefreq: "weekly" },
-    { path: "/image-resizer-in-kb/", priority: "0.95", changefreq: "weekly" },
-    { path: "/reduce-image-size-in-kb/", priority: "0.95", changefreq: "weekly" },
-    { path: "/resize-image-to-20kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/resize-image-to-50kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/resize-image-to-100kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/resize-image-to-200kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/bulk-image-resizer-in-kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/mb-to-kb-image-converter/", priority: "0.9", changefreq: "weekly" },
-    { path: "/jpg-png-webp-resizer-in-kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/pan-card-passport-photo-resizer-in-kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/exams/", priority: "0.9", changefreq: "weekly" },
-    { path: "/hsc-ssc-board-exam-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/rrb-railway-defence-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/banking-ibps-sbi-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/ssc-photo-signature-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/upsc-photo-signature-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/nta-neet-jee-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/ibps-gate-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/us-visa-passport-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/uk-schengen-visa-photo-resizer/", priority: "0.9", changefreq: "weekly" },
-    { path: "/compress-image-under-20kb-50kb/", priority: "0.9", changefreq: "weekly" },
-    { path: "/guides/", priority: "0.8", changefreq: "monthly" },
-    { path: "/guides/passport-photo-requirements/", priority: "0.8", changefreq: "monthly" },
-    { path: "/guides/signature-scan-guide/", priority: "0.8", changefreq: "monthly" },
-    { path: "/guides/compress-without-blur/", priority: "0.8", changefreq: "monthly" },
-    { path: "/about/", priority: "0.5", changefreq: "monthly" },
-    { path: "/contact/", priority: "0.5", changefreq: "monthly" },
-    { path: "/privacy/", priority: "0.5", changefreq: "monthly" },
-    { path: "/terms/", priority: "0.5", changefreq: "monthly" },
-  ];
-  const items = routes
-    .map(
-      (r) => `  <url>
+  const items = SITEMAP_ROUTES.map(
+    (r) => `  <url>
     <loc>${SITE_URL}${r.path}</loc>
+    <lastmod>${SITEMAP_LASTMOD}</lastmod>
     <changefreq>${r.changefreq}</changefreq>
     <priority>${r.priority}</priority>
   </url>`
-    )
-    .join("\n");
+  ).join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -341,7 +338,7 @@ ${items}
   fs.writeFileSync(path.join(PUBLIC_DIR, "sitemap.xml"), xml, "utf8");
 }
 
-function writeRobotsAndAds() {
+function writeRobotsAdsAndIndexNow() {
   const robots = `User-agent: *
 Allow: /
 
@@ -354,18 +351,59 @@ Sitemap: ${SITE_URL}/sitemap.xml
     ? `google.com, ${publisherId}, DIRECT, f08c47fec0942fa0\n`
     : `# FormFit India ads.txt — configure NEXT_PUBLIC_ADSENSE_PUB_ID before monetization\n`;
   fs.writeFileSync(path.join(PUBLIC_DIR, "ads.txt"), adsTxt, "utf8");
+
+  const indexNowKey = (process.env.NEXT_PUBLIC_INDEXNOW_KEY || "").trim();
+  if (indexNowKey && /^[a-zA-Z0-9-]{8,128}$/.test(indexNowKey)) {
+    fs.writeFileSync(path.join(PUBLIC_DIR, `${indexNowKey}.txt`), `${indexNowKey}\n`, "utf8");
+  }
+}
+
+function writeLlmsTxt() {
+  const lines = [
+    "# FormFit India",
+    "",
+    "> Free, privacy-first in-browser photo resizer, signature flattener, and exact-KB image compressor for Indian competitive exams (SSC, UPSC, NTA NEET/JEE, IBPS, SBI, GATE, RRB, HSC/SSC boards), PAN/Passport forms, and global visas (US DS-160, UK, Schengen). 100% local HTML5 Canvas processing with zero server uploads and zero watermarks.",
+    "",
+    `Canonical Origin: ${SITE_URL}/`,
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    "",
+    "## Core Tools & Pages",
+    ...SITEMAP_ROUTES.map((r) => `- [${r.title}](${SITE_URL}${r.path})`),
+    "",
+  ];
+  fs.writeFileSync(path.join(PUBLIC_DIR, "llms.txt"), lines.join("\n"), "utf8");
 }
 
 function writeManifest() {
   const manifest = {
     name: "FormFit India",
     short_name: "FormFit",
+    lang: "en-IN",
+    dir: "ltr",
     description:
       "Free in-browser photo, signature, and exact-KB image resizer for Indian exams and government forms.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FAF7F2",
-    theme_color: "#3730A3",
+    background_color: "#080D15",
+    theme_color: "#2563EB",
+    categories: ["utilities", "productivity", "photo"],
+    shortcuts: [
+      {
+        name: "Photo Resizer",
+        short_name: "Photo",
+        url: "/photo-resizer/",
+      },
+      {
+        name: "Signature Resizer",
+        short_name: "Signature",
+        url: "/signature-resizer/",
+      },
+      {
+        name: "Compress to KB",
+        short_name: "Compress",
+        url: "/compress-image/",
+      },
+    ],
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -400,11 +438,12 @@ function main() {
   fs.writeFileSync(path.join(SAMPLES_DIR, "sample-photo.png"), generateSamplePhoto());
   fs.writeFileSync(path.join(SAMPLES_DIR, "sample-signature.png"), generateSampleSignature());
   writeSitemap();
-  writeRobotsAndAds();
+  writeRobotsAdsAndIndexNow();
+  writeLlmsTxt();
   writeManifest();
   writeIcons();
   console.log(
-    "Generated static assets in public/: samples, sitemap.xml, robots.txt, ads.txt, manifest.webmanifest, PNG & SVG icons."
+    "Generated static assets in public/: samples, sitemap.xml (with lastmod), robots.txt, ads.txt, llms.txt, manifest.webmanifest, PNG & SVG icons."
   );
 }
 

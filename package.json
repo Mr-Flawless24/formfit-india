@@ -12,6 +12,7 @@
     "prebuild": "node scripts/gen-static-assets.mjs",
     "build": "next build",
     "postbuild": "node scripts/verify-export.mjs",
+    "seo:indexnow": "node scripts/submit-indexnow.mjs",
     "start": "npx --yes serve out -l 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",

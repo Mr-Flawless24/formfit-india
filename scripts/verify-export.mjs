@@ -50,6 +50,7 @@ const REQUIRED_FILES = [
   "sitemap.xml",
   "robots.txt",
   "ads.txt",
+  "llms.txt",
   "manifest.webmanifest",
   "favicon.svg",
   "icon-192.png",
@@ -85,6 +86,7 @@ function main() {
   const sitemap = fs.readFileSync(path.join(OUT_DIR, "sitemap.xml"), "utf8");
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   if (!urls.length || new Set(urls).size !== urls.length) throw new Error("SEO: sitemap is empty or contains duplicate URLs");
+  if (!sitemap.includes("<lastmod>")) throw new Error("SEO: sitemap.xml is missing <lastmod> entries");
   const origin = new URL(urls[0]).origin;
   const graph = new Map();
   const pagePaths = new Set(urls.map((url) => new URL(url).pathname));
@@ -117,6 +119,12 @@ function main() {
     };
     const canonical = requireMatch(/<link rel="canonical" href="([^"]+)"/, "canonical");
     if (canonical !== url) throw new Error(`SEO: canonical disagrees with sitemap on ${pathname}: ${canonical}`);
+    if (!/<link rel="alternate" hrefLang="en-IN"/i.test(html) || !/<link rel="alternate" hrefLang="x-default"/i.test(html)) {
+      throw new Error(`SEO: hreflang (en-IN / x-default) missing on ${pathname}`);
+    }
+    if (/shameful-farm|hilltopads/i.test(html)) {
+      throw new Error(`SEO: intrusive popunder ad script detected on ${pathname}`);
+    }
     const title = decodeHtml(requireMatch(/<title>([^<]+)<\/title>/, "title"));
     if (title.length > 60) throw new Error(`SEO: title exceeds our 60-character editorial budget on ${pathname}: ${title.length}`);
     if (titles.has(title)) throw new Error(`SEO: duplicate title on ${pathname}`);
@@ -183,8 +191,11 @@ function main() {
   if (!indexHtml.includes('"@type":"WebSite"') || !indexHtml.includes('"alternateName":["Form Fit"')) {
     throw new Error("SEO: homepage site name and brand aliases are missing");
   }
-  console.log(`Verified SEO for ${urls.length} sitemap URLs: unique titles/descriptions, canonical/OG/locale agreement, trailing-slash links, content depth, H1s, 404 noindex, and valid JSON-LD.`);
-  console.log(`Verified internal links and crawl reachability: ${depths.size} pages, maximum ${Math.max(...depths.values())} clicks from home. Title/description budgets are editorial checks, not Google ranking thresholds.`);
+  if (!indexHtml.includes('"@type":"Organization"')) {
+    throw new Error("SEO: global Organization JSON-LD is missing on homepage");
+  }
+  console.log(`Verified SEO for ${urls.length} sitemap URLs: unique titles/descriptions, canonical/hreflang/OG/locale agreement, trailing-slash links, content depth, H1s, 404 noindex, Organization schema, and valid JSON-LD.`);
+  console.log(`Verified internal links and crawl reachability: ${depths.size} pages, maximum ${Math.max(...depths.values())} clicks from home.`);
 }
 
 main();

@@ -37,7 +37,11 @@ export default function IbpsGateResizerPage() {
           url: `${SITE_URL}/ibps-gate-photo-resizer/`,
           applicationCategory: "UtilityApplication",
           operatingSystem: "Any",
+          inLanguage: "en-IN",
           isAccessibleForFree: true,
+          screenshot: `${SITE_URL}/og-image.png`,
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
           offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
         }}
       />
@@ -53,7 +57,7 @@ export default function IbpsGateResizerPage() {
         }}
       />
       <SiteHeader activePath="/photo-resizer/" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="IBPS & GATE Photo Resizer" path="/ibps-gate-photo-resizer/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">

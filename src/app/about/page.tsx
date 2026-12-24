@@ -1,18 +1,33 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata = pageMetadata(
   "About FormFit India",
-  "Why FormFit India exists: privacy-first in-browser image preparation for Indian exam and government portal applicants.", "/about");
+  "Why FormFit India exists: privacy-first in-browser image preparation for Indian exam and government portal applicants.",
+  "/about/"
+);
 
 export default function AboutPage() {
   return (
     <div className="flex min-h-screen flex-col">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "AboutPage",
+          name: "About FormFit India",
+          url: `${SITE_URL}/about/`,
+          inLanguage: "en-IN",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          about: { "@id": `${SITE_URL}/#organization` },
+        }}
+      />
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="About FormFit India" path="/about/" />
         <h1 className="text-3xl font-bold tracking-tight text-ink">
           About FormFit India

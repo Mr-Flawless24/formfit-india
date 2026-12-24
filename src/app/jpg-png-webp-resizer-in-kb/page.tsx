@@ -36,11 +36,15 @@ export default function FormatResizerInKbPage() {
           url: `${SITE_URL}/jpg-png-webp-resizer-in-kb/`,
           applicationCategory: "UtilityApplication",
           operatingSystem: "Any",
+          inLanguage: "en-IN",
           isAccessibleForFree: true,
+          screenshot: `${SITE_URL}/og-image.png`,
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
         }}
       />
-      <SiteHeader activePath="/compress-image" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <SiteHeader activePath="/compress-image/" />
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="JPG, PNG & WebP Image Compressor" path="/jpg-png-webp-resizer-in-kb/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">

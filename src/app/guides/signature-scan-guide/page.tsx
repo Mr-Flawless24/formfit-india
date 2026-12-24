@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { pageMetadata } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site-url";
+import { faqJsonLd, pageMetadata, techArticleJsonLd } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,33 +8,55 @@ import { SiteHeader } from "@/components/SiteHeader";
 export const metadata = pageMetadata(
   "How to Scan and Resize a Signature",
   "How to photograph a pen signature cleanly, avoid black-box alpha errors when converting PNG to JPEG, and fit 140x60 px within 10–20 KB.",
-  "/guides/signature-scan-guide/"
+  "/guides/signature-scan-guide/",
+  [
+    "how to scan signature for exam form",
+    "signature resize 140x60 10kb to 20kb",
+    "transparent png signature black box jpeg",
+    "clean white background signature scan",
+    "ssc ibps signature upload guide",
+  ]
 );
+
+const FAQS = [
+  {
+    question: "Why did my transparent PNG signature turn completely black after converting to JPEG?",
+    answer:
+      "JPEG does not support alpha transparency. Naive converters replace transparent pixels with RGB(0,0,0) black, hiding dark pen strokes. Always composite onto a solid #FFFFFF white canvas before JPEG encoding.",
+  },
+  {
+    question: "Should I sign in black ink or blue ink for Indian exam forms?",
+    answer:
+      "Most SSC, UPSC, and IBPS notifications ask for black ink on unruled white paper because it scans with the highest contrast at 140×60 px. Always verify your active official notification.",
+  },
+  {
+    question: "How do I remove grey shadows when photographing a signature with a phone?",
+    answer:
+      "Photograph the paper in bright indirect daylight without casting your hand shadow over it, then enable Clean paper background & sharpen ink inside FormFit Signature Resizer.",
+  },
+];
 
 export default function SignatureScanGuidePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "TechArticle",
+        data={techArticleJsonLd({
           headline: "Clean Signature Scans & JPEG Flattening",
           description:
             "How to scan a pen signature on white paper, flatten transparent PNGs cleanly for JPEG uploads, and hit 10–20 KB targets.",
-          url: `${SITE_URL}/guides/signature-scan-guide/`,
-          mainEntityOfPage: `${SITE_URL}/guides/signature-scan-guide/`,
-          image: `${SITE_URL}/og-image.png`,
-          inLanguage: "en-IN",
-          author: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
-          publisher: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
-        }}
+          path: "/guides/signature-scan-guide/",
+        })}
       />
+      <JsonLd data={faqJsonLd(FAQS)} />
       <SiteHeader activePath="/guides/" />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="How to Scan and Resize a Signature" path="/guides/signature-scan-guide/" />
-        <Link href="/guides/" className="text-xs font-semibold text-indigo hover:underline">
-          ← All Guides
-        </Link>
+        <div className="flex items-center justify-between gap-2 text-xs text-inksoft">
+          <Link href="/guides/" className="font-semibold text-indigo hover:underline">
+            ← All Guides
+          </Link>
+          <time dateTime="2026-12-24">Updated December 2026</time>
+        </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
           Clean Signature Scans &amp; JPEG Flattening
         </h1>
@@ -124,6 +145,18 @@ export default function SignatureScanGuidePage() {
             </p>
           </section>
         </article>
+
+        <section className="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-card">
+          <h2 className="text-base font-bold text-ink">Frequently Asked Questions</h2>
+          <div className="mt-2 divide-y divide-line">
+            {FAQS.map((f) => (
+              <div key={f.question} className="py-3">
+                <h3 className="text-sm font-bold text-ink">{f.question}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-inksoft sm:text-sm">{f.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-8 rounded-2xl bg-indigo-soft p-5">
           <p className="text-sm font-bold text-indigo-deep">

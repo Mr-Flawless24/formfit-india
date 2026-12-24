@@ -24,14 +24,18 @@ export default function SheetWorkspacePage() {
           url: `${SITE_URL}/sheet-workspace/`,
           applicationCategory: "UtilityApplication",
           operatingSystem: "Any",
+          inLanguage: "en-IN",
           isAccessibleForFree: true,
+          screenshot: `${SITE_URL}/og-image.png`,
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
           offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
           description:
             "In-browser multi-image sheet composer for combining passport photos, signatures, and documents on 16:9 or 9:16 canvases with exact KB export.",
         }}
       />
       <SiteHeader activePath="/sheet-workspace/" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Breadcrumbs label="Photo & Signature Sheet Maker" path="/sheet-workspace/" />
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo">

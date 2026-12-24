@@ -1,7 +1,6 @@
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { pageMetadata } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site-url";
+import { faqJsonLd, pageMetadata, techArticleJsonLd } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,33 +8,55 @@ import { SiteHeader } from "@/components/SiteHeader";
 export const metadata = pageMetadata(
   "Compress Images Without Excessive Blur",
   "How binary-search JPEG/WebP quality compression works, why PNG resists KB targets, and how to use 100% Pixel Inspect to verify readability.",
-  "/guides/compress-without-blur/"
+  "/guides/compress-without-blur/",
+  [
+    "compress image without blur",
+    "compress photo to 20kb 50kb without losing quality",
+    "binary search jpeg compression",
+    "why png cannot compress to 50kb",
+    "pixel inspect image compressor",
+  ]
 );
+
+const FAQS = [
+  {
+    question: "What is the best way to compress a photo under 50 KB without making it blurry?",
+    answer:
+      "First match the pixel dimensions to what the portal actually requires (for example 200×230 px for SSC/IBPS), then let binary-search JPEG encoding pick the highest quality percentage that fits under 50 KB.",
+  },
+  {
+    question: "Why does PNG produce much larger file sizes than JPEG for photographs?",
+    answer:
+      "PNG is lossless and designed for flat graphics or transparency, so camera noise and smooth skin gradients take many kilobytes. Converting photographs to JPEG typically cuts size by 5× to 10×.",
+  },
+  {
+    question: "How do I know if my compressed image is still readable before uploading?",
+    answer:
+      "Toggle 100% Pixel Inspect in FormFit to inspect the actual encoded output blob at 1:1 native pixels rather than a scaled-down browser thumbnail.",
+  },
+];
 
 export default function CompressWithoutBlurPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "TechArticle",
+        data={techArticleJsonLd({
           headline: "Hit 20–50 KB Without Blurry Text or Faces",
           description:
             "How binary-search JPEG and WebP compression meets strict KB ceilings while keeping faces and text legible.",
-          url: `${SITE_URL}/guides/compress-without-blur/`,
-          mainEntityOfPage: `${SITE_URL}/guides/compress-without-blur/`,
-          image: `${SITE_URL}/og-image.png`,
-          inLanguage: "en-IN",
-          author: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
-          publisher: { "@type": "Organization", name: "FormFit India", url: `${SITE_URL}/` },
-        }}
+          path: "/guides/compress-without-blur/",
+        })}
       />
+      <JsonLd data={faqJsonLd(FAQS)} />
       <SiteHeader activePath="/guides/" />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         <Breadcrumbs label="Compress Images Without Excessive Blur" path="/guides/compress-without-blur/" />
-        <Link href="/guides/" className="text-xs font-semibold text-indigo hover:underline">
-          ← All Guides
-        </Link>
+        <div className="flex items-center justify-between gap-2 text-xs text-inksoft">
+          <Link href="/guides/" className="font-semibold text-indigo hover:underline">
+            ← All Guides
+          </Link>
+          <time dateTime="2026-12-24">Updated December 2026</time>
+        </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
           Hit 20–50 KB Without Blurry Text or Faces
         </h1>
@@ -114,6 +135,18 @@ export default function CompressWithoutBlurPage() {
             </p>
           </section>
         </article>
+
+        <section className="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-card">
+          <h2 className="text-base font-bold text-ink">Frequently Asked Questions</h2>
+          <div className="mt-2 divide-y divide-line">
+            {FAQS.map((f) => (
+              <div key={f.question} className="py-3">
+                <h3 className="text-sm font-bold text-ink">{f.question}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-inksoft sm:text-sm">{f.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <div className="mt-8 rounded-2xl bg-indigo-soft p-5">
           <p className="text-sm font-bold text-indigo-deep">

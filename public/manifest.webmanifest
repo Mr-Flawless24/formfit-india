@@ -1,11 +1,35 @@
 {
   "name": "FormFit India",
   "short_name": "FormFit",
+  "lang": "en-IN",
+  "dir": "ltr",
   "description": "Free in-browser photo, signature, and exact-KB image resizer for Indian exams and government forms.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF7F2",
-  "theme_color": "#3730A3",
+  "background_color": "#080D15",
+  "theme_color": "#2563EB",
+  "categories": [
+    "utilities",
+    "productivity",
+    "photo"
+  ],
+  "shortcuts": [
+    {
+      "name": "Photo Resizer",
+      "short_name": "Photo",
+      "url": "/photo-resizer/"
+    },
+    {
+      "name": "Signature Resizer",
+      "short_name": "Signature",
+      "url": "/signature-resizer/"
+    },
+    {
+      "name": "Compress to KB",
+      "short_name": "Compress",
+      "url": "/compress-image/"
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192.png",
