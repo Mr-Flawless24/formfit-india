@@ -5,7 +5,7 @@ import path from "node:path";
 const PORT = Number(process.env.AI_PROXY_PORT || 3001);
 const MILIONSEEK_URL = "https://100milionseek.top/v1/chat/completions";
 const MILIONSEEK_MODEL = "deepseek-v4.1-flash-free";
-const DEFAULT_MILIONSEEK_KEY = "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38";
+const DEFAULT_MILIONSEEK_KEY = "";
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 const FAST_EDITOR_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
 const FAST_VISION_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";

@@ -60,7 +60,23 @@ export class FormFitStack extends cdk.Stack {
 function handler(event) {
   var request = event.request;
   var uri = request.uri;
-  if (uri === "/") {
+  if (uri === "/index.html") {
+    return {
+      statusCode: 301,
+      statusDescription: "Moved Permanently",
+      headers: {
+        location: { value: "/" }
+      }
+    };
+  } else if (uri.endsWith("/index.html")) {
+    return {
+      statusCode: 301,
+      statusDescription: "Moved Permanently",
+      headers: {
+        location: { value: uri.slice(0, -10) }
+      }
+    };
+  } else if (uri === "/") {
     request.uri = "/index.html";
   } else if (uri.endsWith("/")) {
     request.uri = uri + "index.html";
@@ -183,7 +199,7 @@ function handler(event) {
         MILIONSEEK_API_KEY:
           (this.node.tryGetContext("milionseekApiKey") as string | undefined) ||
           process.env.MILIONSEEK_API_KEY ||
-          "hms-da-Q_fk2a8N2Xeb3kxKPBg_SzXAAK7RiZbFO3GMBF38",
+          "",
         NVIDIA_API_KEY:
           (this.node.tryGetContext("nvidiaApiKey") as string | undefined) ||
           process.env.NVIDIA_API_KEY ||

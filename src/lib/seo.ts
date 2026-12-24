@@ -8,10 +8,20 @@ export function pageMetadata(
   title: string,
   description: string,
   path: string,
-  keywords?: string[]
+  keywords?: string[],
+  imageAlt?: string
 ): Metadata {
   const canonical = path === "/" ? "/" : `${path.replace(/\/+$/, "")}/`;
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+  const isPdfRoute =
+    canonical === "/pdf-tools/" ||
+    canonical.endsWith("-to-pdf/") ||
+    canonical.startsWith("/pdf-to-");
+  const resolvedAlt =
+    imageAlt ||
+    (isPdfRoute
+      ? `${fullTitle} — In-Browser PDF Converter Tool`
+      : `${fullTitle} — In-Browser Photo, Signature & KB Tool`);
   const cleanKeywords = keywords
     ? Array.from(new Set(keywords.map((k) => k.trim()).filter(Boolean))).slice(0, 8)
     : undefined;
@@ -40,7 +50,7 @@ export function pageMetadata(
           url: "/og-image.png",
           width: 1200,
           height: 630,
-          alt: `${fullTitle} — In-Browser Photo, Signature & KB Tool`,
+          alt: resolvedAlt,
         },
       ],
     },
@@ -51,7 +61,7 @@ export function pageMetadata(
       images: [
         {
           url: "/og-image.png",
-          alt: `${fullTitle} — In-Browser Photo, Signature & KB Tool`,
+          alt: resolvedAlt,
         },
       ],
     },

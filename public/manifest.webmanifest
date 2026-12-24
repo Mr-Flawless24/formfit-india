@@ -3,7 +3,7 @@
   "short_name": "FormFit",
   "lang": "en-IN",
   "dir": "ltr",
-  "description": "Free in-browser photo, signature, and exact-KB image resizer for Indian exams and government forms.",
+  "description": "Free in-browser photo, signature, exact-KB image resizer, and 10-tool PDF converter suite for Indian exams and forms.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080D15",
@@ -28,6 +28,11 @@
       "name": "Compress to KB",
       "short_name": "Compress",
       "url": "/compress-image/"
+    },
+    {
+      "name": "PDF Converter Tools",
+      "short_name": "PDF Tools",
+      "url": "/pdf-tools/"
     }
   ],
   "icons": [

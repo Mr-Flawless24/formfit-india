@@ -1,9 +1,7 @@
-import JSZip from "jszip";
-import { PDFDocument, PDFName, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import * as XLSX from "xlsx";
+import type JSZip from "jszip";
+import type { PDFFont, PDFPage } from "pdf-lib";
 import { decodeImageInput } from "../image/pipeline";
-import { buildDocxBlob, buildPptxBlob, parsePptxBytes, type DocxBlock, type DocxPageInput } from "./ooxml";
-import { buildMinimalSrgbIccProfile, buildPdfAXmpMetadata } from "./pdfa";
+import type { DocxBlock, DocxPageInput } from "./ooxml";
 import type { PdfToolId } from "./catalog";
 
 export type PageSizeChoice = "auto" | "a4" | "letter";
@@ -67,6 +65,7 @@ interface PdfJsPage {
     promise: Promise<void>;
   };
   getTextContent: () => Promise<{ items: PdfJsTextItem[] }>;
+  cleanup?: () => void;
 }
 
 interface PdfJsDoc {
@@ -85,7 +84,28 @@ interface PdfJsModule {
   getDocument: (src: { data: Uint8Array; disableAutoFetch?: boolean; disableStream?: boolean }) => PdfJsLoadingTask;
 }
 
+// Lazy module loaders keep heavy libraries (pdf-lib, xlsx, jszip, mammoth) out of First Load JS.
 let cachedPdfJs: PdfJsModule | null = null;
+let cachedPdfLib: Promise<typeof import("pdf-lib")> | null = null;
+let cachedJsZip: Promise<typeof JSZip> | null = null;
+let cachedXlsx: Promise<typeof import("xlsx")> | null = null;
+
+function loadPdfLib() {
+  if (!cachedPdfLib) cachedPdfLib = import("pdf-lib");
+  return cachedPdfLib;
+}
+
+async function loadJsZip() {
+  if (!cachedJsZip) {
+    cachedJsZip = import("jszip").then((m) => ("default" in m ? (m.default as typeof JSZip) : (m as unknown as typeof JSZip)));
+  }
+  return cachedJsZip;
+}
+
+function loadXlsx() {
+  if (!cachedXlsx) cachedXlsx = import("xlsx");
+  return cachedXlsx;
+}
 
 async function loadPdfJs(): Promise<PdfJsModule> {
   if (cachedPdfJs) return cachedPdfJs;
@@ -97,6 +117,11 @@ async function loadPdfJs(): Promise<PdfJsModule> {
   return mod;
 }
 
+function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 function roundKb(bytes: number): number {
   return Math.round((bytes / 1024) * 10) / 10;
 }
@@ -104,6 +129,16 @@ function roundKb(bytes: number): number {
 function stemName(fileName: string, fallback = "document"): string {
   const clean = fileName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
   return clean || fallback;
+}
+
+export function isDarkHexColor(hex: string): boolean {
+  const clean = hex.replace(/^#/, "").trim();
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luminance < 140;
 }
 
 /**
@@ -166,10 +201,28 @@ function getMarginPt(margins: MarginChoice): number {
   return 24;
 }
 
-function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+function breakLongToken(token: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  if (font.widthOfTextAtSize(token, size) <= maxWidth || token.length <= 1) return [token];
+  const chunks: string[] = [];
+  let current = "";
+  for (const ch of token) {
+    const next = current + ch;
+    if (current && font.widthOfTextAtSize(next, size) > maxWidth) {
+      chunks.push(current);
+      current = ch;
+    } else {
+      current = next;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+export function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const safe = sanitizeWinAnsi(text);
-  const words = safe.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
+  const rawWords = safe.split(/\s+/).filter(Boolean);
+  if (rawWords.length === 0) return [];
+  const words = rawWords.flatMap((w) => breakLongToken(w, font, size, maxWidth));
   const lines: string[] = [];
   let line = words[0];
 
@@ -184,6 +237,45 @@ function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): 
   }
   lines.push(line);
   return lines;
+}
+
+function truncateForWidth(text: string, font: PDFFont, size: number, maxWidth: number): string {
+  const safe = sanitizeWinAnsi(text).replace(/\s+/g, " ").trim();
+  if (!safe || font.widthOfTextAtSize(safe, size) <= maxWidth) return safe;
+  const ellipsis = "...";
+  const ellW = font.widthOfTextAtSize(ellipsis, size);
+  let lo = 0;
+  let hi = safe.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (font.widthOfTextAtSize(safe.slice(0, mid), size) + ellW <= maxWidth) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return lo > 0 ? `${safe.slice(0, lo)}${ellipsis}` : safe.slice(0, 1);
+}
+
+/**
+ * Computes proportional column widths from actual row cell lengths,
+ * clamped so neither narrow nor wide columns starve neighbors.
+ */
+export function computeProportionalColWidths(rows: string[][], colCount: number, usableW: number): number[] {
+  const maxLens = Array.from({ length: colCount }, () => 4);
+  const sampleLimit = Math.min(rows.length, 200);
+  for (let r = 0; r < sampleLimit; r++) {
+    const row = rows[r];
+    for (let c = 0; c < colCount; c++) {
+      const len = (row[c] || "").trim().length;
+      if (len > maxLens[c]) maxLens[c] = Math.min(len, 42);
+    }
+  }
+  const totalWeight = maxLens.reduce((sum, v) => sum + v, 0) || colCount;
+  const minW = Math.min(usableW / colCount, 34);
+  const raw = maxLens.map((w) => Math.max(minW, (w / totalWeight) * usableW));
+  const rawSum = raw.reduce((sum, v) => sum + v, 0) || usableW;
+  return raw.map((w) => (w / rawSum) * usableW);
 }
 
 async function canvasToBlob(canvas: HTMLCanvasElement, mime: PdfImageFormat, quality: number): Promise<Blob> {
@@ -209,19 +301,47 @@ async function encodeCanvasWithOptionalCap(
   let best = await canvasToBlob(canvas, mime, quality);
   if (best.size <= targetBytes) return best;
 
-  let lo = 0.12;
-  let hi = quality;
-  for (let i = 0; i < 8; i++) {
-    const mid = (lo + hi) / 2;
-    const trial = await canvasToBlob(canvas, mime, mid);
-    if (trial.size <= targetBytes) {
-      best = trial;
-      lo = mid;
-    } else {
-      hi = mid;
+  const searchQuality = async (targetCanvas: HTMLCanvasElement, startQ: number): Promise<Blob> => {
+    let lo = 0.12;
+    let hi = startQ;
+    let candidate = await canvasToBlob(targetCanvas, mime, lo);
+    if (candidate.size > targetBytes) return candidate;
+    let winning = candidate;
+    for (let i = 0; i < 8; i++) {
+      const mid = (lo + hi) / 2;
+      const trial = await canvasToBlob(targetCanvas, mime, mid);
+      if (trial.size <= targetBytes) {
+        winning = trial;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
     }
+    return winning;
+  };
+
+  best = await searchQuality(canvas, quality);
+  if (best.size <= targetBytes) return best;
+
+  // Gentle downscale fallback when even minimum quality exceeds tight portal KB targets
+  let curW = canvas.width;
+  let curH = canvas.height;
+  for (let step = 0; step < 3 && best.size > targetBytes; step++) {
+    curW = Math.max(120, Math.round(curW * 0.8));
+    curH = Math.max(120, Math.round(curH * 0.8));
+    const tmp = document.createElement("canvas");
+    tmp.width = curW;
+    tmp.height = curH;
+    const tctx = tmp.getContext("2d");
+    if (!tctx) break;
+    tctx.fillStyle = "#FFFFFF";
+    tctx.fillRect(0, 0, curW, curH);
+    tctx.drawImage(canvas, 0, 0, curW, curH);
+    const trial = await searchQuality(tmp, Math.min(quality, 0.72));
+    releaseCanvas(tmp);
+    if (trial.size < best.size) best = trial;
   }
-  return best.size <= targetBytes ? best : canvasToBlob(canvas, mime, lo);
+  return best;
 }
 
 /**
@@ -238,6 +358,7 @@ export async function convertImagesToPdf(
   const quality = opts.imageQuality ?? 0.85;
   const maxKbPerPage = opts.maxKbPerPage ?? 0;
 
+  const { PDFDocument } = await loadPdfLib();
   const pdf = await PDFDocument.create();
   pdf.setCreator("FormFit India");
   pdf.setProducer("FormFit India (pdf-lib)");
@@ -269,6 +390,7 @@ export async function convertImagesToPdf(
     ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
 
     const jpgBlob = await encodeCanvasWithOptionalCap(canvas, "image/jpeg", quality, maxKbPerPage);
+    releaseCanvas(canvas);
     const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
     const embedded = await pdf.embedJpg(jpgBytes);
 
@@ -327,6 +449,11 @@ interface StructuredBlock {
   cells?: string[];
 }
 
+const INLINE_TAGS = new Set([
+  "a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "em", "i",
+  "kbd", "mark", "q", "s", "small", "span", "strong", "sub", "sup", "time", "u",
+]);
+
 export function extractBlocksFromHtml(html: string): StructuredBlock[] {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, "text/html");
@@ -358,14 +485,37 @@ export function extractBlocksFromHtml(html: string): StructuredBlock[] {
       if (t) blocks.push({ kind: "p", text: t });
       return;
     }
-    if (node.children.length === 0) {
+
+    const childElements = Array.from(node.children);
+    const hasBlockChild = childElements.some((c) => !INLINE_TAGS.has(c.tagName.toLowerCase()));
+    if (!hasBlockChild) {
       const t = (node.textContent || "").replace(/\s+/g, " ").trim();
       if (t) blocks.push({ kind: "p", text: t });
       return;
     }
-    for (const child of Array.from(node.children)) {
-      walk(child);
+
+    // Walk childNodes so direct text before/between block children is preserved
+    let inlineBuf = "";
+    const flushInline = () => {
+      const t = inlineBuf.replace(/\s+/g, " ").trim();
+      if (t) blocks.push({ kind: "p", text: t });
+      inlineBuf = "";
+    };
+
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 3) {
+        inlineBuf += child.textContent || "";
+      } else if (child.nodeType === 1) {
+        const el = child as Element;
+        if (INLINE_TAGS.has(el.tagName.toLowerCase())) {
+          inlineBuf += el.textContent || "";
+        } else {
+          flushInline();
+          walk(el);
+        }
+      }
     }
+    flushInline();
   };
   walk(doc.body);
   return blocks;
@@ -375,7 +525,8 @@ async function renderStructuredBlocksToPdf(
   blocks: StructuredBlock[],
   title: string,
   opts: PdfConvertOptions
-): Promise<Blob> {
+): Promise<{ blob: Blob; pageCount: number }> {
+  const { PDFDocument, StandardFonts, rgb } = await loadPdfLib();
   const [pw, ph] = getPaperSize(
     opts.pageSize === "letter" ? "letter" : "a4",
     opts.orientation === "landscape" ? "landscape" : "portrait"
@@ -457,7 +608,10 @@ async function renderStructuredBlocksToPdf(
   }
 
   const outBytes = await pdf.save();
-  return new Blob([new Uint8Array(outBytes)], { type: "application/pdf" });
+  return {
+    blob: new Blob([new Uint8Array(outBytes)], { type: "application/pdf" }),
+    pageCount: pdf.getPageCount(),
+  };
 }
 
 /**
@@ -475,8 +629,7 @@ export async function convertWordToPdf(
   opts.onProgress?.(60, "Laying out PDF pages…");
 
   const blocks = extractBlocksFromHtml(previewHtml);
-  const blob = await renderStructuredBlocksToPdf(blocks, stemName(file.name), opts);
-  const parsedDoc = await PDFDocument.load(await blob.arrayBuffer());
+  const { blob, pageCount } = await renderStructuredBlocksToPdf(blocks, stemName(file.name), opts);
   opts.onProgress?.(100, "Done");
 
   return {
@@ -486,10 +639,10 @@ export async function convertWordToPdf(
     mimeType: "application/pdf",
     sizeBytes: blob.size,
     sizeKb: roundKb(blob.size),
-    pageCount: parsedDoc.getPageCount(),
+    pageCount,
     previewHtml,
     notes: [
-      `Converted ${file.name} (${parsedDoc.getPageCount()} page${parsedDoc.getPageCount() > 1 ? "s" : ""}) locally via mammoth + pdf-lib.`,
+      `Converted ${file.name} (${pageCount} page${pageCount > 1 ? "s" : ""}) locally via mammoth + pdf-lib.`,
       "Tip: for complex custom fonts or non-Latin scripts, use 'Print / Save Vector PDF' below.",
     ],
   };
@@ -503,6 +656,7 @@ export async function convertPptxToPdf(
   opts: PdfConvertOptions = {}
 ): Promise<PdfConversionResult & { previewSlides: Array<{ index: number; title: string; url: string }> }> {
   opts.onProgress?.(15, "Unpacking PowerPoint (.pptx) slides…");
+  const [{ PDFDocument }, { parsePptxBytes }] = await Promise.all([loadPdfLib(), import("./ooxml")]);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const slides = await parsePptxBytes(bytes);
   if (slides.length === 0) throw new Error("No slides found in this .pptx file.");
@@ -531,8 +685,8 @@ export async function convertPptxToPdf(
     ctx.fillStyle = slide.bgHex || "#FFFFFF";
     ctx.fillRect(0, 0, cw, ch);
 
-    // Subtle accent bar
-    const isDark = slide.bgHex.toLowerCase() !== "#ffffff" && /^#[0-3]/i.test(slide.bgHex);
+    // Subtle accent bar & luminance-based contrast detection
+    const isDark = isDarkHexColor(slide.bgHex);
     ctx.fillStyle = "#2563EB";
     ctx.fillRect(0, 0, cw, Math.round(ch * 0.014));
 
@@ -607,6 +761,7 @@ export async function convertPptxToPdf(
     ctx.fillText(`Slide ${slide.index} / ${slides.length}`, padX, Math.round(ch * 0.96));
 
     const jpgBlob = await canvasToBlob(canvas, "image/jpeg", opts.imageQuality ?? 0.88);
+    releaseCanvas(canvas);
     previewSlides.push({ index: slide.index, title: slide.title, url: URL.createObjectURL(jpgBlob) });
 
     const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
@@ -636,6 +791,7 @@ export async function convertPptxToPdf(
  * 4. Excel (.xlsx / .xls / .csv) -> PDF
  */
 export async function inspectSpreadsheetSheets(file: File): Promise<string[]> {
+  const XLSX = await loadXlsx();
   const ab = await file.arrayBuffer();
   const wb = XLSX.read(ab, { type: "array" });
   return wb.SheetNames;
@@ -646,6 +802,7 @@ export async function convertExcelToPdf(
   opts: PdfConvertOptions = {}
 ): Promise<PdfConversionResult> {
   opts.onProgress?.(20, "Parsing spreadsheet sheets…");
+  const [XLSX, { PDFDocument, StandardFonts, rgb }] = await Promise.all([loadXlsx(), loadPdfLib()]);
   const ab = await file.arrayBuffer();
   const wb = XLSX.read(ab, { type: "array" });
   const sheetsToExport =
@@ -688,12 +845,21 @@ export async function convertExcelToPdf(
     previewTable.push({ sheetName: sName, rows: rows.slice(0, 40) });
     if (rows.length === 0) continue;
 
-    const colCount = Math.max(1, Math.min(18, ...rows.map((r) => r.length)));
-    const colW = usableW / colCount;
-    const fontSize = Math.max(6.5, Math.min(9.5, colW / 9));
+    // Use the MAXIMUM row length across the sheet (capped at 18 columns) so title/short rows never drop columns
+    const maxRowCols = rows.reduce((mx, r) => Math.max(mx, r.length), 1);
+    const colCount = Math.max(1, Math.min(18, maxRowCols));
+    const colWidths = computeProportionalColWidths(rows, colCount, usableW);
+    const colOffsets: number[] = [];
+    let runningX = margin;
+    for (let c = 0; c < colCount; c++) {
+      colOffsets.push(runningX);
+      runningX += colWidths[c];
+    }
+    const avgColW = usableW / colCount;
+    const fontSize = Math.max(6.5, Math.min(9.5, avgColW / 8.5));
     const rowH = Math.max(16, fontSize * 2.1);
 
-    const headerRow = rows[0].slice(0, colCount);
+    const headerRow = rows[0];
     const drawSheetHeader = (pg: PDFPage, yTop: number) => {
       pg.drawText(sanitizeWinAnsi(sName), {
         x: margin,
@@ -704,17 +870,18 @@ export async function convertExcelToPdf(
       });
       const hy = yTop - 20;
       for (let c = 0; c < colCount; c++) {
-        const x = margin + c * colW;
+        const x = colOffsets[c];
+        const cw = colWidths[c];
         pg.drawRectangle({
           x,
           y: hy - rowH,
-          width: colW,
+          width: cw,
           height: rowH,
           color: rgb(0.9, 0.94, 0.99),
           borderColor: gridlines ? rgb(0.7, 0.77, 0.86) : undefined,
           borderWidth: gridlines ? 0.5 : 0,
         });
-        const label = sanitizeWinAnsi(headerRow[c] || "").slice(0, Math.max(4, Math.floor(colW / (fontSize * 0.58))));
+        const label = truncateForWidth(headerRow[c] || "", bold, fontSize, Math.max(12, cw - 6));
         pg.drawText(label, { x: x + 3, y: hy - rowH + (rowH - fontSize) / 2 + 1, size: fontSize, font: bold, color: rgb(0.08, 0.16, 0.3) });
       }
       return hy - rowH;
@@ -732,19 +899,20 @@ export async function convertExcelToPdf(
       }
       const row = rows[rIdx];
       for (let c = 0; c < colCount; c++) {
-        const x = margin + c * colW;
+        const x = colOffsets[c];
+        const cw = colWidths[c];
         if (gridlines) {
           page.drawRectangle({
             x,
             y: y - rowH,
-            width: colW,
+            width: cw,
             height: rowH,
             color: rIdx % 2 === 0 ? rgb(0.98, 0.99, 1) : rgb(1, 1, 1),
             borderColor: rgb(0.82, 0.86, 0.92),
             borderWidth: 0.4,
           });
         }
-        const val = sanitizeWinAnsi(row[c] || "").slice(0, Math.max(4, Math.floor(colW / (fontSize * 0.58))));
+        const val = truncateForWidth(row[c] || "", regular, fontSize, Math.max(12, cw - 6));
         page.drawText(val, { x: x + 3, y: y - rowH + (rowH - fontSize) / 2 + 1, size: fontSize, font: regular, color: rgb(0.14, 0.18, 0.24) });
       }
       y -= rowH;
@@ -786,8 +954,7 @@ export async function convertHtmlToPdf(
   const blocks = extractBlocksFromHtml(htmlString);
   if (blocks.length === 0) throw new Error("No visible text or tables found in the HTML markup.");
   opts.onProgress?.(65, "Generating paginated PDF…");
-  const blob = await renderStructuredBlocksToPdf(blocks, stemName(sourceName), opts);
-  const parsedDoc = await PDFDocument.load(await blob.arrayBuffer());
+  const { blob, pageCount } = await renderStructuredBlocksToPdf(blocks, stemName(sourceName), opts);
   opts.onProgress?.(100, "Done");
 
   return {
@@ -797,9 +964,9 @@ export async function convertHtmlToPdf(
     mimeType: "application/pdf",
     sizeBytes: blob.size,
     sizeKb: roundKb(blob.size),
-    pageCount: parsedDoc.getPageCount(),
+    pageCount,
     notes: [
-      `Exported sanitized HTML (${parsedDoc.getPageCount()} page${parsedDoc.getPageCount() > 1 ? "s" : ""}) with scripts stripped.`,
+      `Exported sanitized HTML (${pageCount} page${pageCount > 1 ? "s" : ""}) with scripts stripped.`,
       "Tip: click 'Print / Save Vector PDF' for full CSS flexbox, grid, and custom web fonts.",
     ],
   };
@@ -851,7 +1018,8 @@ export async function convertPdfToImages(
     const quality = opts.imageQuality ?? 0.88;
     const maxKb = opts.maxKbPerPage ?? 0;
 
-    const zip = new JSZip();
+    const JSZip = pages.length > 1 ? await loadJsZip() : null;
+    const zip = JSZip ? new JSZip() : null;
     const images: RenderedImagePage[] = [];
     const base = stemName(file.name);
 
@@ -859,33 +1027,41 @@ export async function convertPdfToImages(
       const pNum = pages[i];
       opts.onProgress?.(Math.round(15 + (i / pages.length) * 75), `Rendering page ${pNum} (${i + 1}/${pages.length})…`);
       const pg = await doc.getPage(pNum);
-      const vp = pg.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(vp.width));
-      canvas.height = Math.max(1, Math.round(vp.height));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context unavailable.");
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+      try {
+        const vp = pg.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas context unavailable.");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
 
-      const imgBlob = await encodeCanvasWithOptionalCap(canvas, format, quality, maxKb);
-      const fileName = `${base}-page-${pNum}.${ext}`;
-      zip.file(fileName, imgBlob);
-      images.push({
-        pageNumber: pNum,
-        fileName,
-        blob: imgBlob,
-        url: URL.createObjectURL(imgBlob),
-        width: canvas.width,
-        height: canvas.height,
-        kb: roundKb(imgBlob.size),
-      });
+        const outW = canvas.width;
+        const outH = canvas.height;
+        const imgBlob = await encodeCanvasWithOptionalCap(canvas, format, quality, maxKb);
+        releaseCanvas(canvas);
+
+        const fileName = `${base}-page-${pNum}.${ext}`;
+        zip?.file(fileName, imgBlob);
+        images.push({
+          pageNumber: pNum,
+          fileName,
+          blob: imgBlob,
+          url: URL.createObjectURL(imgBlob),
+          width: outW,
+          height: outH,
+          kb: roundKb(imgBlob.size),
+        });
+      } finally {
+        pg.cleanup?.();
+      }
     }
 
-    opts.onProgress?.(94, "Packaging ZIP download…");
+    opts.onProgress?.(94, images.length === 1 ? "Finalizing image…" : "Packaging ZIP download…");
     const zipBlob =
-      images.length === 1
+      images.length === 1 || !zip
         ? images[0].blob
         : await zip.generateAsync({ type: "blob", mimeType: "application/zip" });
     const primaryFileName = images.length === 1 ? images[0].fileName : `${base}-pages-${ext}.zip`;
@@ -902,7 +1078,7 @@ export async function convertPdfToImages(
       images,
       notes: [
         `Rendered ${images.length} page${images.length > 1 ? "s" : ""} at ${scale}× scale (${ext.toUpperCase()}).`,
-        ...(maxKb > 0 ? [`Applied binary-search quality tuning targeting ≤ ${maxKb} KB per page.`] : []),
+        ...(maxKb > 0 ? [`Applied binary-search quality & downscale tuning targeting ≤ ${maxKb} KB per page.`] : []),
       ],
     };
   } finally {
@@ -973,42 +1149,48 @@ export async function convertPdfToWord(
       const pNum = pages[i];
       opts.onProgress?.(Math.round(15 + (i / pages.length) * 70), `Extracting text from page ${pNum}…`);
       const pg = await doc.getPage(pNum);
-      const tc = await pg.getTextContent();
-      const lines = groupItemsIntoLines(tc.items);
-      const avgFont =
-        lines.length > 0 ? lines.reduce((sum, l) => sum + l.fontSize, 0) / lines.length : 11;
+      try {
+        const tc = await pg.getTextContent();
+        const lines = groupItemsIntoLines(tc.items);
+        const avgFont =
+          lines.length > 0 ? lines.reduce((sum, l) => sum + l.fontSize, 0) / lines.length : 11;
 
-      const blocks: DocxBlock[] = lines.map((l) => ({
-        kind: l.fontSize >= avgFont * 1.25 && l.text.length < 110 ? "heading" : "paragraph",
-        text: l.text,
-      }));
+        const blocks: DocxBlock[] = lines.map((l) => ({
+          kind: l.fontSize >= avgFont * 1.25 && l.text.length < 110 ? "heading" : "paragraph",
+          text: l.text,
+        }));
 
-      let imageBytes: Uint8Array | undefined;
-      let imageWidthPx: number | undefined;
-      let imageHeightPx: number | undefined;
+        let imageBytes: Uint8Array | undefined;
+        let imageWidthPx: number | undefined;
+        let imageHeightPx: number | undefined;
 
-      if (blocks.length === 0 && embedScanned) {
-        scannedPages++;
-        const vp = pg.getViewport({ scale: 1.5 });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(vp.width));
-        canvas.height = Math.max(1, Math.round(vp.height));
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-          const jpg = await canvasToBlob(canvas, "image/jpeg", 0.85);
-          imageBytes = new Uint8Array(await jpg.arrayBuffer());
-          imageWidthPx = canvas.width;
-          imageHeightPx = canvas.height;
+        if (blocks.length === 0 && embedScanned) {
+          scannedPages++;
+          const vp = pg.getViewport({ scale: 1.5 });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(vp.width));
+          canvas.height = Math.max(1, Math.round(vp.height));
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+            imageWidthPx = canvas.width;
+            imageHeightPx = canvas.height;
+            const jpg = await canvasToBlob(canvas, "image/jpeg", 0.85);
+            imageBytes = new Uint8Array(await jpg.arrayBuffer());
+          }
+          releaseCanvas(canvas);
         }
-      }
 
-      docxPages.push({ blocks, imageBytes, imageWidthPx, imageHeightPx });
+        docxPages.push({ blocks, imageBytes, imageWidthPx, imageHeightPx });
+      } finally {
+        pg.cleanup?.();
+      }
     }
 
     opts.onProgress?.(92, "Building Word (.docx) package…");
+    const { buildDocxBlob } = await import("./ooxml");
     const blob = await buildDocxBlob(docxPages, stemName(file.name));
     opts.onProgress?.(100, "Done");
 
@@ -1052,40 +1234,49 @@ export async function convertPdfToPptx(
       const pNum = pages[i];
       opts.onProgress?.(Math.round(15 + (i / pages.length) * 72), `Building slide ${i + 1} of ${pages.length}…`);
       const pg = await doc.getPage(pNum);
-      const vp = pg.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(vp.width));
-      canvas.height = Math.max(1, Math.round(vp.height));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context unavailable.");
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+      try {
+        const vp = pg.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(vp.width));
+        canvas.height = Math.max(1, Math.round(vp.height));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas context unavailable.");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
 
-      const jpgBlob = await canvasToBlob(canvas, "image/jpeg", opts.imageQuality ?? 0.88);
-      const tc = await pg.getTextContent();
-      const notesText = groupItemsIntoLines(tc.items)
-        .map((l) => l.text)
-        .join("\n");
+        const outW = canvas.width;
+        const outH = canvas.height;
+        const jpgBlob = await canvasToBlob(canvas, "image/jpeg", opts.imageQuality ?? 0.88);
+        releaseCanvas(canvas);
 
-      slides.push({
-        imageBytes: new Uint8Array(await jpgBlob.arrayBuffer()),
-        widthPx: canvas.width,
-        heightPx: canvas.height,
-        notesText,
-      });
-      previews.push({
-        pageNumber: pNum,
-        fileName: `slide-${pNum}.jpg`,
-        blob: jpgBlob,
-        url: URL.createObjectURL(jpgBlob),
-        width: canvas.width,
-        height: canvas.height,
-        kb: roundKb(jpgBlob.size),
-      });
+        const tc = await pg.getTextContent();
+        const notesText = groupItemsIntoLines(tc.items)
+          .map((l) => l.text)
+          .join("\n");
+
+        slides.push({
+          imageBytes: new Uint8Array(await jpgBlob.arrayBuffer()),
+          widthPx: outW,
+          heightPx: outH,
+          notesText,
+        });
+        previews.push({
+          pageNumber: pNum,
+          fileName: `slide-${pNum}.jpg`,
+          blob: jpgBlob,
+          url: URL.createObjectURL(jpgBlob),
+          width: outW,
+          height: outH,
+          kb: roundKb(jpgBlob.size),
+        });
+      } finally {
+        pg.cleanup?.();
+      }
     }
 
     opts.onProgress?.(94, "Packaging PowerPoint (.pptx)…");
+    const { buildPptxBlob } = await import("./ooxml");
     const blob = await buildPptxBlob(slides, stemName(file.name));
     opts.onProgress?.(100, "Done");
 
@@ -1113,7 +1304,7 @@ export async function convertPdfToExcel(
   opts: PdfConvertOptions = {}
 ): Promise<PdfConversionResult> {
   opts.onProgress?.(10, "Opening PDF for table extraction…");
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const [XLSX, bytes] = await Promise.all([loadXlsx(), file.arrayBuffer().then((ab) => new Uint8Array(ab))]);
   const doc = await openPdfWithPdfJs(bytes);
   try {
     const pages = parsePageRange(opts.pageRange, doc.numPages);
@@ -1126,61 +1317,68 @@ export async function convertPdfToExcel(
       const pNum = pages[i];
       opts.onProgress?.(Math.round(15 + (i / pages.length) * 72), `Extracting tables from page ${pNum}…`);
       const pg = await doc.getPage(pNum);
-      const tc = await pg.getTextContent();
+      try {
+        const tc = await pg.getTextContent();
 
-      const items = tc.items
-        .filter((it) => typeof it.str === "string" && it.str.trim().length > 0)
-        .map((it) => ({
-          text: (it.str || "").trim(),
-          x: Math.round((it.transform?.[4] ?? 0) / 8) * 8,
-          y: it.transform?.[5] ?? 0,
-        }));
+        const items = tc.items
+          .filter((it) => typeof it.str === "string" && it.str.trim().length > 0)
+          .map((it) => ({
+            text: (it.str || "").trim(),
+            rawX: it.transform?.[4] ?? 0,
+            x: Math.round((it.transform?.[4] ?? 0) / 8) * 8,
+            y: it.transform?.[5] ?? 0,
+          }));
 
-      items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
+        items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.rawX - b.rawX));
 
-      const groupedRows: Array<Array<{ x: number; text: string }>> = [];
-      let prevY = Infinity;
-      for (const it of items) {
-        if (Math.abs(it.y - prevY) > 5 || groupedRows.length === 0) {
-          groupedRows.push([{ x: it.x, text: it.text }]);
-          prevY = it.y;
-        } else {
-          groupedRows[groupedRows.length - 1].push({ x: it.x, text: it.text });
-        }
-      }
-
-      // Discover column anchors by clustering X starts
-      const allXs = items.map((it) => it.x).sort((a, b) => a - b);
-      const anchors: number[] = [];
-      for (const x of allXs) {
-        if (anchors.length === 0 || x - anchors[anchors.length - 1] > 28) {
-          anchors.push(x);
-        }
-      }
-
-      const matrix: string[][] = groupedRows.map((row) => {
-        const cols = Array.from({ length: Math.max(1, anchors.length) }, () => "");
-        for (const cell of row) {
-          let bestIdx = 0;
-          let bestDist = Infinity;
-          for (let ai = 0; ai < anchors.length; ai++) {
-            const d = Math.abs(cell.x - anchors[ai]);
-            if (d < bestDist) {
-              bestDist = d;
-              bestIdx = ai;
-            }
+        const groupedRows: Array<Array<{ rawX: number; x: number; text: string }>> = [];
+        let prevY = Infinity;
+        for (const it of items) {
+          if (Math.abs(it.y - prevY) > 5 || groupedRows.length === 0) {
+            groupedRows.push([{ rawX: it.rawX, x: it.x, text: it.text }]);
+            prevY = it.y;
+          } else {
+            groupedRows[groupedRows.length - 1].push({ rawX: it.rawX, x: it.x, text: it.text });
           }
-          cols[bestIdx] = cols[bestIdx] ? `${cols[bestIdx]} ${cell.text}` : cell.text;
         }
-        return cols;
-      });
 
-      totalRows += matrix.length;
-      const sheetName = `Page ${pNum}`;
-      const ws = XLSX.utils.aoa_to_sheet(matrix.length > 0 ? matrix : [["(No selectable text found on this page)"]]);
-      XLSX.utils.book_append_sheet(wb, ws, sheetName);
-      previewTable.push({ sheetName, rows: matrix.slice(0, 40) });
-      if (!firstCsv) firstCsv = XLSX.utils.sheet_to_csv(ws);
+        // Discover column anchors by clustering X starts
+        const allXs = items.map((it) => it.x).sort((a, b) => a - b);
+        const anchors: number[] = [];
+        for (const x of allXs) {
+          if (anchors.length === 0 || x - anchors[anchors.length - 1] > 28) {
+            anchors.push(x);
+          }
+        }
+
+        const matrix: string[][] = groupedRows.map((row) => {
+          // Sort cells left-to-right within each row so multi-word cells stay in natural reading order
+          row.sort((a, b) => a.rawX - b.rawX);
+          const cols = Array.from({ length: Math.max(1, anchors.length) }, () => "");
+          for (const cell of row) {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let ai = 0; ai < anchors.length; ai++) {
+              const d = Math.abs(cell.x - anchors[ai]);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = ai;
+              }
+            }
+            cols[bestIdx] = cols[bestIdx] ? `${cols[bestIdx]} ${cell.text}` : cell.text;
+          }
+          return cols;
+        });
+
+        totalRows += matrix.length;
+        const sheetName = `Page ${pNum}`.slice(0, 31);
+        const ws = XLSX.utils.aoa_to_sheet(matrix.length > 0 ? matrix : [["(No selectable text found on this page)"]]);
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        previewTable.push({ sheetName, rows: matrix.slice(0, 40) });
+        if (!firstCsv) firstCsv = XLSX.utils.sheet_to_csv(ws);
+      } finally {
+        pg.cleanup?.();
+      }
     }
 
     opts.onProgress?.(94, "Generating Excel (.xlsx) workbook…");
@@ -1220,9 +1418,11 @@ export async function convertPdfToPdfA(
   opts: PdfConvertOptions = {}
 ): Promise<PdfConversionResult> {
   const mode: PdfAMode = opts.pdfaMode ?? "flatten";
+  const [{ PDFDocument, PDFDict, PDFName, PDFString }, { buildMinimalSrgbIccProfile, buildPdfAXmpMetadata }] =
+    await Promise.all([loadPdfLib(), import("./pdfa")]);
   const srcBytes = new Uint8Array(await file.arrayBuffer());
   const title = stemName(file.name);
-  let targetPdf: PDFDocument;
+  let targetPdf: Awaited<ReturnType<typeof PDFDocument.create>>;
   let pageCount = 0;
 
   if (mode === "flatten") {
@@ -1235,21 +1435,26 @@ export async function convertPdfToPdfA(
       for (let p = 1; p <= pdfjs.numPages; p++) {
         opts.onProgress?.(Math.round(15 + (p / pdfjs.numPages) * 65), `Embedding sRGB page ${p}/${pdfjs.numPages}…`);
         const pg = await pdfjs.getPage(p);
-        const vp1 = pg.getViewport({ scale: 1 });
-        const vp = pg.getViewport({ scale });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(vp.width));
-        canvas.height = Math.max(1, Math.round(vp.height));
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas context unavailable.");
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+        try {
+          const vp1 = pg.getViewport({ scale: 1 });
+          const vp = pg.getViewport({ scale });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(vp.width));
+          canvas.height = Math.max(1, Math.round(vp.height));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Canvas context unavailable.");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await pg.render({ canvasContext: ctx, viewport: vp }).promise;
 
-        const jpgBlob = await canvasToBlob(canvas, "image/jpeg", opts.imageQuality ?? 0.9);
-        const embedded = await targetPdf.embedJpg(new Uint8Array(await jpgBlob.arrayBuffer()));
-        const outPage = targetPdf.addPage([vp1.width, vp1.height]);
-        outPage.drawImage(embedded, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+          const jpgBlob = await canvasToBlob(canvas, "image/jpeg", opts.imageQuality ?? 0.9);
+          releaseCanvas(canvas);
+          const embedded = await targetPdf.embedJpg(new Uint8Array(await jpgBlob.arrayBuffer()));
+          const outPage = targetPdf.addPage([vp1.width, vp1.height]);
+          outPage.drawImage(embedded, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+        } finally {
+          pg.cleanup?.();
+        }
       }
     } finally {
       await pdfjs.destroy();
@@ -1268,11 +1473,18 @@ export async function convertPdfToPdfA(
   targetPdf.setCreationDate(now);
   targetPdf.setModificationDate(now);
 
-  // Strip interactive scripting dictionaries if present
+  // Strip interactive scripting dictionaries from catalog, /Names, and individual pages
   targetPdf.catalog.delete(PDFName.of("OpenAction"));
   targetPdf.catalog.delete(PDFName.of("AA"));
   targetPdf.catalog.delete(PDFName.of("JS"));
   targetPdf.catalog.delete(PDFName.of("JavaScript"));
+  const namesDict = targetPdf.catalog.lookup(PDFName.of("Names"));
+  if (namesDict instanceof PDFDict) {
+    namesDict.delete(PDFName.of("JavaScript"));
+  }
+  for (const page of targetPdf.getPages()) {
+    page.node.delete(PDFName.of("AA"));
+  }
 
   // Mark document structure info
   targetPdf.catalog.set(
@@ -1289,7 +1501,7 @@ export async function convertPdfToPdfA(
   const xmpRef = targetPdf.context.register(xmpStream);
   targetPdf.catalog.set(PDFName.of("Metadata"), xmpRef);
 
-  // Attach valid sRGB ICC v2.1 OutputIntent
+  // Attach valid sRGB ICC v2.1 OutputIntent using true PDFString objects (not PDFNames)
   const iccBytes = buildMinimalSrgbIccProfile();
   const iccStream = targetPdf.context.stream(iccBytes, {
     N: 3,
@@ -1297,11 +1509,11 @@ export async function convertPdfToPdfA(
   });
   const iccRef = targetPdf.context.register(iccStream);
   const outputIntentDict = targetPdf.context.obj({
-    Type: "OutputIntent",
-    S: "GTS_PDFA1",
-    OutputConditionIdentifier: "(sRGB IEC61966-2.1)",
-    Info: "(sRGB IEC61966-2.1)",
-    RegistryName: "(http://www.color.org)",
+    Type: PDFName.of("OutputIntent"),
+    S: PDFName.of("GTS_PDFA1"),
+    OutputConditionIdentifier: PDFString.of("sRGB IEC61966-2.1"),
+    Info: PDFString.of("sRGB IEC61966-2.1"),
+    RegistryName: PDFString.of("http://www.color.org"),
     DestOutputProfile: iccRef,
   });
   targetPdf.catalog.set(
@@ -1384,6 +1596,7 @@ export async function createSampleFilesForTool(toolId: PdfToolId): Promise<{ fil
   }
 
   if (toolId === "word-to-pdf") {
+    const { buildDocxBlob } = await import("./ooxml");
     const blob = await buildDocxBlob(
       [
         {
@@ -1409,6 +1622,7 @@ export async function createSampleFilesForTool(toolId: PdfToolId): Promise<{ fil
   }
 
   if (toolId === "powerpoint-to-pdf") {
+    const JSZip = await loadJsZip();
     const zip = new JSZip();
     zip.file(
       "[Content_Types].xml",
@@ -1436,6 +1650,7 @@ export async function createSampleFilesForTool(toolId: PdfToolId): Promise<{ fil
   }
 
   if (toolId === "excel-to-pdf") {
+    const XLSX = await loadXlsx();
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([
       ["Exam / Portal", "Photo Dimensions", "Photo KB", "Signature Dimensions", "Sig KB"],
@@ -1454,6 +1669,7 @@ export async function createSampleFilesForTool(toolId: PdfToolId): Promise<{ fil
   }
 
   // All "Convert from PDF" tools share a crisp multi-page sample PDF
+  const { PDFDocument, StandardFonts, rgb } = await loadPdfLib();
   const pdf = await PDFDocument.create();
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const reg = await pdf.embedFont(StandardFonts.Helvetica);

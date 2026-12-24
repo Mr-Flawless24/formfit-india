@@ -1,9 +1,28 @@
 import JSZip from "jszip";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
 import { PDF_FROM_TOOLS, PDF_TOOLS, PDF_TO_TOOLS } from "../pdf/catalog";
-import { parsePageRange, sanitizeWinAnsi } from "../pdf/converters";
+import {
+  computeProportionalColWidths,
+  convertExcelToPdf,
+  convertPdfToPdfA,
+  isDarkHexColor,
+  parsePageRange,
+  sanitizeWinAnsi,
+  wrapText,
+} from "../pdf/converters";
 import { buildDocxBlob, buildPptxBlob, parsePptxBytes } from "../pdf/ooxml";
 import { buildMinimalSrgbIccProfile, buildPdfAXmpMetadata } from "../pdf/pdfa";
+
+function makeTestFile(bytes: Uint8Array, name: string, type: string): File {
+  const blob = new Blob([new Uint8Array(bytes).buffer], { type });
+  return Object.assign(blob, {
+    name,
+    lastModified: Date.now(),
+    webkitRelativePath: "",
+  }) as unknown as File;
+}
 
 describe("PDF tools suite catalog & helpers", () => {
   it("defines exactly 5 Convert-to-PDF and 5 Convert-from-PDF tools with unique SEO metadata", () => {
@@ -44,7 +63,58 @@ describe("PDF tools suite catalog & helpers", () => {
     expect(out).not.toMatch(/[\u20B9\u2014\u201C\u201D\u2192]/);
   });
 
-  it("builds a valid IEC 61966-2.1 sRGB ICC v2.1 profile and PDF/A-2b XMP metadata", () => {
+  it("evaluates relative luminance accurately for slide backgrounds", () => {
+    expect(isDarkHexColor("#0F172A")).toBe(true);
+    expect(isDarkHexColor("#001A4D")).toBe(true);
+    expect(isDarkHexColor("#10E0B0")).toBe(false);
+    expect(isDarkHexColor("#FFFFFF")).toBe(false);
+    expect(isDarkHexColor("#F1F5F9")).toBe(false);
+  });
+
+  it("wraps long unbreakable tokens so no line exceeds maxWidth", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const maxWidth = 140;
+    const longUrl = "https://formfitindia.in/very-long-unbreakable-application-token-1234567890abcdef";
+    const lines = wrapText(`Verify ${longUrl} now`, font, 10, maxWidth);
+    expect(lines.length).toBeGreaterThan(2);
+    for (const line of lines) {
+      expect(font.widthOfTextAtSize(line, 10)).toBeLessThanOrEqual(maxWidth + 0.5);
+    }
+  });
+
+  it("computes proportional column widths and preserves all columns in Excel-to-PDF even with a 1-cell title row", async () => {
+    const rows = [
+      ["Quarterly Report"],
+      ["ID", "Candidate Full Name", "Exam", "Status", "Score"],
+      ["1", "Aarav Sharma", "SSC CGL", "Verified", "158.5"],
+    ];
+    const widths = computeProportionalColWidths(rows, 5, 500);
+    expect(widths).toHaveLength(5);
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(500, 3);
+    expect(widths[1]).toBeGreaterThan(widths[0]);
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, ws, "Report");
+    const xlsxBytes = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }));
+    const file = makeTestFile(
+      xlsxBytes,
+      "report.xlsx",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    const res = await convertExcelToPdf(file, {
+      pageSize: "a4",
+      orientation: "landscape",
+      margins: "small",
+    });
+    expect(res.sizeBytes).toBeGreaterThan(500);
+    expect(res.previewTable?.[0]?.rows[1]).toHaveLength(5);
+    expect(res.pageCount).toBe(1);
+    expect(res.previewTable?.[0]?.rows[1][4]).toBe("Score");
+  });
+
+  it("builds a valid IEC 61966-2.1 sRGB ICC v2.1 profile and emits PDFString in PDF/A-2b OutputIntent", async () => {
     const icc = buildMinimalSrgbIccProfile();
     expect(icc.length).toBeGreaterThan(256);
     const sizeHeader =
@@ -59,9 +129,21 @@ describe("PDF tools suite catalog & helpers", () => {
     expect(xmp).toContain("<pdfaid:part>2</pdfaid:part>");
     expect(xmp).toContain("<pdfaid:conformance>B</pdfaid:conformance>");
     expect(xmp).toContain("SSC &amp; &quot;Notice&quot; &lt;2026&gt;");
+
+    // Verify metadata-mode PDF/A writes PDFString (sRGB IEC61966-2.1), not PDFName /#28sRGB...
+    const srcPdf = await PDFDocument.create();
+    srcPdf.addPage([400, 400]);
+    const srcBytes = await srcPdf.save();
+    const srcFile = makeTestFile(new Uint8Array(srcBytes), "sample.pdf", "application/pdf");
+    const pdfa = await convertPdfToPdfA(srcFile, { pdfaMode: "metadata" });
+    const pdfaBytes = new Uint8Array(await pdfa.primaryBlob.arrayBuffer());
+    const rawLatin1 = new TextDecoder("latin1").decode(pdfaBytes);
+    expect(rawLatin1).toContain("/OutputConditionIdentifier (sRGB IEC61966-2.1)");
+    expect(rawLatin1).not.toContain("/#28sRGB");
   });
 
-  it("generates valid OOXML .docx and .pptx packages and parses .pptx slides", async () => {
+  it("generates valid OOXML .docx (with namespaces & image drawing metadata) and parses .pptx media variants", async () => {
+    const fakeJpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
     const docxBlob = await buildDocxBlob(
       [
         {
@@ -70,6 +152,12 @@ describe("PDF tools suite catalog & helpers", () => {
             { kind: "paragraph", text: "Body line with <xml> & chars." },
           ],
         },
+        {
+          blocks: [],
+          imageBytes: fakeJpg,
+          imageWidthPx: 800,
+          imageHeightPx: 1000,
+        },
       ],
       "Unit Test Doc"
     );
@@ -77,9 +165,11 @@ describe("PDF tools suite catalog & helpers", () => {
     const docXml = await docxZip.files["word/document.xml"].async("string");
     expect(docXml).toContain("Test Heading");
     expect(docXml).toContain("&lt;xml&gt; &amp; chars.");
+    expect(docXml).toContain('xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"');
+    expect(docXml).toContain("wp:cNvGraphicFramePr");
+    expect(docXml).toContain("wp:effectExtent");
 
     // Build and round-trip a 2-slide PPTX
-    const fakeJpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
     const pptxBlob = await buildPptxBlob(
       [
         { imageBytes: fakeJpg, widthPx: 1280, heightPx: 720, notesText: "Speaker Note 1" },
@@ -93,16 +183,23 @@ describe("PDF tools suite catalog & helpers", () => {
     const notes1 = await pptxZip.files["ppt/notesSlides/notesSlide1.xml"].async("string");
     expect(notes1).toContain("Speaker Note 1");
 
-    // Parse a crafted PPTX with text & background color
+    // Parse a crafted PPTX with text, background color, and /ppt/media/ target path
     const rawZip = new JSZip();
     rawZip.file(
       "ppt/slides/slide1.xml",
       `<p:sld><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="112233"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Hello Deck</a:t></a:r></a:p><a:p><a:r><a:t>Bullet One</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`
     );
+    rawZip.file(
+      "ppt/slides/_rels/slide1.xml.rels",
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Target="/ppt/media/image1.jpg"/></Relationships>`
+    );
+    rawZip.file("ppt/media/image1.jpg", fakeJpg);
     const parsed = await parsePptxBytes(await rawZip.generateAsync({ type: "uint8array" }));
     expect(parsed).toHaveLength(1);
     expect(parsed[0].title).toBe("Hello Deck");
     expect(parsed[0].lines).toEqual(["Bullet One"]);
     expect(parsed[0].bgHex).toBe("#112233");
+    expect(parsed[0].images).toHaveLength(1);
+    expect(parsed[0].images[0].mime).toBe("image/jpeg");
   });
 });

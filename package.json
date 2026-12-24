@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "synth": "cd infra && npm run synth"
+    "synth": "cd infra && npm run synth",
+    "test:seo": "node --test seo/seo.test.mjs"
   },
   "dependencies": {
     "aws-rum-web": "^3.2.1",

@@ -41,9 +41,52 @@ function triggerBlobDownload(url: string, fileName: string): void {
 }
 
 function sanitizePreviewHtml(raw: string): string {
+  if (typeof DOMParser !== "undefined") {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(raw, "text/html");
+    const blockedTags = [
+      "script",
+      "iframe",
+      "object",
+      "embed",
+      "applet",
+      "base",
+      "meta",
+      "link",
+      "form",
+      "svg",
+      "math",
+      "template",
+    ];
+    for (const tag of blockedTags) {
+      doc.querySelectorAll(tag).forEach((el) => el.remove());
+    }
+    const urlAttrs = new Set(["href", "src", "action", "formaction", "xlink:href", "poster"]);
+    doc.querySelectorAll("*").forEach((el) => {
+      for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.trim();
+        if (name.startsWith("on") || name === "srcdoc") {
+          el.removeAttribute(attr.name);
+        } else if (urlAttrs.has(name)) {
+          const normalized = val.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (
+            normalized.startsWith("javascript:") ||
+            normalized.startsWith("vbscript:") ||
+            (normalized.startsWith("data:") && !normalized.startsWith("data:image/"))
+          ) {
+            el.removeAttribute(attr.name);
+          }
+        }
+      }
+    });
+    return doc.body.innerHTML;
+  }
   return raw
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+    .replace(/<(script|iframe|object|embed|applet|base|meta|link|form|svg|math|template)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(iframe|object|embed|base|meta|link)\b[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\b(?:href|src|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript):[^"]*"|'\s*(?:javascript|vbscript):[^']*')/gi, "");
 }
 
 function printHtmlDocument(html: string, title: string): void {
@@ -133,6 +176,7 @@ export function PdfConverterApp({ toolId }: { toolId: PdfToolId }) {
     async (incoming: FileList | File[]) => {
       const list = Array.from(incoming);
       if (list.length === 0) return;
+      revokePreviousOutputs();
       setErrorMsg(null);
       setResult(null);
       setWordPreviewHtml(null);
@@ -161,7 +205,7 @@ export function PdfConverterApp({ toolId }: { toolId: PdfToolId }) {
         }
       }
     },
-    [tool.multiple, toolId]
+    [revokePreviousOutputs, tool.multiple, toolId]
   );
 
   const loadSample = async () => {
@@ -173,6 +217,7 @@ export function PdfConverterApp({ toolId }: { toolId: PdfToolId }) {
       if (sample.htmlText !== undefined) {
         setHtmlInput(sample.htmlText);
       }
+      revokePreviousOutputs();
       setFiles(sample.files);
       setResult(null);
       setWordPreviewHtml(null);
@@ -201,12 +246,18 @@ export function PdfConverterApp({ toolId }: { toolId: PdfToolId }) {
   };
 
   const removeFile = (index: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== index));
-    if (files.length <= 1) {
-      setResult(null);
-      setSheets([]);
-      setSelectedSheets([]);
-    }
+    setFiles((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      if (next.length === 0) {
+        revokePreviousOutputs();
+        setResult(null);
+        setWordPreviewHtml(null);
+        setPptxPreviewSlides([]);
+        setSheets([]);
+        setSelectedSheets([]);
+      }
+      return next;
+    });
   };
 
   const runConvert = async () => {

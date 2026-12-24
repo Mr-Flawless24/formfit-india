@@ -41,6 +41,12 @@ export default function NotFoundPage() {
           >
             Compress Image
           </Link>
+          <Link
+            href="/pdf-tools/"
+            className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised"
+          >
+            PDF Tools
+          </Link>
         </div>
       </main>
       <SiteFooter />

@@ -1,4 +1,14 @@
-import JSZip from "jszip";
+import type JSZip from "jszip";
+
+let cachedJSZip: Promise<typeof JSZip> | null = null;
+async function loadJSZip(): Promise<typeof JSZip> {
+  if (!cachedJSZip) {
+    cachedJSZip = import("jszip").then((m) =>
+      "default" in m ? (m.default as typeof JSZip) : (m as unknown as typeof JSZip)
+    );
+  }
+  return cachedJSZip;
+}
 
 function escXml(s: string): string {
   return s
@@ -37,6 +47,7 @@ export interface DocxPageInput {
  * for scanned image-only PDF pages).
  */
 export async function buildDocxBlob(pages: DocxPageInput[], title = "Document"): Promise<Blob> {
+  const JSZip = await loadJSZip();
   const zip = new JSZip();
   const relsEntries: string[] = [];
   let imageCounter = 0;
@@ -66,14 +77,16 @@ export async function buildDocxBlob(pages: DocxPageInput[], title = "Document"):
       const cy = Math.round(hPx * scale);
 
       bodyParts.push(`<w:p><w:r><w:drawing>
-  <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+  <wp:inline distT="0" distB="0" distL="0" distR="0">
     <wp:extent cx="${cx}" cy="${cy}"/>
+    <wp:effectExtent l="0" t="0" r="0" b="0"/>
     <wp:docPr id="${imageCounter}" name="Page ${pageIdx + 1}"/>
+    <wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>
     <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
       <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
         <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
           <pic:nvPicPr><pic:cNvPr id="${imageCounter}" name="${mediaName}"/><pic:cNvPicPr/></pic:nvPicPr>
-          <pic:blipFill><a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
+          <pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
           <pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>
         </pic:pic>
       </a:graphicData>
@@ -97,7 +110,7 @@ export async function buildDocxBlob(pages: DocxPageInput[], title = "Document"):
     }
 
     if (page.blocks.length === 0 && !page.imageBytes) {
-      bodyParts.push('<w:p><w:r><w:t></w:t></w:r></w:p>');
+      bodyParts.push("<w:p><w:r><w:t></w:t></w:r></w:p>");
     }
   });
 
@@ -113,7 +126,7 @@ export async function buildDocxBlob(pages: DocxPageInput[], title = "Document"):
   const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
 </Relationships>`;
 
   const docRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -128,7 +141,7 @@ export async function buildDocxBlob(pages: DocxPageInput[], title = "Document"):
 </cp:coreProperties>`;
 
   const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
   <w:body>
     ${bodyParts.join("\n    ")}
     <w:sectPr>
@@ -162,6 +175,7 @@ export interface PptxSlideInput {
  * displays the layout-accurate rendered PDF page and stores extracted text in Speaker Notes.
  */
 export async function buildPptxBlob(slides: PptxSlideInput[], title = "Presentation"): Promise<Blob> {
+  const JSZip = await loadJSZip();
   const zip = new JSZip();
   const first = slides[0] || { widthPx: 1280, heightPx: 720 };
   const isPortrait = first.heightPx > first.widthPx;
@@ -298,7 +312,7 @@ export async function buildPptxBlob(slides: PptxSlideInput[], title = "Presentat
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
 </Relationships>`
   );
 
@@ -369,6 +383,7 @@ export interface ParsedPptxSlide {
  * Extracts slide text, background colors, and embedded media images from a .pptx archive.
  */
 export async function parsePptxBytes(bytes: Uint8Array): Promise<ParsedPptxSlide[]> {
+  const JSZip = await loadJSZip();
   const zip = await JSZip.loadAsync(bytes);
   const slidePaths = Object.keys(zip.files)
     .filter((k) => /^ppt\/slides\/slide\d+\.xml$/i.test(k))
@@ -402,15 +417,18 @@ export async function parsePptxBytes(bytes: Uint8Array): Promise<ParsedPptxSlide
       if (text) lines.push(text);
     }
 
-    // Parse slide relationships to locate embedded images
+    // Parse slide relationships to locate embedded images (supports ../media/, /ppt/media/, media/)
     const images: Array<{ bytes: Uint8Array; mime: string }> = [];
     const relsFile = zip.files[`ppt/slides/_rels/slide${slideNum}.xml.rels`];
     if (relsFile) {
       const relsXml = await relsFile.async("string");
-      const targets = relsXml.match(/Target="\.\.\/media\/([^"]+)"/g) || [];
-      for (const t of targets) {
-        const mediaName = t.match(/media\/([^"]+)"/)?.[1];
-        if (!mediaName) continue;
+      const targetRe = /Target=["'](?:\.\.\/|\/ppt\/)?media\/([^"']+)["']/gi;
+      const seenMedia = new Set<string>();
+      let m: RegExpExecArray | null;
+      while ((m = targetRe.exec(relsXml)) !== null) {
+        const mediaName = m[1];
+        if (!mediaName || seenMedia.has(mediaName)) continue;
+        seenMedia.add(mediaName);
         const entry = zip.files[`ppt/media/${mediaName}`];
         if (!entry) continue;
         const lower = mediaName.toLowerCase();
@@ -421,6 +439,8 @@ export async function parsePptxBytes(bytes: Uint8Array): Promise<ParsedPptxSlide
           ? "image/webp"
           : lower.endsWith(".gif")
           ? "image/gif"
+          : lower.endsWith(".bmp")
+          ? "image/bmp"
           : "image/jpeg";
         images.push({ bytes: await entry.async("uint8array"), mime });
       }

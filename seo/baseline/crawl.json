@@ -1,0 +1,231 @@
+{
+  "pages_checked": 45,
+  "limit_reached": false,
+  "issues": [
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/",
+      "issue": "canonical points to https://formfit-india.amplify.app/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/about/",
+      "issue": "canonical points to https://formfit-india.amplify.app/about/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/banking-ibps-sbi-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/banking-ibps-sbi-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/bulk-image-resizer-in-kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/bulk-image-resizer-in-kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/compress-image-under-20kb-50kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/compress-image-under-20kb-50kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/compress-image/",
+      "issue": "canonical points to https://formfit-india.amplify.app/compress-image/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/contact/",
+      "issue": "canonical points to https://formfit-india.amplify.app/contact/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/exams/",
+      "issue": "canonical points to https://formfit-india.amplify.app/exams/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/excel-to-pdf/",
+      "issue": "canonical points to https://formfit-india.amplify.app/excel-to-pdf/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/guides/",
+      "issue": "canonical points to https://formfit-india.amplify.app/guides/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/guides/compress-without-blur/",
+      "issue": "canonical points to https://formfit-india.amplify.app/guides/compress-without-blur/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/guides/passport-photo-requirements/",
+      "issue": "canonical points to https://formfit-india.amplify.app/guides/passport-photo-requirements/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/guides/signature-scan-guide/",
+      "issue": "canonical points to https://formfit-india.amplify.app/guides/signature-scan-guide/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/hsc-ssc-board-exam-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/hsc-ssc-board-exam-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/html-to-pdf/",
+      "issue": "canonical points to https://formfit-india.amplify.app/html-to-pdf/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/ibps-gate-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/ibps-gate-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/image-resizer-in-kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/image-resizer-in-kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/jpg-png-webp-resizer-in-kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/jpg-png-webp-resizer-in-kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/jpg-to-pdf/",
+      "issue": "canonical points to https://formfit-india.amplify.app/jpg-to-pdf/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/mb-to-kb-image-converter/",
+      "issue": "canonical points to https://formfit-india.amplify.app/mb-to-kb-image-converter/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/nta-neet-jee-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/nta-neet-jee-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pan-card-passport-photo-resizer-in-kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pan-card-passport-photo-resizer-in-kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pdf-to-excel/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pdf-to-excel/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pdf-to-jpg/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pdf-to-jpg/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pdf-to-pdfa/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pdf-to-pdfa/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pdf-to-powerpoint/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pdf-to-powerpoint/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pdf-to-word/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pdf-to-word/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/pdf-tools/",
+      "issue": "canonical points to https://formfit-india.amplify.app/pdf-tools/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/powerpoint-to-pdf/",
+      "issue": "canonical points to https://formfit-india.amplify.app/powerpoint-to-pdf/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/privacy/",
+      "issue": "canonical points to https://formfit-india.amplify.app/privacy/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/reduce-image-size-in-kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/reduce-image-size-in-kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/resize-image-to-100kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/resize-image-to-100kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/resize-image-to-200kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/resize-image-to-200kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/resize-image-to-20kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/resize-image-to-20kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/resize-image-to-50kb/",
+      "issue": "canonical points to https://formfit-india.amplify.app/resize-image-to-50kb/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/rrb-railway-defence-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/rrb-railway-defence-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/sheet-workspace/",
+      "issue": "canonical points to https://formfit-india.amplify.app/sheet-workspace/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/signature-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/signature-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/ssc-photo-signature-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/ssc-photo-signature-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/terms/",
+      "issue": "canonical points to https://formfit-india.amplify.app/terms/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/uk-schengen-visa-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/uk-schengen-visa-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/upsc-photo-signature-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/upsc-photo-signature-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/us-visa-passport-photo-resizer/",
+      "issue": "canonical points to https://formfit-india.amplify.app/us-visa-passport-photo-resizer/"
+    },
+    {
+      "level": "INFO",
+      "url": "http://localhost:3010/word-to-pdf/",
+      "issue": "canonical points to https://formfit-india.amplify.app/word-to-pdf/"
+    }
+  ]
+}

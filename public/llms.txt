@@ -1,6 +1,6 @@
 # FormFit India
 
-> Free, privacy-first in-browser photo resizer, signature flattener, and exact-KB image compressor for Indian competitive exams (SSC, UPSC, NTA NEET/JEE, IBPS, SBI, GATE, RRB, HSC/SSC boards), PAN/Passport forms, and global visas (US DS-160, UK, Schengen). 100% local HTML5 Canvas processing with zero server uploads and zero watermarks.
+> Free, privacy-first in-browser photo resizer, signature flattener, exact-KB image compressor, and 10-tool PDF converter suite (JPG/Word/PowerPoint/Excel/HTML to PDF and PDF to JPG/Word/PowerPoint/Excel/PDF/A) for Indian competitive exams (SSC, UPSC, NTA NEET/JEE, IBPS, SBI, GATE, RRB, HSC/SSC boards), PAN/Passport forms, and global visas (US DS-160, UK, Schengen). 100% local browser processing with zero server uploads and zero watermarks.
 
 Canonical Origin: https://formfit-india.amplify.app/
 Sitemap: https://formfit-india.amplify.app/sitemap.xml

@@ -373,7 +373,7 @@ function writeLlmsTxt() {
   const lines = [
     "# FormFit India",
     "",
-    "> Free, privacy-first in-browser photo resizer, signature flattener, and exact-KB image compressor for Indian competitive exams (SSC, UPSC, NTA NEET/JEE, IBPS, SBI, GATE, RRB, HSC/SSC boards), PAN/Passport forms, and global visas (US DS-160, UK, Schengen). 100% local HTML5 Canvas processing with zero server uploads and zero watermarks.",
+    "> Free, privacy-first in-browser photo resizer, signature flattener, exact-KB image compressor, and 10-tool PDF converter suite (JPG/Word/PowerPoint/Excel/HTML to PDF and PDF to JPG/Word/PowerPoint/Excel/PDF/A) for Indian competitive exams (SSC, UPSC, NTA NEET/JEE, IBPS, SBI, GATE, RRB, HSC/SSC boards), PAN/Passport forms, and global visas (US DS-160, UK, Schengen). 100% local browser processing with zero server uploads and zero watermarks.",
     "",
     `Canonical Origin: ${SITE_URL}/`,
     `Sitemap: ${SITE_URL}/sitemap.xml`,
@@ -392,7 +392,7 @@ function writeManifest() {
     lang: "en-IN",
     dir: "ltr",
     description:
-      "Free in-browser photo, signature, and exact-KB image resizer for Indian exams and government forms.",
+      "Free in-browser photo, signature, exact-KB image resizer, and 10-tool PDF converter suite for Indian exams and forms.",
     start_url: "/",
     display: "standalone",
     background_color: "#080D15",
@@ -413,6 +413,11 @@ function writeManifest() {
         name: "Compress to KB",
         short_name: "Compress",
         url: "/compress-image/",
+      },
+      {
+        name: "PDF Converter Tools",
+        short_name: "PDF Tools",
+        url: "/pdf-tools/",
       },
     ],
     icons: [
