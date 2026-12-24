@@ -241,6 +241,67 @@ export function SiteFooter() {
                 </Link>
               </li>
             </ul>
+
+            <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-inksoft">
+              PDF Tools (Zero Uploads)
+            </p>
+            <ul className="mt-2.5 space-y-1.5 text-sm">
+              <li>
+                <Link href="/pdf-tools/" className="font-semibold text-indigo hover:underline">
+                  All 10 PDF Converters
+                </Link>
+              </li>
+              <li>
+                <Link href="/jpg-to-pdf/" className="text-inksoft hover:text-indigo">
+                  JPG to PDF
+                </Link>
+              </li>
+              <li>
+                <Link href="/word-to-pdf/" className="text-inksoft hover:text-indigo">
+                  Word to PDF
+                </Link>
+              </li>
+              <li>
+                <Link href="/powerpoint-to-pdf/" className="text-inksoft hover:text-indigo">
+                  PowerPoint to PDF
+                </Link>
+              </li>
+              <li>
+                <Link href="/excel-to-pdf/" className="text-inksoft hover:text-indigo">
+                  Excel to PDF
+                </Link>
+              </li>
+              <li>
+                <Link href="/html-to-pdf/" className="text-inksoft hover:text-indigo">
+                  HTML to PDF
+                </Link>
+              </li>
+              <li>
+                <Link href="/pdf-to-jpg/" className="text-inksoft hover:text-indigo">
+                  PDF to JPG
+                </Link>
+              </li>
+              <li>
+                <Link href="/pdf-to-word/" className="text-inksoft hover:text-indigo">
+                  PDF to Word
+                </Link>
+              </li>
+              <li>
+                <Link href="/pdf-to-powerpoint/" className="text-inksoft hover:text-indigo">
+                  PDF to PowerPoint
+                </Link>
+              </li>
+              <li>
+                <Link href="/pdf-to-excel/" className="text-inksoft hover:text-indigo">
+                  PDF to Excel
+                </Link>
+              </li>
+              <li>
+                <Link href="/pdf-to-pdfa/" className="text-inksoft hover:text-indigo">
+                  PDF to PDF/A
+                </Link>
+              </li>
+            </ul>
           </nav>
         </div>
 

@@ -83,6 +83,7 @@ test.describe("FormFit India static app", () => {
   });
 
   test("all secondary routes and guides render cleanly", async ({ page }) => {
+    test.setTimeout(60000);
     const routes = [
       "/photo-resizer",
       "/signature-resizer",

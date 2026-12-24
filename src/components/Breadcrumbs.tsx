@@ -2,10 +2,25 @@ import Link from "next/link";
 import { JsonLd } from "./JsonLd";
 import { SITE_URL } from "@/lib/site-url";
 
+const PDF_CHILD_ROUTES = new Set([
+  "/jpg-to-pdf/",
+  "/word-to-pdf/",
+  "/powerpoint-to-pdf/",
+  "/excel-to-pdf/",
+  "/html-to-pdf/",
+  "/pdf-to-jpg/",
+  "/pdf-to-word/",
+  "/pdf-to-powerpoint/",
+  "/pdf-to-excel/",
+  "/pdf-to-pdfa/",
+]);
+
 export function Breadcrumbs({ label, path }: { label: string; path: string }) {
+  const normalized = path === "/" ? "/" : `${path.replace(/\/+$/, "")}/`;
   const items = [{ label: "Home", path: "/" }];
-  if (path.startsWith("/guides/")) items.push({ label: "Guides", path: "/guides/" });
-  items.push({ label, path: `${path.replace(/\/+$/, "")}/` });
+  if (normalized.startsWith("/guides/")) items.push({ label: "Guides", path: "/guides/" });
+  else if (PDF_CHILD_ROUTES.has(normalized)) items.push({ label: "PDF Tools", path: "/pdf-tools/" });
+  items.push({ label, path: normalized });
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-5 text-xs leading-6 text-inksoft">

@@ -1,5 +1,6 @@
 import { HomeSearchContent } from "@/components/HomeSearchContent";
 import { HomeHero } from "@/components/HomeHero";
+import { PdfToolsDirectory } from "@/components/pdf/PdfToolsDirectory";
 import { pageMetadata, webApplicationJsonLd } from "@/lib/seo";
 import Link from "next/link";
 import { EditorApp } from "@/components/editor/EditorApp";
@@ -191,6 +192,13 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
+
+        <div className="mt-12">
+          <PdfToolsDirectory
+            heading="Convert to PDF & Convert from PDF"
+            subheading="10 private browser-only PDF converters — JPG, Word, PowerPoint, Excel, HTML, and archival PDF/A-2b with zero uploads and zero watermarks."
+          />
+        </div>
 
         <section
           aria-labelledby="guides-heading"

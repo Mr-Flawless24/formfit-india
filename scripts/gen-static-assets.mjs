@@ -310,6 +310,17 @@ const SITEMAP_ROUTES = [
   { path: "/us-visa-passport-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "US Visa DS-160 600x600 Photo Resizer" },
   { path: "/uk-schengen-visa-photo-resizer/", priority: "0.9", changefreq: "weekly", title: "UK & Schengen 35x45 mm Visa Photo Resizer" },
   { path: "/compress-image-under-20kb-50kb/", priority: "0.9", changefreq: "weekly", title: "Compress Images Under 20 KB or 50 KB" },
+  { path: "/pdf-tools/", priority: "0.95", changefreq: "weekly", title: "PDF Converter Tools — Convert to & from PDF" },
+  { path: "/jpg-to-pdf/", priority: "0.9", changefreq: "weekly", title: "JPG to PDF Converter" },
+  { path: "/word-to-pdf/", priority: "0.9", changefreq: "weekly", title: "Word to PDF Converter (DOCX)" },
+  { path: "/powerpoint-to-pdf/", priority: "0.9", changefreq: "weekly", title: "PowerPoint to PDF Converter (PPTX)" },
+  { path: "/excel-to-pdf/", priority: "0.9", changefreq: "weekly", title: "Excel to PDF Converter (XLSX / CSV)" },
+  { path: "/html-to-pdf/", priority: "0.9", changefreq: "weekly", title: "HTML to PDF Converter" },
+  { path: "/pdf-to-jpg/", priority: "0.9", changefreq: "weekly", title: "PDF to JPG Converter (High DPI & ZIP)" },
+  { path: "/pdf-to-word/", priority: "0.9", changefreq: "weekly", title: "PDF to Word Converter (DOCX)" },
+  { path: "/pdf-to-powerpoint/", priority: "0.9", changefreq: "weekly", title: "PDF to PowerPoint Converter (PPTX)" },
+  { path: "/pdf-to-excel/", priority: "0.9", changefreq: "weekly", title: "PDF to Excel Converter (XLSX / CSV)" },
+  { path: "/pdf-to-pdfa/", priority: "0.9", changefreq: "weekly", title: "PDF to PDF/A-2b Converter" },
   { path: "/guides/", priority: "0.8", changefreq: "monthly", title: "Photo & Signature Preparation Guides" },
   { path: "/guides/passport-photo-requirements/", priority: "0.8", changefreq: "monthly", title: "Passport & Exam Photo Framing Guide" },
   { path: "/guides/signature-scan-guide/", priority: "0.8", changefreq: "monthly", title: "Clean Signature Scan & JPEG Flatten Guide" },
@@ -433,17 +444,31 @@ function writeIcons() {
   fs.writeFileSync(path.join(PUBLIC_DIR, "og-image.png"), generateOgPng());
 }
 
+function copyPdfJsAssets() {
+  const srcDir = path.join(ROOT, "node_modules", "pdfjs-dist", "build");
+  const dstDir = path.join(PUBLIC_DIR, "pdfjs");
+  if (!fs.existsSync(srcDir)) return;
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const name of ["pdf.min.mjs", "pdf.worker.min.mjs"]) {
+    const src = path.join(srcDir, name);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(dstDir, name));
+    }
+  }
+}
+
 function main() {
   fs.mkdirSync(SAMPLES_DIR, { recursive: true });
   fs.writeFileSync(path.join(SAMPLES_DIR, "sample-photo.png"), generateSamplePhoto());
   fs.writeFileSync(path.join(SAMPLES_DIR, "sample-signature.png"), generateSampleSignature());
+  copyPdfJsAssets();
   writeSitemap();
   writeRobotsAdsAndIndexNow();
   writeLlmsTxt();
   writeManifest();
   writeIcons();
   console.log(
-    "Generated static assets in public/: samples, sitemap.xml (with lastmod), robots.txt, ads.txt, llms.txt, manifest.webmanifest, PNG & SVG icons."
+    "Generated static assets in public/: samples, pdfjs worker, sitemap.xml (with lastmod), robots.txt, ads.txt, llms.txt, manifest.webmanifest, PNG & SVG icons."
   );
 }
 

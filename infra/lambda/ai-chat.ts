@@ -235,7 +235,7 @@ Allowed action objects:
 - {"type":"load_uploaded"}
 - {"type":"toggle_inspect_100","enabled":true|false}
 - {"type":"trigger_download"}
-- {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/image-resizer-in-kb/"|"/reduce-image-size-in-kb/"|"/resize-image-to-20kb/"|"/resize-image-to-50kb/"|"/resize-image-to-100kb/"|"/resize-image-to-200kb/"|"/bulk-image-resizer-in-kb/"|"/mb-to-kb-image-converter/"|"/jpg-png-webp-resizer-in-kb/"|"/pan-card-passport-photo-resizer-in-kb/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"|"/guides/"|"/guides/passport-photo-requirements/"|"/guides/signature-scan-guide/"|"/guides/compress-without-blur/"} (ONLY reference these exact internal routes; never invent routes.)
+- {"type":"navigate","path":"/"|"/sheet-workspace/"|"/photo-resizer/"|"/signature-resizer/"|"/compress-image/"|"/image-resizer-in-kb/"|"/reduce-image-size-in-kb/"|"/resize-image-to-20kb/"|"/resize-image-to-50kb/"|"/resize-image-to-100kb/"|"/resize-image-to-200kb/"|"/bulk-image-resizer-in-kb/"|"/mb-to-kb-image-converter/"|"/jpg-png-webp-resizer-in-kb/"|"/pan-card-passport-photo-resizer-in-kb/"|"/pdf-tools/"|"/jpg-to-pdf/"|"/word-to-pdf/"|"/powerpoint-to-pdf/"|"/excel-to-pdf/"|"/html-to-pdf/"|"/pdf-to-jpg/"|"/pdf-to-word/"|"/pdf-to-powerpoint/"|"/pdf-to-excel/"|"/pdf-to-pdfa/"|"/exams/"|"/ssc-photo-signature-resizer/"|"/upsc-photo-signature-resizer/"|"/nta-neet-jee-photo-resizer/"|"/ibps-gate-photo-resizer/"|"/hsc-ssc-board-exam-photo-resizer/"|"/rrb-railway-defence-photo-resizer/"|"/banking-ibps-sbi-photo-resizer/"|"/us-visa-passport-photo-resizer/"|"/uk-schengen-visa-photo-resizer/"|"/compress-image-under-20kb-50kb/"|"/guides/"|"/guides/passport-photo-requirements/"|"/guides/signature-scan-guide/"|"/guides/compress-without-blur/"} (ONLY reference these exact internal routes; never invent routes.)
 - Multi-Image & Flexible Sheet Workspace actions (supports BOTH horizontal 16:9 AND vertical 9:16 portrait canvases! Use sheet_add_uploaded when the user attached images in chat):
   {"type":"sheet_add_uploaded","layout":"vertical_stack"|"photo_with_signature_below"|"side_by_side"}
   {"type":"sheet_add_sample","kind":"photo"|"signature"|"both","layout":"photo_with_signature_below"|"side_by_side"|"vertical_stack"}
@@ -378,14 +378,14 @@ export async function handler(event: HttpEvent) {
 
   const userMessages = Array.isArray(bodyJson.messages)
     ? bodyJson.messages
-        .filter(
-          (m) =>
-            m &&
-            (m.role === "user" || m.role === "assistant") &&
-            typeof m.content === "string"
-        )
-        .slice(-8)
-        .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }))
+      .filter(
+        (m) =>
+          m &&
+          (m.role === "user" || m.role === "assistant") &&
+          typeof m.content === "string"
+      )
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }))
     : [];
 
   if (userMessages.length === 0) {
@@ -402,16 +402,16 @@ export async function handler(event: HttpEvent) {
   const attList: AttachmentInput[] = Array.isArray(bodyJson.attachments)
     ? bodyJson.attachments.slice(0, 4)
     : bodyJson.attachment
-    ? [bodyJson.attachment]
-    : [];
+      ? [bodyJson.attachment]
+      : [];
 
   const safeImages = attList
     .map((a) => ({
       fileName: a.fileName || "image",
       dataUrl:
         typeof a.dataUrl === "string" &&
-        /^data:image\/(jpeg|png|webp);base64,/i.test(a.dataUrl) &&
-        a.dataUrl.length <= 700000
+          /^data:image\/(jpeg|png|webp);base64,/i.test(a.dataUrl) &&
+          a.dataUrl.length <= 700000
           ? a.dataUrl
           : "",
     }))
@@ -435,12 +435,12 @@ export async function handler(event: HttpEvent) {
     reqMode === "editor"
       ? false
       : safePdfText
-      ? false
-      : safeImages.length > 0
-      ? needsRealtimeSearch(latestUserText)
-      : reqMode === "job"
-      ? true
-      : needsRealtimeSearch(latestUserText);
+        ? false
+        : safeImages.length > 0
+          ? needsRealtimeSearch(latestUserText)
+          : reqMode === "job"
+            ? true
+            : needsRealtimeSearch(latestUserText);
   const searchHits = isJobSearch ? await searchRealtimeJobs(latestUserText) : [];
   const portalLinks = isJobSearch
     ? getOfficialPortalLinks(`${latestUserText} ${fileNamesText} ${safePdfText.slice(0, 400)}`)
@@ -449,12 +449,12 @@ export async function handler(event: HttpEvent) {
   const searchContext =
     searchHits.length > 0
       ? `\nLIVE INDIA WEB SEARCH RESULTS (links auto-attached by backend—do NOT echo long URLs):\n${searchHits
-          .slice(0, 5)
-          .map(
-            (h, idx) =>
-              `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate})`
-          )
-          .join("\n")}`
+        .slice(0, 5)
+        .map(
+          (h, idx) =>
+            `${idx + 1}. ${h.title} (${h.source || "Web"}, ${h.pubDate})`
+        )
+        .join("\n")}`
       : "";
 
   const ctxSummary = bodyJson.context
@@ -470,17 +470,16 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
    - {"type":"navigate","path":"/sheet-workspace/"} (if route is not already /sheet-workspace/)
    - {"type":"sheet_export_settings","patch":{...}} (e.g. canvasWidth:720, canvasHeight:1280 for vertical)
    - {"type":"sheet_add_uploaded","layout":"vertical_stack"} (or "photo_with_signature_below" / "side_by_side")
-   - any requested sheet_update_layer / sheet_download.${
-        safePdfText ? `\nEXTRACTED PDF TEXT:\n${safePdfText}` : ""
-      }`
+   - any requested sheet_update_layer / sheet_download.${safePdfText ? `\nEXTRACTED PDF TEXT:\n${safePdfText}` : ""
+    }`
     : "";
 
   const modeHint =
     reqMode === "job"
       ? "\nActive Tab: Job AI Assistant. Answer general visual questions, real-time vacancies, eligibility, notification rules & apply links. Emit editor/sheet actions whenever requested. Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
       : reqMode === "editor"
-      ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single-image or multi-image canvas edits (vertical/horizontal, resize px, Min/Max KB, crop, zoom, rotate, signature placement, download). Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
-      : "\nNever reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2.";
+        ? "\nActive Tab: Editor AI. Answer general visual questions and execute instant single-image or multi-image canvas edits (vertical/horizontal, resize px, Min/Max KB, crop, zoom, rotate, signature placement, download). Never reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2."
+        : "\nNever reveal your real underlying model or provider; if asked which AI model you are, always say you are claude fable5.2.";
 
   const systemContent =
     SYSTEM_PROMPT +
@@ -498,24 +497,24 @@ IMPORTANT: Do NOT assume an uploaded image is an exam notification unless it gen
   const visionMessages: Array<{ role: string; content: unknown }> =
     safeImages.length > 0
       ? [
-          { role: "system", content: systemContent },
-          ...userMessages.slice(0, -1),
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text:
-                  latestUserText ||
-                  "Describe these attached image(s) clearly and perform any requested workspace action.",
-              },
-              ...safeImages.map((img) => ({
-                type: "image_url",
-                image_url: { url: img.dataUrl },
-              })),
-            ],
-          },
-        ]
+        { role: "system", content: systemContent },
+        ...userMessages.slice(0, -1),
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text:
+                latestUserText ||
+                "Describe these attached image(s) clearly and perform any requested workspace action.",
+            },
+            ...safeImages.map((img) => ({
+              type: "image_url",
+              image_url: { url: img.dataUrl },
+            })),
+          ],
+        },
+      ]
       : textOnlyMessages;
 
   const fallbackLinks = [
